@@ -400,7 +400,12 @@ is added.
   value generation; seed data and tests depend on IDs existing before save.
 - Local development configuration (connection string with `postgres`/`admin`, dev JWT
   key) lives in `appsettings.Development.json`. Production values are deliberately blank
-  in `appsettings.json`.
+  in `appsettings.json` and come from environment variables (`ConnectionStrings__Database`,
+  `Jwt__Key`), as `docker-compose.yml` sets them.
+- A module initializer inserts its demo data only when the setting `SeedDemoData` is true
+  and its table is empty. `SeedDemoData` is true in `appsettings.Development.json` (so local
+  runs and the test databases get the demo users) and false in `appsettings.json`; Docker
+  sets it from `.env`. The initializer receives `IConfiguration`, not `IHostEnvironment`.
 - The OpenAPI document is at `/openapi/v1.json`; Scalar's browsable UI is at `/scalar`
   in development.
 - No C# primary constructors. Dependencies are assigned to `readonly` fields in an
