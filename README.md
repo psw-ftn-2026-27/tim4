@@ -37,6 +37,8 @@ Korisne komande:
 | `docker compose down -v` | Uklanja i volumene: sledeće pokretanje počinje od prazne baze i ponovo unosi demo podatke |
 | `docker compose logs -f backend` | Prati ispis servera |
 
+Posle povlačenja tuđih izmena uvek pokrenite `docker compose up --build`, jer kontejner radi iz izgrađene slike i bez ponovne izgradnje ne vidi novi kod. Server pri pokretanju sam primenjuje nove migracije, a postojeći podaci ostaju. Demo podaci se unose samo u praznu tabelu, pa novi demo podaci iz tuđe izmene stižu tek posle `docker compose down -v`. Ista komanda pomaže i kada server ne može da se pokrene zbog migracije koju kod ne poznaje (na primer posle prelaska na drugu granu). Ona briše sve podatke u Docker bazi, uključujući one koje ste sami uneli.
+
 ## Moduli
 
 Platforma ima četiri funkcionalna modula. `Exploration` i `Games` su osnovni moduli, jer nude iskustva zbog kojih korisnici dolaze na platformu. `Social` i `Payment` su pomoćni moduli, koji ta iskustva šire i naplaćuju. Svaki zahtev treba da služi cilju svog modula, pa ciljeve opisane u nastavku koristite kao oslonac kada razmatrate zahteve.
