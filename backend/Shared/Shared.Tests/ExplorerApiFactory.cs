@@ -40,6 +40,8 @@ public abstract class ExplorerApiFactory : WebApplicationFactory<Program>
         builder.UseEnvironment("Development");
         builder.UseSetting("ConnectionStrings:Database", _connection.ConnectionString);
         builder.UseSetting("ImageStorage:Folder", _imageFolder);
+        // The job worker stays off, so no scheduled job runs on its own while a test runs.
+        builder.UseSetting("Jobs:WorkerEnabled", "false");
     }
 
     /// <summary>
