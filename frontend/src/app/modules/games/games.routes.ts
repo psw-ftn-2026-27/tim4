@@ -1,4 +1,5 @@
 import { Routes } from '@angular/router';
+import { MyProgress } from './goals/my-progress/my-progress';
 import { LocationChallengeCreate } from './location-challenges/location-challenge-create/location-challenge-create';
 import { LocationChallengeDetails } from './location-challenges/location-challenge-details/location-challenge-details';
 import { LocationChallengeList } from './location-challenges/location-challenge-list/location-challenge-list';
@@ -13,12 +14,14 @@ import { SocialChallengeEditor } from './social-challenge-preparation/social-cha
 import { requireRole } from '../../core/auth/require-role';
 
 export const gamesRoutes: Routes = [
+  { path: 'progress', component: MyProgress, canActivate: [requireRole('explorer')] },
   { path: '', component: QuizMap, canActivate: [requireRole('explorer')] },
   { path: 'admin', component: ChallengeList, canActivate: [requireRole('administrator')] },
   // The old address of the challenges map, kept so saved links still work.
   { path: 'map', redirectTo: '', pathMatch: 'full' },
   { path: 'quizzes/create', component: CreateQuiz, canActivate: [requireRole('administrator')] },
   { path: 'quizzes/:id/solve', component: QuizSolve, canActivate: [requireRole('explorer')] },
+  { path: 'quizzes/:quizId/map', component: QuizMap, canActivate: [requireRole('explorer')] },
   { path: 'quizzes/:id', component: QuizDetail, canActivate: [requireRole('administrator')] },
   {
     path: 'admin/social',
@@ -34,6 +37,11 @@ export const gamesRoutes: Routes = [
     path: 'social-challenges/:id/edit',
     component: SocialChallengeEditor,
     canActivate: [requireRole('administrator')],
+  },
+  {
+    path: 'social-challenges/:socialChallengeId',
+    component: QuizMap,
+    canActivate: [requireRole('explorer')],
   },
   {
     path: 'admin/location',

@@ -39,7 +39,7 @@ public sealed class QuizAttempt : AggregateRoot
 
         CompletedAt = now;
         var roundedXp = (int)Math.Round(EarnedXp(), MidpointRounding.AwayFromZero);
-        return new EarnedXp(PlayerId, ChallengeType.Quiz, QuizId, roundedXp, now);
+        return new EarnedXp(PlayerId, XpSource.Quiz, QuizId, roundedXp, now);
     }
 
     public void EnsureCanContinue()

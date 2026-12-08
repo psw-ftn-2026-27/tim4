@@ -12,6 +12,21 @@ public class QuizLifecycleCommandTests : BaseIntegrationTest
 {
     public QuizLifecycleCommandTests(GamesApiFactory factory) : base(factory) { }
 
+    [Theory]
+    [InlineData("return-to-draft", QuizStatus.Draft)]
+    [InlineData("unarchive", QuizStatus.Retired)]
+    public async Task Administrator_can_restore_a_quiz_to_its_previous_state(string action, QuizStatus expected)
+    {
+        using var client = Factory.CreateClientFor(WellKnownUsers.Administrator, "administrator");
+        var quiz = expected == QuizStatus.Draft ? QuizSeed.PublishedMonasteriesQuiz : QuizSeed.ArchivedVineyardsQuiz;
+
+        using var response = await client.PostAsync($"/api/games/quizzes/{quiz.Id}/{action}", null);
+
+        response.StatusCode.Should().Be(HttpStatusCode.NoContent);
+        using var context = Factory.CreateContext<GamesDbContext>();
+        context.Quizzes.Single(item => item.Id == quiz.Id).Status.Should().Be(expected);
+    }
+
     [Fact]
     public async Task Administrator_publishes_a_draft_quiz_and_it_is_stored_as_published()
     {

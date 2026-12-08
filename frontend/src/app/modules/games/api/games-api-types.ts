@@ -65,12 +65,15 @@ export interface SocialChallengeDto extends SocialChallengeDetailsDto {
 }
 
 export interface LocationChallengeDto {
+  status: SocialChallengeStatus;
   id: string;
   name: string;
   startLatitude: number;
   startLongitude: number;
   xpReward: number;
   pointCount: number;
+  started: boolean;
+  earnedXp: number | null;
 }
 
 export interface LocationChallengeDetailsDto {
@@ -190,4 +193,70 @@ export interface SocialChallengePositionDto {
 
 export interface TotalXpDto {
   totalXp: number;
+}
+
+export type XpSource = 'Location' | 'Quiz' | 'Social' | 'TreasureHunt' | 'Relay' | 'SummitConquest';
+export type PlayerTitle = 'Beginner' | 'Explorer' | 'Adventurer' | 'Champion';
+
+export interface XpAwardDto {
+  id: string;
+  source: XpSource;
+  sourceId: string;
+  xp: number;
+  earnedAt: string;
+  sourceName: string | null;
+}
+
+export interface ReachedTitleDto {
+  title: PlayerTitle;
+  reachedAt: string;
+}
+
+export interface TitleThresholdDto {
+  title: PlayerTitle;
+  requiredXp: number;
+}
+
+export interface TitleProgressDto {
+  totalXp: number;
+  currentTitle: PlayerTitle;
+  currentTitleXp: number;
+  nextTitle: PlayerTitle | null;
+  nextTitleXp: number | null;
+  history: ReachedTitleDto[];
+  thresholds: TitleThresholdDto[];
+}
+
+export type GoalType =
+  'Experience' | 'SocialChallenges' | 'Quizzes' | 'LocationChallenges' | 'TreasureHunts';
+export type GoalStatus = 'Active' | 'Fulfilled' | 'Expired';
+
+export interface PersonalGoalDto {
+  id: string;
+  type: GoalType;
+  status: GoalStatus;
+  target: number;
+  progress: number;
+  createdAt: string;
+  deadline: string;
+  fulfilledAt: string | null;
+}
+
+export interface GoalStatisticsDto {
+  type: GoalType;
+  fulfilled: number;
+  expired: number;
+  fulfilledPercentage: number;
+  averageMinutesToFulfill: number | null;
+}
+
+export interface CreateGoalDto {
+  type: GoalType;
+  target: number;
+  deadline: string;
+}
+
+export interface UpdateGoalDto {
+  target: number;
+  deadline: string;
 }

@@ -7,6 +7,7 @@ public sealed class LocationChallenge : AggregateRoot
 {
     private readonly List<HiddenLocation> _hiddenLocations = [];
 
+    public LocationChallengeStatus Status { get; private set; }
     public string Name { get; private set; }
     public double StartLatitude { get; private set; }
     public double StartLongitude { get; private set; }
@@ -36,6 +37,7 @@ public sealed class LocationChallenge : AggregateRoot
             throw new DomainException("Izazov mora imati jednu ili više skrivenih tačaka sa različitim identifikatorima.");
         }
 
+        Status = LocationChallengeStatus.Draft;
         Name = name.Trim();
         StartLatitude = start.Latitude;
         StartLongitude = start.Longitude;
@@ -43,8 +45,71 @@ public sealed class LocationChallenge : AggregateRoot
         _hiddenLocations.AddRange(points);
     }
 
+    public void Publish()
+    {
+        if (Status != LocationChallengeStatus.Draft && Status != LocationChallengeStatus.Retired)
+        {
+            throw new DomainException("Možete objaviti samo nacrt ili povučeni izazov.");
+        }
+
+        Status = LocationChallengeStatus.Published;
+    }
+
+    public void Retire()
+    {
+        if (Status != LocationChallengeStatus.Published)
+        {
+            throw new DomainException("Možete povući samo objavljeni izazov.");
+        }
+
+        Status = LocationChallengeStatus.Retired;
+    }
+
+    public void ReturnToDraft()
+    {
+        if (Status != LocationChallengeStatus.Published)
+        {
+            throw new DomainException("Samo objavljeni sadržaj možete vratiti u nacrt.");
+        }
+
+        Status = LocationChallengeStatus.Draft;
+    }
+
+    public void Unarchive()
+    {
+        if (Status != LocationChallengeStatus.Archived)
+        {
+            throw new DomainException("Samo arhivirani sadržaj možete vratiti u povučeno stanje.");
+        }
+
+        Status = LocationChallengeStatus.Retired;
+    }
+
+    public void Archive()
+    {
+        if (Status != LocationChallengeStatus.Retired)
+        {
+            throw new DomainException("Možete arhivirati samo povučeni izazov.");
+        }
+
+        Status = LocationChallengeStatus.Archived;
+    }
+
+    public void EnsureCanBeDeleted()
+    {
+        if (Status != LocationChallengeStatus.Draft && Status != LocationChallengeStatus.Archived)
+        {
+            throw new DomainException("Možete obrisati samo nacrt ili arhivirani izazov.");
+        }
+    }
+
     public LocationChallengeAttempt Activate(Guid userId, ChallengeLocation position, double activationDistanceInMeters)
     {
+        if (Status != LocationChallengeStatus.Published)
+        {
+            throw new DomainException("Možete započeti samo objavljeni izazov.");
+        }
+
         var start = new ChallengeLocation(StartLatitude, StartLongitude);
         if (!double.IsFinite(activationDistanceInMeters) || activationDistanceInMeters < 0)
         {

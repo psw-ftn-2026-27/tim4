@@ -30,8 +30,8 @@ public sealed class SocialChallengeRunTests
         awards.Select(award => award.UserId).Should().BeEquivalentTo([first, second]);
         awards.Should().AllSatisfy(award =>
         {
-            award.ChallengeType.Should().Be(ChallengeType.Social);
-            award.ChallengeId.Should().Be(challenge.Id);
+            award.Source.Should().Be(XpSource.Social);
+            award.SourceId.Should().Be(challenge.Id);
             award.Xp.Should().Be(challenge.XpReward);
             award.EarnedAt.Should().Be(Start.AddSeconds(2));
         });

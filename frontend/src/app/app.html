@@ -17,8 +17,21 @@
             [routerLinkActiveOptions]="{ exact: true }"
             >Ture</a
           >
-          <a routerLink="/games" routerLinkActive="active">Izazovi</a>
+          <a
+            routerLink="/games"
+            routerLinkActive
+            #challengesLink="routerLinkActive"
+            [class.active]="challengesLink.isActive && !progressLink.isActive"
+            >Izazovi</a
+          >
           <a routerLink="/exploration/journeys" routerLinkActive="active">Moja putovanja</a>
+          <a
+            routerLink="/games/progress"
+            routerLinkActive="active"
+            #progressLink="routerLinkActive"
+          >
+            Ciljevi i napredak
+          </a>
           <a routerLink="/exploration/mine" routerLinkActive="active">Autorski studio</a>
         }
         @case ('administrator') {

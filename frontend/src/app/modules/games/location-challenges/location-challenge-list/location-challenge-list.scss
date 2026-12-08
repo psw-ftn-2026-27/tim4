@@ -13,3 +13,25 @@
 .table .button {
   text-decoration: none;
 }
+
+.table td.col-actions {
+  padding-inline: calc(var(--space-2) / 2);
+}
+
+.table .col-actions .button {
+  width: 100%;
+  justify-content: center;
+}
+
+.confirm {
+  flex-wrap: nowrap;
+  gap: var(--space-2);
+}
+
+.confirm p {
+  flex: 1 1 auto;
+}
+
+.confirm .button {
+  flex: 0 0 auto;
+}

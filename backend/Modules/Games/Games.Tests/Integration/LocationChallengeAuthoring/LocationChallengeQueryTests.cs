@@ -17,9 +17,13 @@ public sealed class LocationChallengeQueryTests : BaseIntegrationTest
     private readonly LocationChallenge _challenge = new("Izazov", new ChallengeLocation(45.25, 19.85), 25,
         [new HiddenLocation(new ChallengeLocation(45.26789, 19.86789), "/images/secret.png")]);
 
+    private readonly LocationChallenge _draft = new("Nacrt", new ChallengeLocation(45.25, 19.85), 25,
+        [new HiddenLocation(new ChallengeLocation(45.26, 19.86), "/images/draft.png")]);
+
     public LocationChallengeQueryTests(GamesApiFactory factory) : base(factory)
     {
-        Factory.Reseed<GamesDbContext>([.. GamesSeed.All, _challenge]);
+        _challenge.Publish();
+        Factory.Reseed<GamesDbContext>([.. GamesSeed.All, _challenge, _draft]);
     }
 
     [Fact]
@@ -37,6 +41,22 @@ public sealed class LocationChallengeQueryTests : BaseIntegrationTest
         challenge.GetProperty("pointCount").GetInt32().Should().Be(1);
         challenge.GetRawText().Should().NotContain("45.26789").And.NotContain("19.86789")
             .And.NotContain("secret.png").And.NotContain(_challenge.HiddenLocations[0].PointId.ToString());
+    }
+
+    [Theory]
+    [InlineData("administrator", true)]
+    [InlineData("explorer", false)]
+    public async Task Only_an_administrator_sees_drafts_in_the_list(string role, bool visible)
+    {
+        var user = role == "administrator" ? WellKnownUsers.Administrator : WellKnownUsers.Explorer;
+        using var client = Factory.CreateClientFor(user, role);
+
+        using var response = await client.GetAsync(Address);
+
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+        var body = await response.Content.ReadFromJsonAsync<JsonElement>();
+        body.GetProperty("items").EnumerateArray().Any(item => item.GetProperty("id").GetGuid() == _draft.Id)
+            .Should().Be(visible);
     }
 
     [Fact]

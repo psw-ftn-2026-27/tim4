@@ -1,0 +1,399 @@
+<div class="page-header">
+  <h1>Ciljevi i napredak</h1>
+  @if (tab() === 'active' && canCreate() && !creating()) {
+    <button
+      class="button button--primary"
+      type="button"
+      [disabled]="pending()"
+      (click)="openCreate()"
+    >
+      Dodaj cilj
+    </button>
+  }
+</div>
+
+@if (success(); as message) {
+  <p class="notice notice--success" role="status">{{ message }}</p>
+}
+
+<div class="tabs" role="tablist" aria-label="Ciljevi i napredak">
+  <button
+    class="tabs__tab"
+    type="button"
+    role="tab"
+    [attr.aria-selected]="tab() === 'active'"
+    [disabled]="pending()"
+    (click)="selectTab('active')"
+  >
+    Aktivni ciljevi
+  </button>
+  <button
+    class="tabs__tab"
+    type="button"
+    role="tab"
+    [attr.aria-selected]="tab() === 'history'"
+    [disabled]="pending()"
+    (click)="selectTab('history')"
+  >
+    Istorija ciljeva
+  </button>
+  <button
+    class="tabs__tab"
+    type="button"
+    role="tab"
+    [attr.aria-selected]="tab() === 'xp'"
+    [disabled]="pending()"
+    (click)="selectTab('xp')"
+  >
+    XP i titule
+  </button>
+</div>
+
+@switch (tab()) {
+  @case ('active') {
+    <section class="stack" role="tabpanel" aria-label="Aktivni ciljevi">
+      @if (creating()) {
+        <div class="card stack">
+          <h2>Novi cilj</h2>
+          <app-goal-form
+            [fields]="goalForm"
+            [pending]="pending()"
+            [error]="error()"
+            (save)="save()"
+            (cancelled)="closeAction()"
+          />
+        </div>
+      }
+      @if (active.error()) {
+        <div class="state state--error" role="alert">
+          <p>Učitavanje ciljeva nije uspelo.</p>
+          <button class="button" type="button" (click)="active.reload()">Pokušaj ponovo</button>
+        </div>
+      } @else if (!active.hasValue()) {
+        <p class="state" role="status">Učitavanje ciljeva…</p>
+      } @else if (visibleGoals().length === 0 && !creating()) {
+        <p class="state">Nemate aktivnih ciljeva.</p>
+      } @else {
+        @if (!canCreate()) {
+          <p class="notice">Imate najviše pet aktivnih ciljeva.</p>
+        }
+        @for (goal of visibleGoals(); track goal.id) {
+          <article class="card stack">
+            <div class="page-header">
+              <h2>{{ goalLabels[goal.type] }}</h2>
+              <span class="badge badge--published">Aktivan</span>
+            </div>
+            <p class="progress">
+              <span class="progress__bar" aria-hidden="true">
+                <span
+                  class="progress__fill"
+                  [style.width]="progress(goal.progress, goal.target)"
+                ></span>
+              </span>
+              <span>{{ number(goal.progress) }} od {{ number(goal.target) }}</span>
+            </p>
+            <p class="meta">
+              Rok {{ dateTime(goal.deadline) }} · Preostalo {{ remaining(goal.deadline) }}
+            </p>
+
+            @if (editing()?.id === goal.id) {
+              <app-goal-form
+                [fields]="goalForm"
+                [editing]="true"
+                [pending]="pending()"
+                [error]="error()"
+                (save)="save()"
+                (cancelled)="closeAction()"
+              />
+            } @else if (deleting() === goal.id) {
+              <div class="confirm">
+                <p>Da li želite da obrišete ovaj cilj?</p>
+                @if (error(); as message) {
+                  <p class="error" role="alert">{{ message }}</p>
+                }
+                <div class="form-actions">
+                  <button
+                    class="button button--danger"
+                    type="button"
+                    [disabled]="pending()"
+                    (click)="remove(goal.id)"
+                  >
+                    Obriši
+                  </button>
+                  <button
+                    class="button"
+                    type="button"
+                    [disabled]="pending()"
+                    (click)="closeAction()"
+                  >
+                    Odustani
+                  </button>
+                </div>
+              </div>
+            } @else {
+              <div class="form-actions">
+                <button
+                  class="button"
+                  type="button"
+                  [disabled]="pending()"
+                  (click)="openEdit(goal)"
+                >
+                  Izmeni
+                </button>
+                <button
+                  class="button"
+                  type="button"
+                  [disabled]="pending()"
+                  (click)="confirmDelete(goal.id)"
+                >
+                  Obriši
+                </button>
+              </div>
+            }
+          </article>
+        }
+      }
+    </section>
+  }
+  @case ('history') {
+    <section class="stack" role="tabpanel" aria-label="Istorija ciljeva">
+      @if (history.error() || statistics.error()) {
+        <div class="state state--error" role="alert">
+          <p>Učitavanje istorije ciljeva nije uspelo.</p>
+          <button class="button" type="button" (click)="reloadGoals()">Pokušaj ponovo</button>
+        </div>
+      } @else if (!history.hasValue() || !statistics.hasValue()) {
+        <p class="state" role="status">Učitavanje istorije ciljeva…</p>
+      } @else if (history.value().items.length === 0) {
+        <p class="state">Nemate ispunjenih ni isteklih ciljeva.</p>
+      } @else {
+        <div class="table-wrap">
+          <table class="table">
+            <thead>
+              <tr>
+                <th>Tip cilja</th>
+                <th class="col-fit">Napredak</th>
+                <th class="col-fit">Stanje</th>
+                <th class="col-fit">Datum završetka</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (goal of history.value().items; track goal.id) {
+                <tr>
+                  <td>{{ goalLabels[goal.type] }}</td>
+                  <td class="col-fit">{{ number(goal.progress) }} od {{ number(goal.target) }}</td>
+                  <td class="col-fit">
+                    @if (goal.status === 'Fulfilled') {
+                      <span class="badge badge--success">Ispunjen</span>
+                    } @else {
+                      <span class="badge badge--muted">Istekao</span>
+                    }
+                  </td>
+                  <td class="col-fit">{{ dateTime(goal.fulfilledAt ?? goal.deadline) }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+        @if (goalPages() > 1) {
+          <div class="pagination">
+            <button
+              class="button"
+              type="button"
+              [disabled]="goalPage() <= 1"
+              (click)="goalPage.set(goalPage() - 1)"
+            >
+              Prethodna
+            </button>
+            <span>Strana {{ number(goalPage()) }} od {{ number(goalPages()) }}</span>
+            <button
+              class="button"
+              type="button"
+              [disabled]="goalPage() >= goalPages()"
+              (click)="goalPage.set(goalPage() + 1)"
+            >
+              Sledeća
+            </button>
+          </div>
+        }
+
+        <h2>Uspešnost po tipu cilja</h2>
+        @let average = averageMinutes();
+        @if (average !== null) {
+          <p class="meta">Prosečno vreme ispunjenja svih ciljeva je {{ duration(average) }}.</p>
+        }
+        <div class="table-wrap">
+          <table class="table">
+            <thead>
+              <tr>
+                <th>Tip cilja</th>
+                <th class="col-fit">Ispunjeni</th>
+                <th class="col-fit">Istekli</th>
+                <th class="col-fit">Ispunjeno</th>
+                <th class="col-fit">Prosečno vreme ispunjenja</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (row of statistics.value(); track row.type) {
+                <tr>
+                  <td>{{ goalLabels[row.type] }}</td>
+                  <td class="col-fit">{{ number(row.fulfilled) }}</td>
+                  <td class="col-fit">{{ number(row.expired) }}</td>
+                  <td class="col-fit">{{ number(row.fulfilledPercentage) }}%</td>
+                  <td class="col-fit">
+                    {{
+                      row.averageMinutesToFulfill === null
+                        ? '—'
+                        : duration(row.averageMinutesToFulfill)
+                    }}
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+    </section>
+  }
+  @case ('xp') {
+    <section class="stack" role="tabpanel" aria-label="XP i titule">
+      @if (titles.error()) {
+        <div class="state state--error" role="alert">
+          <p>Učitavanje titula nije uspelo.</p>
+          <button class="button" type="button" (click)="titles.reload()">Pokušaj ponovo</button>
+        </div>
+      } @else if (titles.hasValue()) {
+        @let summary = titles.value();
+        <ul class="title-thresholds" aria-label="Titule i potreban XP">
+          @for (threshold of summary.thresholds; track threshold.title) {
+            <li>
+              <strong>{{ titleLabels[threshold.title] }}</strong>
+              <span class="badge badge--xp">{{ number(threshold.requiredXp) }} XP</span>
+            </li>
+          }
+        </ul>
+        <article class="card stack">
+          <header>
+            <p class="meta">Trenutna titula</p>
+            <div class="page-header">
+              <h2>{{ titleLabels[summary.currentTitle] }}</h2>
+              <span class="badge badge--xp">{{ number(summary.totalXp) }} XP</span>
+            </div>
+          </header>
+          @if (summary.nextTitle !== null && summary.nextTitleXp !== null) {
+            <p>
+              Sledeća titula je „{{ titleLabels[summary.nextTitle] }}“. Preostaje
+              {{ number(summary.nextTitleXp - summary.totalXp) }} XP.
+            </p>
+            <p class="progress">
+              <span class="progress__bar" aria-hidden="true">
+                <span
+                  class="progress__fill"
+                  [style.width]="
+                    progress(
+                      summary.totalXp - summary.currentTitleXp,
+                      summary.nextTitleXp - summary.currentTitleXp
+                    )
+                  "
+                ></span>
+              </span>
+              <span>
+                {{ number(summary.totalXp - summary.currentTitleXp) }} od
+                {{ number(summary.nextTitleXp - summary.currentTitleXp) }} XP
+              </span>
+            </p>
+          } @else {
+            <p>Dostigli ste najvišu titulu.</p>
+          }
+        </article>
+        <h2>Dostignute titule</h2>
+        @if (summary.history.length === 0) {
+          <p class="state">Još niste dostigli novu titulu.</p>
+        } @else {
+          <div class="table-wrap">
+            <table class="table">
+              <thead>
+                <tr>
+                  <th>Titula</th>
+                  <th class="col-fit">Dostignuta</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (row of summary.history; track row.title) {
+                  <tr>
+                    <td>{{ titleLabels[row.title] }}</td>
+                    <td class="col-fit">{{ dateTime(row.reachedAt) }}</td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        }
+      } @else {
+        <p class="state" role="status">Učitavanje titula…</p>
+      }
+
+      <h2>Istorija XP-a</h2>
+      @if (xpHistory.error()) {
+        <div class="state state--error" role="alert">
+          <p>Učitavanje istorije XP-a nije uspelo.</p>
+          <button class="button" type="button" (click)="xpHistory.reload()">Pokušaj ponovo</button>
+        </div>
+      } @else if (!xpHistory.hasValue()) {
+        <p class="state" role="status">Učitavanje istorije XP-a…</p>
+      } @else if (xpHistory.value().items.length === 0) {
+        <p class="state">Još niste stekli XP.</p>
+      } @else {
+        <div class="table-wrap">
+          <table class="table">
+            <thead>
+              <tr>
+                <th>Izvor</th>
+                <th class="col-fit">Iznos</th>
+                <th class="col-fit">Vreme</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (award of xpHistory.value().items; track award.id) {
+                <tr>
+                  <td>
+                    @if (sourceLink(award); as link) {
+                      <a [routerLink]="link">{{ award.sourceName }}</a>
+                    } @else {
+                      {{ sourceLabels[award.source] }}
+                    }
+                  </td>
+                  <td class="col-fit">
+                    <span class="badge badge--xp">+{{ number(award.xp) }} XP</span>
+                  </td>
+                  <td class="col-fit">{{ dateTime(award.earnedAt) }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+        @if (xpPages() > 1) {
+          <div class="pagination">
+            <button
+              class="button"
+              type="button"
+              [disabled]="xpPage() <= 1"
+              (click)="xpPage.set(xpPage() - 1)"
+            >
+              Prethodna
+            </button>
+            <span>Strana {{ number(xpPage()) }} od {{ number(xpPages()) }}</span>
+            <button
+              class="button"
+              type="button"
+              [disabled]="xpPage() >= xpPages()"
+              (click)="xpPage.set(xpPage() + 1)"
+            >
+              Sledeća
+            </button>
+          </div>
+        }
+      }
+    </section>
+  }
+}

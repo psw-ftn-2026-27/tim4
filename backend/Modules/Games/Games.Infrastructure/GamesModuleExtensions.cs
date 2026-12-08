@@ -1,6 +1,7 @@
 using System.Globalization;
 using Games.Application;
 using Games.Application.Experience;
+using Games.Application.Goals;
 using Games.Application.LocationChallengeAuthoring;
 using Games.Application.LocationChallengeBrowsing;
 using Games.Application.LocationChallengePlaying;
@@ -16,9 +17,11 @@ using Games.Application.SocialChallengePlaying;
 using Games.Application.SocialChallengePreparation;
 using Games.Application.SocialChallengeRuns;
 using Games.Application.SocialChallenges;
+using Games.Contracts;
 using Games.Domain.SocialChallengeRuns;
 using Games.Infrastructure.Persistence;
 using Games.Infrastructure.Persistence.Experience;
+using Games.Infrastructure.Persistence.PersonalGoals;
 using Games.Infrastructure.Persistence.LocationChallenges;
 using Games.Infrastructure.Persistence.QuizAttempts;
 using Games.Infrastructure.Persistence.SocialChallengeRuns;
@@ -37,11 +40,17 @@ public static class GamesModuleExtensions
         services.AddModuleDbContext<GamesDbContext>(configuration, "games");
         services.AddHostedService<GamesModuleInitializer>();
         services.AddAutoMapper(mapper => mapper.AddProfile<GamesMapperProfile>());
+        services.AddScoped<IGamesApi, GamesApi>();
 
         services.AddScoped<IUnitOfWork>(provider => provider.GetRequiredService<GamesDbContext>());
         services.AddScoped<IEarnedXpRepository, EarnedXpRepository>();
         services.AddScoped<IEarnedXpReadRepository, EarnedXpReadRepository>();
         services.AddScoped<PlayerExperienceQueries>();
+        services.AddScoped<XpRecordingService>();
+        services.AddScoped<IPersonalGoalRepository, PersonalGoalRepository>();
+        services.AddScoped<IPersonalGoalReadRepository, PersonalGoalReadRepository>();
+        services.AddScoped<GoalsService>();
+        services.AddScoped<GoalsQueries>();
         services.AddScoped<IQuizRepository, QuizRepository>();
         services.AddScoped<IQuizReadRepository, QuizReadRepository>();
 

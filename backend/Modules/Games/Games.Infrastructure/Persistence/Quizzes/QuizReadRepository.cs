@@ -1,3 +1,4 @@
+using Games.Application.ChallengeAvailability;
 using Games.Application.QuizAuthoring;
 using Games.Application.QuizSolving;
 using Games.Application.Quizzes;
@@ -25,6 +26,32 @@ internal sealed class QuizReadRepository : IQuizReadRepository
                 quiz.Status,
                 quiz.Questions.Sum(question => question.XpReward)))
             .ToListAsync();
+    }
+
+    public Task<List<ChallengeLocationDto>> GetPublishedLocationsAsync()
+    {
+        return _dbContext.Quizzes.Where(quiz => quiz.Status == QuizStatus.Published)
+            .Select(quiz => new ChallengeLocationDto(quiz.Id, quiz.Name, quiz.Location.Latitude, quiz.Location.Longitude))
+            .ToListAsync();
+    }
+
+    public Task<bool> IsPublishedAsync(Guid id)
+    {
+        return _dbContext.Quizzes.AnyAsync(quiz => quiz.Id == id && quiz.Status == QuizStatus.Published);
+    }
+
+    public async Task<(bool IsActive, bool IsCompleted)> GetPlayerProgressAsync(Guid id, Guid playerId)
+    {
+        var progress = await _dbContext.Quizzes.Where(quiz => quiz.Id == id)
+            .Select(quiz => new
+            {
+                IsActive = quiz.Status == QuizStatus.Published,
+                IsCompleted = _dbContext.QuizAttempts.Any(attempt =>
+                    attempt.QuizId == quiz.Id && attempt.PlayerId == playerId && attempt.CompletedAt != null)
+            })
+            .SingleOrDefaultAsync();
+
+        return (progress?.IsActive ?? false, progress?.IsCompleted ?? false);
     }
 
     public Task<QuizDto?> GetByIdAsync(Guid id)

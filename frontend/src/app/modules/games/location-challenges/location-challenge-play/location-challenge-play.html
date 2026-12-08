@@ -63,8 +63,8 @@
               <span>{{ discoveredCount() }} od {{ attempt.points.length }} mesta pronađeno</span>
             </div>
             <p class="meta">
-              Skrivena mesta su unutar kruga na mapi. Stanite tačno na mesto sa fotografije: mesto
-              se priznaje na 5 m, pa zumirajte mapu do kraja pre klika. Zatim kliknite „Ovde sam”.
+              Na mapi kliknite na mesto sa fotografije, pa kliknite „Ovde sam” ispod nje.
+              Mesto se priznaje ako ste na najviše 20 m od skrivene tačke.
             </p>
             <ul class="photos">
               @for (point of attempt.points; track point.id; let number = $index) {
