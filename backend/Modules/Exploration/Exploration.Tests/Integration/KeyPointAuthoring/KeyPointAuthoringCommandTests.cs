@@ -155,6 +155,22 @@ public class KeyPointAuthoringCommandTests : BaseIntegrationTest
     }
 
     [Fact]
+    public async Task Author_adds_the_first_detail_to_a_key_point_stored_before_details_existed()
+    {
+        var client = Factory.CreateClientFor(WellKnownUsers.Explorer, "explorer");
+        var tour = TourSeed.DraftWithKeyPoints;
+        var keyPoint = tour.KeyPoints[1];
+        RemoveStoredDetailsOfKeyPoints(tour.Id);
+
+        var response = await client.PostAsJsonAsync($"/api/exploration/tours/{tour.Id}/key-points/{keyPoint.Id}/details", Detail);
+
+        response.StatusCode.Should().Be(HttpStatusCode.NoContent);
+        using var assertContext = Factory.CreateContext<ExplorationDbContext>();
+        var stored = assertContext.Tours.Single(t => t.Id == tour.Id).KeyPoints[1].Details;
+        stored.Should().ContainSingle().Which.Name.Should().Be("Spomenik Miletiću");
+    }
+
+    [Fact]
     public async Task Explorer_cannot_add_a_detail_to_a_key_point_of_another_authors_tour()
     {
         var client = Factory.CreateClientFor(WellKnownUsers.SecondExplorer, "explorer");
