@@ -169,6 +169,43 @@ public class KeyPointAuthoringCommandTests : BaseIntegrationTest
     }
 
     [Fact]
+    public async Task Author_moves_a_detail_and_changes_its_name_and_story()
+    {
+        var client = Factory.CreateClientFor(WellKnownUsers.Explorer, "explorer");
+        var tour = TourSeed.DraftWithFullyDetailedKeyPoint;
+        var keyPoint = tour.KeyPoints[0];
+        var detail = keyPoint.Details[1];
+
+        var response = await client.PutAsJsonAsync($"/api/exploration/tours/{tour.Id}/key-points/{keyPoint.Id}/details/{detail.Id}", Detail);
+
+        response.StatusCode.Should().Be(HttpStatusCode.NoContent);
+        using var assertContext = Factory.CreateContext<ExplorationDbContext>();
+        var stored = assertContext.Tours.Single(t => t.Id == tour.Id).KeyPoints[0].Details;
+        stored.Should().HaveCount(keyPoint.Details.Count);
+        stored[1].Id.Should().Be(detail.Id);
+        stored[1].Name.Should().Be("Spomenik Miletiću");
+        stored[1].Story.Should().Be("Spomenik je delo Ivana Meštrovića.");
+        stored[1].Frame.Should().Be(new DetailFrame(10, 20, 30, 40));
+    }
+
+    [Fact]
+    public async Task Author_removes_a_detail_and_the_others_keep_their_order()
+    {
+        var client = Factory.CreateClientFor(WellKnownUsers.Explorer, "explorer");
+        var tour = TourSeed.DraftWithFullyDetailedKeyPoint;
+        var keyPoint = tour.KeyPoints[0];
+        var removed = keyPoint.Details[1];
+
+        var response = await client.DeleteAsync($"/api/exploration/tours/{tour.Id}/key-points/{keyPoint.Id}/details/{removed.Id}");
+
+        response.StatusCode.Should().Be(HttpStatusCode.NoContent);
+        using var assertContext = Factory.CreateContext<ExplorationDbContext>();
+        var stored = assertContext.Tours.Single(t => t.Id == tour.Id).KeyPoints[0].Details;
+        stored.Select(detail => detail.Id).Should().Equal(
+            keyPoint.Details.Where(detail => detail.Id != removed.Id).Select(detail => detail.Id));
+    }
+
+    [Fact]
     public async Task Key_point_with_five_details_does_not_take_a_sixth()
     {
         var client = Factory.CreateClientFor(WellKnownUsers.Explorer, "explorer");
