@@ -36,8 +36,14 @@ public static class JobsModuleExtensions
         services.AddScoped<JobPreviewService>();
         services.AddScoped<JobPreviewQueries>();
 
-        services.AddScoped<IJobHandler, ProbeJobHandler>();
-        services.AddScoped<IJobHandler, ProbeRecurringJobHandler>();
+        // The probe jobs serve /design-preview/jobs only. Jobs:ProbeJobsEnabled is set in
+        // appsettings.Development.json and by the integration tests, so the periodic probe does not
+        // add a row every minute in any other environment.
+        if (bool.Parse(configuration["Jobs:ProbeJobsEnabled"] ?? "false"))
+        {
+            services.AddScoped<IJobHandler, ProbeJobHandler>();
+            services.AddScoped<IJobHandler, ProbeRecurringJobHandler>();
+        }
 
         return services;
     }

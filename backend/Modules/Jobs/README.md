@@ -120,4 +120,4 @@ Prvi termin je trenutak pokretanja aplikacije. Svaki termin postaje jedan običa
 
 ## Probna stranica
 
-Stranica `/design-preview/jobs` (samo za administratora) zakazuje, pomera i otkazuje probne poslove vrste `jobs.probe` preko krajnjih tačaka `api/jobs/preview` i prikazuje poslednje izvršavanje probnog periodičnog posla `jobs.probe-recurring`, koji radi svakog minuta.
+Stranica `/design-preview/jobs` (samo za administratora) zakazuje, pomera i otkazuje probne poslove vrste `jobs.probe` preko krajnjih tačaka `api/jobs/preview` i prikazuje poslednje izvršavanje probnog periodičnog posla `jobs.probe-recurring`, koji radi svakog minuta. Probni poslovi postoje samo kada je `Jobs:ProbeJobsEnabled` uključen, što je podešeno u `appsettings.Development.json` i u integracionim testovima; u ostalim okruženjima se ne registruju, a periodični posao čiji kod nije registrovan briše se pri pokretanju.

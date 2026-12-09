@@ -26,7 +26,12 @@ internal sealed class JobsModuleInitializer : IHostedService
         // Recurring jobs are defined in the modules' code, so each start brings the stored
         // schedule in line with the handlers registered now.
         var now = DateTime.UtcNow;
-        var recurringHandlers = scope.ServiceProvider.GetServices<IJobHandler>().OfType<IRecurringJobHandler>();
+        var recurringHandlers = scope.ServiceProvider.GetServices<IJobHandler>().OfType<IRecurringJobHandler>().ToList();
+        var registeredKinds = recurringHandlers.Select(handler => handler.Kind).ToList();
+        // A periodic job whose handler is no longer registered (removed from the code, or the probe
+        // outside Development) would otherwise fail a new occurrence on every run.
+        var orphaned = await dbContext.RecurringJobs.Where(job => !registeredKinds.Contains(job.Kind)).ToListAsync();
+        dbContext.RecurringJobs.RemoveRange(orphaned);
         foreach (var handler in recurringHandlers)
         {
             var recurringJob = await dbContext.RecurringJobs.FirstOrDefaultAsync(job => job.Kind == handler.Kind);
