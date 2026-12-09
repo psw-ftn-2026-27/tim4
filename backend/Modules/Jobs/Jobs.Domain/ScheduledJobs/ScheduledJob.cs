@@ -8,6 +8,9 @@ namespace Jobs.Domain.ScheduledJobs;
 public sealed class ScheduledJob : AggregateRoot
 {
     public const int MaxAttempts = 3;
+    // A failed job waits before its next attempt, longer after each failure (1, then 2 minutes),
+    // so a passing problem such as an unreachable mail server has time to go away.
+    public static readonly TimeSpan RetryDelay = TimeSpan.FromMinutes(1);
 
     private readonly List<JobAttempt> _attempts = [];
 
@@ -81,13 +84,19 @@ public sealed class ScheduledJob : AggregateRoot
         Status = ScheduledJobStatus.Succeeded;
     }
 
-    // RunAt stays the same, so a job that failed fewer than MaxAttempts times is due again at once.
-    public void Fail(string error)
+    public void Fail(string error, DateTime now)
     {
         EnsureRunning();
 
         _attempts[^1] = _attempts[^1].FailedWith(error);
-        Status = _attempts.Count >= MaxAttempts ? ScheduledJobStatus.Failed : ScheduledJobStatus.Scheduled;
+        if (_attempts.Count >= MaxAttempts)
+        {
+            Status = ScheduledJobStatus.Failed;
+            return;
+        }
+
+        Status = ScheduledJobStatus.Scheduled;
+        RunAt = now + RetryDelay * _attempts.Count;
     }
 
     // A retried job keeps its attempts, so it gets one more run; failing again makes it failed again.

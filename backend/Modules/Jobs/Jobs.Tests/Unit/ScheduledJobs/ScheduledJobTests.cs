@@ -52,6 +52,25 @@ public sealed class ScheduledJobTests
     }
 
     [Theory]
+    [InlineData(1)]
+    [InlineData(2)]
+    public void Failed_job_waits_longer_after_each_failure_before_its_next_attempt(int failure)
+    {
+        var job = ScheduledJobAt(RunAt);
+        for (var earlier = 1; earlier < failure; earlier++)
+        {
+            job.Start(job.RunAt);
+            job.Fail("greška", job.RunAt);
+        }
+        var failedAt = job.RunAt.AddSeconds(5);
+        job.Start(failedAt);
+
+        job.Fail("greška", failedAt);
+
+        job.RunAt.Should().Be(failedAt + ScheduledJob.RetryDelay * failure);
+    }
+
+    [Theory]
     [InlineData(1, ScheduledJobStatus.Scheduled)]
     [InlineData(2, ScheduledJobStatus.Scheduled)]
     [InlineData(3, ScheduledJobStatus.Failed)]
@@ -61,12 +80,12 @@ public sealed class ScheduledJobTests
         var job = ScheduledJobAt(RunAt);
         for (var earlier = 1; earlier < failure; earlier++)
         {
-            job.Start(RunAt);
-            job.Fail("greška");
+            job.Start(job.RunAt);
+            job.Fail("greška", job.RunAt);
         }
-        job.Start(RunAt);
+        job.Start(job.RunAt);
 
-        job.Fail("poslednja greška");
+        job.Fail("poslednja greška", job.RunAt);
 
         job.Status.Should().Be(expected);
         job.Attempts.Should().HaveCount(failure);
@@ -152,8 +171,8 @@ public sealed class ScheduledJobTests
         var job = ScheduledJobAt(RunAt);
         for (var attempt = 0; attempt < ScheduledJob.MaxAttempts; attempt++)
         {
-            job.Start(RunAt);
-            job.Fail("greška");
+            job.Start(job.RunAt);
+            job.Fail("greška", job.RunAt);
         }
         return job;
     }

@@ -62,7 +62,8 @@ internal sealed class JobWorker : BackgroundService
 
         foreach (var jobId in dueJobIds)
         {
-            // A job another worker claimed first ends in a concurrency conflict; the other due jobs still run.
+            // A job whose code failed (already recorded as an attempt) or that another worker claimed
+            // first ends here and is logged; the other due jobs still run.
             try
             {
                 using var scope = _serviceProvider.CreateScope();
@@ -71,7 +72,7 @@ internal sealed class JobWorker : BackgroundService
             }
             catch (Exception exception)
             {
-                _logger.LogError(exception, "Job {JobId} could not be run.", jobId);
+                _logger.LogError(exception, "Job {JobId} failed or could not be run.", jobId);
             }
         }
     }

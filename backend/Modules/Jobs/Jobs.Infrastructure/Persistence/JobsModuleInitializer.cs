@@ -47,7 +47,7 @@ internal sealed class JobsModuleInitializer : IHostedService
         await dbContext.SaveChangesAsync();
 
         var execution = scope.ServiceProvider.GetRequiredService<JobExecutionService>();
-        await execution.RecoverInterruptedJobsAsync();
+        await execution.RecoverInterruptedJobsAsync(now);
     }
 
     public Task StopAsync(CancellationToken cancellationToken) => Task.CompletedTask;

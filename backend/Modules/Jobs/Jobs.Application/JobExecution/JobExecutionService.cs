@@ -38,11 +38,12 @@ public sealed class JobExecutionService
         var handler = _handlers.FirstOrDefault(candidate => candidate.Kind == job.Kind);
         if (handler is null)
         {
-            job.Fail($"Nijedan modul ne izvršava poslove vrste {job.Kind}.");
+            job.Fail($"Nijedan modul ne izvršava poslove vrste {job.Kind}.", now);
         }
         else
         {
-            // The handler is another module's code; its failure is recorded as an attempt, not thrown.
+            // The handler is another module's code. Its failure is first recorded as an attempt, then
+            // thrown again, so the worker logs the whole exception and not only its message.
             try
             {
                 await handler.RunAsync(job.Key, job.Payload);
@@ -50,7 +51,9 @@ public sealed class JobExecutionService
             }
             catch (Exception exception)
             {
-                job.Fail(exception.Message);
+                job.Fail(exception.Message, now);
+                await _unitOfWork.SaveChangesAsync();
+                throw;
             }
         }
         await _unitOfWork.SaveChangesAsync();
@@ -59,13 +62,13 @@ public sealed class JobExecutionService
     // Called once at startup, before the worker runs: a job still running then was cut off by a
     // server shutdown. The cut-off run counts as a failed attempt, so the job runs again, or is
     // failed if that was its third attempt. This holds only while the application runs as one server.
-    public async Task RecoverInterruptedJobsAsync()
+    public async Task RecoverInterruptedJobsAsync(DateTime now)
     {
         var interruptedJobs = await _jobRepository.GetRunningAsync();
 
         foreach (var job in interruptedJobs)
         {
-            job.Fail("Posao je prekinut gašenjem servera.");
+            job.Fail("Posao je prekinut gašenjem servera.", now);
         }
         await _unitOfWork.SaveChangesAsync();
     }

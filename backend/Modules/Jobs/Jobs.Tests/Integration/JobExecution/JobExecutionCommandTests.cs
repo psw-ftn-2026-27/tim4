@@ -32,7 +32,7 @@ public sealed class JobExecutionCommandTests : BaseIntegrationTest
         using var scope = Factory.Services.CreateScope();
         var execution = scope.ServiceProvider.GetRequiredService<JobExecutionService>();
 
-        await execution.RecoverInterruptedJobsAsync();
+        await execution.RecoverInterruptedJobsAsync(DateTime.UtcNow);
 
         using var assertContext = Factory.CreateContext<JobsDbContext>();
         var stored = assertContext.ScheduledJobs.Single(job => job.Id == ScheduledJobSeed.InterruptedProbe.Id);
@@ -41,16 +41,19 @@ public sealed class JobExecutionCommandTests : BaseIntegrationTest
     }
 
     [Fact]
-    public async Task Due_job_whose_code_fails_is_scheduled_again_with_the_failure_recorded()
+    public async Task Due_job_whose_code_fails_is_scheduled_later_with_the_failure_recorded_and_reported()
     {
         using var scope = Factory.Services.CreateScope();
         var execution = scope.ServiceProvider.GetRequiredService<JobExecutionService>();
+        var now = DateTime.UtcNow;
 
-        await execution.RunJobAsync(ScheduledJobSeed.DueFailingProbe.Id, DateTime.UtcNow);
+        var run = () => execution.RunJobAsync(ScheduledJobSeed.DueFailingProbe.Id, now);
 
+        await run.Should().ThrowAsync<Exception>();
         using var assertContext = Factory.CreateContext<JobsDbContext>();
         var stored = assertContext.ScheduledJobs.Single(job => job.Id == ScheduledJobSeed.DueFailingProbe.Id);
         stored.Status.Should().Be(ScheduledJobStatus.Scheduled);
+        stored.RunAt.Should().BeAfter(now);
         stored.Attempts.Should().ContainSingle(attempt => attempt.Error != null);
     }
 

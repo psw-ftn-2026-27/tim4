@@ -9,7 +9,7 @@ Referencu na `Jobs.Contracts` u `<Ime>.Application` projektu dodaje platformski 
 - Posao koji se uspešno završio više se ne pokreće.
 - Isti posao nikad ne radi dvaput u isto vreme.
 - Posao čiji je trenutak prošao (server je bio ugašen, ili je posao zakazan ili pomeren u prošlost) izvrši se čim je moguće.
-- Neuspešan posao se pokuša najviše tri puta. Svaka greška se beleži, a posle treće posao dobija stanje neuspešan.
+- Neuspešan posao se pokuša najviše tri puta. Drugi pokušaj kreće minut posle prve greške, a treći dva minuta posle druge, da privremena greška (na primer nedostupan mail server) stigne da prođe. Svaka greška se beleži uz pokušaj i ceo izuzetak se loguje, a posle treće posao dobija stanje neuspešan.
 - Otkazan posao se ne izvršava. Pomeren posao se izvršava samo u novom trenutku.
 - Periodični posao koji je propustio više termina izvrši se jednom, pa nastavlja po rasporedu.
 
@@ -55,7 +55,7 @@ Handler je tanak kao komanda servisa: učita agregat, pozove metodu, sačuva jed
 
 **Posao mora biti bezbedan za ponavljanje.** Mehanizam ne zna dokle je posao stigao pre greške, pa će posao koji padne na pola biti ponovo pokrenut. Zato posao pre promene proveri da li je ona već urađena (u primeru `team.IsReminded`) i tada ne radi ništa. Isto važi kad posao stigne kasno: da li podsetnik za okupljanje koje je već prošlo ima smisla, odlučuje modul u samom poslu (na primer, agregat ga odbije ili ga handler preskoči).
 
-Izuzetak iz `RunAsync` znači neuspeh: mehanizam beleži poruku izuzetka i pokušava ponovo. Handler ne hvata izuzetke.
+Izuzetak iz `RunAsync` znači neuspeh: mehanizam beleži poruku izuzetka uz pokušaj, loguje ceo izuzetak i pokušava ponovo posle pauze. Handler ne hvata izuzetke.
 
 Handler se registruje u `AddGamesModule`, kao `IJobHandler`:
 
