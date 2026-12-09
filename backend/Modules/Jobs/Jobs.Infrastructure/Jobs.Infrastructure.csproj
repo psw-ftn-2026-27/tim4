@@ -8,6 +8,8 @@
 
   <ItemGroup>
     <InternalsVisibleTo Include="Jobs.Tests" />
+    <!-- Mail.Tests observes the mail.send jobs a mail request schedules. -->
+    <InternalsVisibleTo Include="Mail.Tests" />
   </ItemGroup>
 
 </Project>

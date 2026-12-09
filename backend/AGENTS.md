@@ -286,6 +286,9 @@ through `IJobScheduler` in `Jobs.Contracts`, puts the job's code in an `IJobHand
 the handler check whether its change was already made, because a job may run again. The
 guide, with examples, is `backend/Modules/Jobs/README.md`.
 
+A module sends a mail through `IMailSender` in `Mail.Contracts`, never with its own SMTP code;
+the guide is `backend/Modules/Mail/README.md`.
+
 ## Controllers
 
 Attribute-routed API controllers in `<Name>.Api`, one per use-case group, marked
