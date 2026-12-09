@@ -10,6 +10,7 @@ public class TourTests
 {
     private static readonly string LongDescription = new('o', 100);
     private static readonly TourPricing FreePricing = new(TourPricingType.Free, null);
+    private static readonly DetailFrame Frame = new(10, 20, 30, 40);
 
     private static Tour CreateTour(string description) =>
         new(WellKnownUsers.Explorer, "Šetnja tvrđavom", description, TourDifficulty.Easy, ["istorija"], new RecommendedGroupSize(1, 10));
@@ -294,6 +295,80 @@ public class TourTests
         addition.Should().Throw<DomainException>();
     }
 
+    [Fact]
+    public void Key_point_with_five_details_does_not_take_a_sixth()
+    {
+        var tour = CreateTour(LongDescription);
+        var keyPoint = CreateKeyPoint("Trg slobode");
+        tour.AddKeyPoint(keyPoint, 0);
+        AddDetails(tour, keyPoint.Id, 5);
+
+        var addition = () => tour.AddKeyPointDetail(keyPoint.Id, "Šesti detalj", "Priča detalja.", Frame);
+
+        addition.Should().Throw<DomainException>();
+    }
+
+    [Fact]
+    public void Detail_cannot_be_added_to_a_key_point_of_a_tour_that_is_not_a_draft()
+    {
+        var tour = CreatePublishedTourWithDetail();
+
+        var addition = () => tour.AddKeyPointDetail(tour.KeyPoints[0].Id, "Nov detalj", "Priča detalja.", Frame);
+
+        addition.Should().Throw<DomainException>();
+    }
+
+    [Fact]
+    public void Detail_cannot_be_changed_on_a_tour_that_is_not_a_draft()
+    {
+        var tour = CreatePublishedTourWithDetail();
+        var keyPoint = tour.KeyPoints[0];
+
+        var change = () => tour.ChangeKeyPointDetail(keyPoint.Id, keyPoint.Details[0].Id, "Nov naziv", "Nova priča.", Frame);
+
+        change.Should().Throw<DomainException>();
+    }
+
+    [Fact]
+    public void Detail_cannot_be_removed_from_a_tour_that_is_not_a_draft()
+    {
+        var tour = CreatePublishedTourWithDetail();
+        var keyPoint = tour.KeyPoints[0];
+
+        var removal = () => tour.RemoveKeyPointDetail(keyPoint.Id, keyPoint.Details[0].Id);
+
+        removal.Should().Throw<DomainException>();
+    }
+
+    [Fact]
+    public void Replacing_the_image_of_a_key_point_removes_its_details()
+    {
+        var tour = CreateTour(LongDescription);
+        var keyPoint = CreateKeyPoint("Trg slobode");
+        tour.AddKeyPoint(keyPoint, 0);
+        AddDetails(tour, keyPoint.Id, 2);
+        var changes = new KeyPoint("Trg slobode", "Opis tačke.", "/images/nova-slika.jpg", null, new Location(45.2551, 19.8452), true);
+
+        tour.UpdateKeyPoint(keyPoint.Id, changes, 0);
+
+        tour.KeyPoints[0].Details.Should().BeEmpty();
+    }
+
+    [Fact]
+    public void Changing_a_key_point_without_a_new_image_keeps_its_details()
+    {
+        var tour = CreateTour(LongDescription);
+        var keyPoint = CreateKeyPoint("Trg slobode");
+        tour.AddKeyPoint(keyPoint, 0);
+        AddDetails(tour, keyPoint.Id, 2);
+        var detailIds = keyPoint.Details.Select(detail => detail.Id).ToList();
+        var changes = new KeyPoint("Glavni trg", "Nov opis tačke.", keyPoint.ImageAddress, null, new Location(45.2551, 19.8452), true);
+
+        tour.UpdateKeyPoint(keyPoint.Id, changes, 0);
+
+        tour.KeyPoints[0].Details.Select(detail => detail.Id).Should().Equal(detailIds);
+    }
+
     private static void AddKeyPoints(Tour tour, int count)
     {
         for (var index = 0; index < count; index++)
@@ -310,6 +385,24 @@ public class TourTests
         var tour = CreateTour(LongDescription);
         tour.AddTransportTime(TransportMode.Walking, 60);
         AddKeyPoints(tour, 2);
+        tour.Publish(FreePricing);
+        return tour;
+    }
+
+    private static void AddDetails(Tour tour, Guid keyPointId, int count)
+    {
+        for (var index = 0; index < count; index++)
+        {
+            tour.AddKeyPointDetail(keyPointId, $"Detalj {index + 1}", "Priča detalja.", Frame);
+        }
+    }
+
+    private static Tour CreatePublishedTourWithDetail()
+    {
+        var tour = CreateTour(LongDescription);
+        tour.AddTransportTime(TransportMode.Walking, 60);
+        AddKeyPoints(tour, 2);
+        AddDetails(tour, tour.KeyPoints[0].Id, 1);
         tour.Publish(FreePricing);
         return tour;
     }

@@ -17,4 +17,10 @@ public sealed class KeyPointAuthoringQueries
         return await _tourReadRepository.GetKeyPointsOfAuthoredTourAsync(tourId, authorId)
             ?? throw new NotFoundException($"Tour {tourId} does not exist.");
     }
+
+    public async Task<KeyPointWithDetailsDto> GetDetailsAsync(Guid tourId, Guid keyPointId, Guid authorId)
+    {
+        return await _tourReadRepository.GetKeyPointDetailsOfAuthoredTourAsync(tourId, keyPointId, authorId)
+            ?? throw new NotFoundException($"Key point {keyPointId} of tour {tourId} does not exist.");
+    }
 }
