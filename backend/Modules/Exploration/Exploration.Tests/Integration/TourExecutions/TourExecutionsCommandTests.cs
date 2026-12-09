@@ -253,6 +253,24 @@ public class TourExecutionsCommandTests : BaseIntegrationTest
     }
 
     [Fact]
+    public async Task Tourist_finds_the_first_detail_in_a_session_stored_before_details_could_be_found()
+    {
+        var client = Factory.CreateClientFor(WellKnownUsers.Explorer, "explorer");
+        var execution = TourExecutionSeed.ExplorersSuboticaCompletedWithFirstDetailFound;
+        var keyPoint = TourSeed.PublishedSuboticaWithDetails.KeyPoints[1];
+        var detail = keyPoint.Details[0];
+        RemoveStoredFoundDetailsOfExecution(execution.Id);
+
+        var response = await client.PostAsJsonAsync($"/api/exploration/tour-executions/{execution.Id}/found-details",
+            new FindDetailDto(keyPoint.Id, detail.Id));
+
+        response.StatusCode.Should().Be(HttpStatusCode.NoContent);
+        using var assertContext = Factory.CreateContext<ExplorationDbContext>();
+        var stored = assertContext.TourExecutions.Single(stored => stored.Id == execution.Id);
+        stored.FoundDetails.Should().ContainSingle().Which.DetailId.Should().Be(detail.Id);
+    }
+
+    [Fact]
     public async Task Tourist_cannot_find_a_detail_in_another_tourists_session_and_nothing_is_found()
     {
         var client = Factory.CreateClientFor(WellKnownUsers.SecondExplorer, "explorer");

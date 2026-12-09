@@ -150,4 +150,47 @@ public class TourExecutionsQueryTests : BaseIntegrationTest
         overview.AverageMinutesToFind.Should().BeNull();
         overview.LastFind.Should().BeNull();
     }
+
+    [Fact]
+    public async Task Session_stored_before_details_could_be_found_shows_every_detail_as_not_found()
+    {
+        var client = Factory.CreateClientFor(WellKnownUsers.Explorer, "explorer");
+        var completed = TourExecutionSeed.ExplorersSuboticaCompletedWithFirstDetailFound;
+        RemoveStoredFoundDetailsOfExecution(completed.Id);
+
+        var execution = await client.GetFromJsonAsync<TourExecutionDto>($"/api/exploration/tour-executions/{completed.Id}", JsonOptions);
+
+        var details = execution!.ReachedKeyPoints.SelectMany(keyPoint => keyPoint.Details).ToList();
+        details.Should().NotBeEmpty();
+        details.Should().OnlyContain(detail => !detail.IsFound && detail.Story == null);
+    }
+
+    [Fact]
+    public async Task Session_of_a_tour_whose_key_points_were_stored_before_details_existed_shows_no_details()
+    {
+        var client = Factory.CreateClientFor(WellKnownUsers.SecondExplorer, "explorer");
+        var completed = TourExecutionSeed.SecondExplorersMonasteriesCompleted;
+        RemoveStoredDetailsOfKeyPoints(TourSeed.PublishedMonasteries.Id);
+
+        var execution = await client.GetFromJsonAsync<TourExecutionDto>($"/api/exploration/tour-executions/{completed.Id}", JsonOptions);
+
+        execution!.ReachedKeyPoints.Should().NotBeEmpty();
+        execution.ReachedKeyPoints.Should().OnlyContain(keyPoint => keyPoint.Details.Count == 0);
+    }
+
+    [Fact]
+    public async Task Overview_counts_no_finds_in_a_session_stored_before_details_could_be_found()
+    {
+        var client = Factory.CreateClientFor(WellKnownUsers.Explorer, "explorer");
+        var counted = TourExecutionSeed.ExplorersSuboticaCompletedWithFirstDetailFound;
+        RemoveStoredFoundDetailsOfExecution(counted.Id);
+
+        var response = await client.GetAsync("/api/exploration/tour-executions/my-details");
+
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+        var overview = await response.Content.ReadFromJsonAsync<MyDetailsDto>(JsonOptions);
+        overview!.Tours.Single(tour => tour.ExecutionId == counted.Id).FoundCount.Should().Be(0);
+        overview.FoundCount.Should().Be(0);
+        overview.LastFind.Should().BeNull();
+    }
 }

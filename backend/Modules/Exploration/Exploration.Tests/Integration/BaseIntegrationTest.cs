@@ -43,4 +43,15 @@ public abstract class BaseIntegrationTest
                 FROM jsonb_array_elements(""KeyPoints"") WITH ORDINALITY AS points(point, position))
             WHERE ""Id"" = {tourId}");
     }
+
+    // Sessions stored before details could be found have no FoundDetails column value. The domain
+    // always writes the list, so such a session can only be made by changing the stored row.
+    protected void RemoveStoredFoundDetailsOfExecution(Guid executionId)
+    {
+        using var context = Factory.CreateContext<ExplorationDbContext>();
+        context.Database.ExecuteSql($@"
+            UPDATE exploration.""TourExecutions""
+            SET ""FoundDetails"" = NULL
+            WHERE ""Id"" = {executionId}");
+    }
 }
