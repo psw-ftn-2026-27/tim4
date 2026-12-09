@@ -9,17 +9,17 @@ public sealed class LocationChallengePlayingService
 {
     private readonly ILocationChallengeRepository _challenges;
     private readonly ILocationChallengeAttemptRepository _attempts;
-    private readonly IEarnedXpRepository _xpAwards;
+    private readonly XpRecordingService _xpRecording;
     private readonly IUnitOfWork _unitOfWork;
     private readonly LocationChallengeActivation _activation;
 
     public LocationChallengePlayingService(
         ILocationChallengeRepository challenges, ILocationChallengeAttemptRepository attempts,
-        IEarnedXpRepository xpAwards, IUnitOfWork unitOfWork, LocationChallengeActivation activation)
+        XpRecordingService xpRecording, IUnitOfWork unitOfWork, LocationChallengeActivation activation)
     {
         _challenges = challenges;
         _attempts = attempts;
-        _xpAwards = xpAwards;
+        _xpRecording = xpRecording;
         _unitOfWork = unitOfWork;
         _activation = activation;
     }
@@ -47,7 +47,7 @@ public sealed class LocationChallengePlayingService
             new ChallengeLocation(position.Latitude, position.Longitude), DateTime.UtcNow);
         if (award is not null)
         {
-            _xpAwards.Add(award);
+            await _xpRecording.RecordAsync(award);
         }
 
         await _unitOfWork.SaveChangesAsync();

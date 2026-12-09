@@ -25,6 +25,14 @@ export class QuizAuthoring {
     await firstValueFrom(this.http.post<void>(`${BASE_URL}/${id}/retire`, null));
   }
 
+  async returnToDraft(id: string): Promise<void> {
+    await firstValueFrom(this.http.post<void>(`${BASE_URL}/${id}/return-to-draft`, null));
+  }
+
+  async unarchive(id: string): Promise<void> {
+    await firstValueFrom(this.http.post<void>(`${BASE_URL}/${id}/unarchive`, null));
+  }
+
   async archive(id: string): Promise<void> {
     await firstValueFrom(this.http.post<void>(`${BASE_URL}/${id}/archive`, null));
   }

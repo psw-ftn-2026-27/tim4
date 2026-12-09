@@ -72,6 +72,26 @@ public sealed class Quiz : AggregateRoot
         Status = QuizStatus.Retired;
     }
 
+    public void ReturnToDraft()
+    {
+        if (Status != QuizStatus.Published)
+        {
+            throw new DomainException("Samo objavljeni sadržaj možete vratiti u nacrt.");
+        }
+
+        Status = QuizStatus.Draft;
+    }
+
+    public void Unarchive()
+    {
+        if (Status != QuizStatus.Archived)
+        {
+            throw new DomainException("Samo arhivirani sadržaj možete vratiti u povučeno stanje.");
+        }
+
+        Status = QuizStatus.Retired;
+    }
+
     public void Archive()
     {
         if (Status != QuizStatus.Retired)

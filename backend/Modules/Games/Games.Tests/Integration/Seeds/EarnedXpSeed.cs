@@ -13,17 +13,17 @@ internal static class EarnedXpSeed
     static EarnedXpSeed()
     {
         var attempt = LocationChallengeAttemptSeed.SecondExplorerCompletedAttempt;
-        SecondExplorerLocationAward = new EarnedXp(attempt.UserId, ChallengeType.Location,
+        SecondExplorerLocationAward = new EarnedXp(attempt.UserId, XpSource.Location,
             attempt.ChallengeId, attempt.AwardedXp, attempt.CompletedAt!.Value);
 
         var quizAttempt = QuizAttemptSeed.SecondExplorerSolvedMonasteriesAttempt;
-        SecondExplorerQuizAward = new EarnedXp(quizAttempt.PlayerId, ChallengeType.Quiz, quizAttempt.QuizId,
+        SecondExplorerQuizAward = new EarnedXp(quizAttempt.PlayerId, XpSource.Quiz, quizAttempt.QuizId,
             (int)Math.Round(quizAttempt.EarnedXp(), MidpointRounding.AwayFromZero), quizAttempt.CompletedAt!.Value);
 
         var run = SocialChallengeRunSeed.SolvedAllDayRun;
-        ExplorerSocialAward = new EarnedXp(WellKnownUsers.Explorer, ChallengeType.Social,
+        ExplorerSocialAward = new EarnedXp(WellKnownUsers.Explorer, XpSource.Social,
             run.ChallengeId, run.AwardedXp, run.SolvedAt!.Value);
-        SecondExplorerSocialAward = new EarnedXp(WellKnownUsers.SecondExplorer, ChallengeType.Social,
+        SecondExplorerSocialAward = new EarnedXp(WellKnownUsers.SecondExplorer, XpSource.Social,
             run.ChallengeId, run.AwardedXp, run.SolvedAt!.Value);
     }
 

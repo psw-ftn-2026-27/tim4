@@ -26,6 +26,7 @@ public sealed class LocationChallengePlayingQueryTests : BaseIntegrationTest
         var location = new ChallengeLocation(HiddenLatitude, HiddenLongitude);
         var point = new HiddenLocation(location, OriginalPhoto);
         var challenge = new LocationChallenge("Lokacijski izazov", start, 25, [point]);
+        challenge.Publish();
         var attempt = challenge.Activate(WellKnownUsers.Explorer, start, 0);
         attempt.CheckLocation(challenge, point.PointId, location, CompletionTime);
         var activeAttempt = challenge.Activate(_activeExplorerId, start, 0);

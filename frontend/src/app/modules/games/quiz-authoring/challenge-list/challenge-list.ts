@@ -86,6 +86,38 @@ export class ChallengeList {
     }
   }
 
+  protected async returnToDraft(id: string): Promise<void> {
+    this.pending.set(true);
+    this.error.set(null);
+    this.notice.set(null);
+    try {
+      await this.quizAuthoring.returnToDraft(id);
+      this.notice.set('Kviz je vraćen u nacrt.');
+      this.deleting.set(null);
+      this.challenges.reload();
+    } catch (failure) {
+      this.error.set(serverMessage(failure, 'Vraćanje kviza u prethodno stanje nije uspelo.'));
+    } finally {
+      this.pending.set(false);
+    }
+  }
+
+  protected async unarchive(id: string): Promise<void> {
+    this.pending.set(true);
+    this.error.set(null);
+    this.notice.set(null);
+    try {
+      await this.quizAuthoring.unarchive(id);
+      this.notice.set('Kviz je vraćen u povučeno stanje.');
+      this.deleting.set(null);
+      this.challenges.reload();
+    } catch (failure) {
+      this.error.set(serverMessage(failure, 'Vraćanje kviza u prethodno stanje nije uspelo.'));
+    } finally {
+      this.pending.set(false);
+    }
+  }
+
   protected async archive(id: string): Promise<void> {
     this.pending.set(true);
     this.error.set(null);

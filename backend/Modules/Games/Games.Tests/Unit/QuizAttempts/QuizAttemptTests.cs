@@ -40,8 +40,8 @@ public class QuizAttemptTests
 
         award.Should().NotBeNull();
         award!.UserId.Should().Be(playerId);
-        award.ChallengeType.Should().Be(ChallengeType.Quiz);
-        award.ChallengeId.Should().Be(quizId);
+        award.Source.Should().Be(XpSource.Quiz);
+        award.SourceId.Should().Be(quizId);
         award.Xp.Should().Be(100);
         award.EarnedAt.Should().Be(AnsweredAt);
     }

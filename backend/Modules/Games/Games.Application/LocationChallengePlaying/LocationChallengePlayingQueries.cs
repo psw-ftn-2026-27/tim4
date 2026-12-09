@@ -1,3 +1,4 @@
+using Games.Domain.LocationChallenges;
 using Games.Application.LocationChallenges;
 using Shared.Domain.Exceptions;
 
@@ -18,6 +19,15 @@ public sealed class LocationChallengePlayingQueries
         var challenge = await _repository.GetChallengeAsync(challengeId)
             ?? throw new NotFoundException("Lokacijski izazov ne postoji.");
         var attempt = await _repository.GetProgressAsync(challengeId, userId);
-        return new LocationChallengePlayDto(challenge, attempt);
+        if (attempt is null && challenge.Status != nameof(LocationChallengeStatus.Published))
+        {
+            throw new NotFoundException("Lokacijski izazov ne postoji.");
+        }
+
+        return new LocationChallengePlayDto(challenge with
+        {
+            Started = attempt is not null && attempt.CompletedAt is null,
+            EarnedXp = attempt?.CompletedAt is not null ? attempt.AwardedXp : null
+        }, attempt);
     }
 }
