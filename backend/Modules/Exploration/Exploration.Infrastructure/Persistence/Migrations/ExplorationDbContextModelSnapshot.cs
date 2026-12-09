@@ -346,6 +346,60 @@ namespace Exploration.Infrastructure.Persistence.Migrations
                                         .HasForeignKey("KeyPointTourId", "KeyPoint__synthesizedOrdinal");
                                 });
 
+                            b1.OwnsMany("Exploration.Domain.Tours.KeyPointDetail", "Details", b2 =>
+                                {
+                                    b2.Property<Guid>("KeyPointTourId");
+
+                                    b2.Property<int>("KeyPoint__synthesizedOrdinal");
+
+                                    b2.Property<int>("__synthesizedOrdinal")
+                                        .ValueGeneratedOnAdd();
+
+                                    b2.Property<Guid>("Id");
+
+                                    b2.Property<string>("Name")
+                                        .IsRequired();
+
+                                    b2.Property<string>("Story")
+                                        .IsRequired();
+
+                                    b2.HasKey("KeyPointTourId", "KeyPoint__synthesizedOrdinal", "__synthesizedOrdinal");
+
+                                    b2.ToTable("Tours", "exploration");
+
+                                    b2.WithOwner()
+                                        .HasForeignKey("KeyPointTourId", "KeyPoint__synthesizedOrdinal");
+
+                                    b2.OwnsOne("Exploration.Domain.Tours.DetailFrame", "Frame", b3 =>
+                                        {
+                                            b3.Property<Guid>("KeyPointDetailKeyPointTourId");
+
+                                            b3.Property<int>("KeyPointDetailKeyPoint__synthesizedOrdinal");
+
+                                            b3.Property<int>("KeyPointDetail__synthesizedOrdinal");
+
+                                            b3.Property<double>("Height");
+
+                                            b3.Property<double>("Left");
+
+                                            b3.Property<double>("Top");
+
+                                            b3.Property<double>("Width");
+
+                                            b3.HasKey("KeyPointDetailKeyPointTourId", "KeyPointDetailKeyPoint__synthesizedOrdinal", "KeyPointDetail__synthesizedOrdinal");
+
+                                            b3.ToTable("Tours", "exploration");
+
+                                            b3.WithOwner()
+                                                .HasForeignKey("KeyPointDetailKeyPointTourId", "KeyPointDetailKeyPoint__synthesizedOrdinal", "KeyPointDetail__synthesizedOrdinal");
+                                        });
+
+                                    b2.Navigation("Frame")
+                                        .IsRequired();
+                                });
+
+                            b1.Navigation("Details");
+
                             b1.Navigation("Location")
                                 .IsRequired();
                         });

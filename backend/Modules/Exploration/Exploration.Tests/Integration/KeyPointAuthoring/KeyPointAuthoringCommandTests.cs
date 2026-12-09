@@ -1,6 +1,9 @@
 using System.Globalization;
 using System.Net;
 using System.Net.Http.Headers;
+using System.Net.Http.Json;
+using Exploration.Application.KeyPointAuthoring;
+using Exploration.Domain.Tours;
 using Exploration.Infrastructure.Persistence;
 using Exploration.Tests.Integration.Seeds;
 using FluentAssertions;
@@ -11,6 +14,7 @@ namespace Exploration.Tests.Integration.KeyPointAuthoring;
 
 public class KeyPointAuthoringCommandTests : BaseIntegrationTest
 {
+    private static readonly SaveKeyPointDetailDto Detail = new("Spomenik Miletiću", "Spomenik je delo Ivana Meštrovića.", 10, 20, 30, 40);
     private static readonly byte[] PngImage = [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 0x00, 0x00];
 
     public KeyPointAuthoringCommandTests(ExplorationApiFactory factory) : base(factory) { }
@@ -130,6 +134,122 @@ public class KeyPointAuthoringCommandTests : BaseIntegrationTest
         var stored = assertContext.Tours.Single(t => t.Id == tour.Id);
         stored.KeyPoints.Should().NotContain(point => point.Id == keyPoint.Id);
         stored.LengthInKm.Should().Be(0);
+    }
+
+    [Fact]
+    public async Task Author_adds_a_detail_to_a_key_point_of_their_draft_tour()
+    {
+        var client = Factory.CreateClientFor(WellKnownUsers.Explorer, "explorer");
+        var tour = TourSeed.DraftWithKeyPoints;
+        var keyPoint = tour.KeyPoints[1];
+
+        var response = await client.PostAsJsonAsync($"/api/exploration/tours/{tour.Id}/key-points/{keyPoint.Id}/details", Detail);
+
+        response.StatusCode.Should().Be(HttpStatusCode.NoContent);
+        using var assertContext = Factory.CreateContext<ExplorationDbContext>();
+        var stored = assertContext.Tours.Single(t => t.Id == tour.Id).KeyPoints[1].Details;
+        stored.Should().HaveCount(keyPoint.Details.Count + 1);
+        stored[^1].Name.Should().Be("Spomenik Miletiću");
+        stored[^1].Story.Should().Be("Spomenik je delo Ivana Meštrovića.");
+        stored[^1].Frame.Should().Be(new DetailFrame(10, 20, 30, 40));
+    }
+
+    [Fact]
+    public async Task Explorer_cannot_add_a_detail_to_a_key_point_of_another_authors_tour()
+    {
+        var client = Factory.CreateClientFor(WellKnownUsers.SecondExplorer, "explorer");
+        var tour = TourSeed.DraftWithKeyPoints;
+        var keyPoint = tour.KeyPoints[1];
+
+        var response = await client.PostAsJsonAsync($"/api/exploration/tours/{tour.Id}/key-points/{keyPoint.Id}/details", Detail);
+
+        response.StatusCode.Should().Be(HttpStatusCode.NotFound);
+        using var assertContext = Factory.CreateContext<ExplorationDbContext>();
+        assertContext.Tours.Single(t => t.Id == tour.Id).KeyPoints[1].Details.Should().HaveCount(keyPoint.Details.Count);
+    }
+
+    [Fact]
+    public async Task Key_point_with_five_details_does_not_take_a_sixth()
+    {
+        var client = Factory.CreateClientFor(WellKnownUsers.Explorer, "explorer");
+        var tour = TourSeed.DraftWithFullyDetailedKeyPoint;
+        var keyPoint = tour.KeyPoints[0];
+
+        var response = await client.PostAsJsonAsync($"/api/exploration/tours/{tour.Id}/key-points/{keyPoint.Id}/details", Detail);
+
+        response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        using var assertContext = Factory.CreateContext<ExplorationDbContext>();
+        assertContext.Tours.Single(t => t.Id == tour.Id).KeyPoints[0].Details.Should().HaveCount(keyPoint.Details.Count);
+    }
+
+    [Fact]
+    public async Task Anonymous_user_cannot_add_a_detail()
+    {
+        var client = Factory.CreateClient();
+        var tour = TourSeed.DraftWithKeyPoints;
+
+        var response = await client.PostAsJsonAsync($"/api/exploration/tours/{tour.Id}/key-points/{tour.KeyPoints[1].Id}/details", Detail);
+
+        response.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
+    }
+
+    [Fact]
+    public async Task Administrator_cannot_add_a_detail()
+    {
+        var client = Factory.CreateClientFor(WellKnownUsers.Administrator, "administrator");
+        var tour = TourSeed.DraftWithKeyPoints;
+
+        var response = await client.PostAsJsonAsync($"/api/exploration/tours/{tour.Id}/key-points/{tour.KeyPoints[1].Id}/details", Detail);
+
+        response.StatusCode.Should().Be(HttpStatusCode.Forbidden);
+    }
+
+    [Fact]
+    public async Task Anonymous_user_cannot_change_a_detail()
+    {
+        var client = Factory.CreateClient();
+        var tour = TourSeed.DraftWithFullyDetailedKeyPoint;
+        var keyPoint = tour.KeyPoints[0];
+
+        var response = await client.PutAsJsonAsync($"/api/exploration/tours/{tour.Id}/key-points/{keyPoint.Id}/details/{keyPoint.Details[0].Id}", Detail);
+
+        response.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
+    }
+
+    [Fact]
+    public async Task Administrator_cannot_change_a_detail()
+    {
+        var client = Factory.CreateClientFor(WellKnownUsers.Administrator, "administrator");
+        var tour = TourSeed.DraftWithFullyDetailedKeyPoint;
+        var keyPoint = tour.KeyPoints[0];
+
+        var response = await client.PutAsJsonAsync($"/api/exploration/tours/{tour.Id}/key-points/{keyPoint.Id}/details/{keyPoint.Details[0].Id}", Detail);
+
+        response.StatusCode.Should().Be(HttpStatusCode.Forbidden);
+    }
+
+    [Fact]
+    public async Task Anonymous_user_cannot_remove_a_detail()
+    {
+        var client = Factory.CreateClient();
+        var tour = TourSeed.DraftWithFullyDetailedKeyPoint;
+        var keyPoint = tour.KeyPoints[0];
+
+        var response = await client.DeleteAsync($"/api/exploration/tours/{tour.Id}/key-points/{keyPoint.Id}/details/{keyPoint.Details[0].Id}");
+
+        response.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
+    }
+
+    [Fact]
+    public async Task Administrator_cannot_remove_a_detail()
+    {
+        var client = Factory.CreateClientFor(WellKnownUsers.Administrator, "administrator");
+        var tour = TourSeed.DraftWithFullyDetailedKeyPoint;
+        var keyPoint = tour.KeyPoints[0];
+
+        var response = await client.DeleteAsync($"/api/exploration/tours/{tour.Id}/key-points/{keyPoint.Id}/details/{keyPoint.Details[0].Id}");
+
+        response.StatusCode.Should().Be(HttpStatusCode.Forbidden);
     }
 
     private static MultipartFormDataContent CreateForm(string name, double tourLengthInKm, byte[]? image)
