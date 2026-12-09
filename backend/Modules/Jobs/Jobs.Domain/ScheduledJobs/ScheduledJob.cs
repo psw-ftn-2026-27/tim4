@@ -15,6 +15,8 @@ public sealed class ScheduledJob : AggregateRoot
     private readonly List<JobAttempt> _attempts = [];
 
     public string Kind { get; private set; }
+    // The part of Kind before the first dot: "games" in "games.podsetnik-okupljanje".
+    public string Module => Kind[..Kind.IndexOf('.')];
     public string Key { get; private set; }
     public string Payload { get; private set; }
     public DateTime RunAt { get; private set; }
@@ -35,6 +37,11 @@ public sealed class ScheduledJob : AggregateRoot
         if (string.IsNullOrWhiteSpace(kind))
         {
             throw new DomainException("Posao mora imati vrstu.");
+        }
+        var dot = kind.IndexOf('.');
+        if (dot <= 0 || dot == kind.Length - 1)
+        {
+            throw new DomainException("Vrsta posla mora biti u obliku <modul>.<naziv>.");
         }
         if (string.IsNullOrWhiteSpace(key))
         {
@@ -100,7 +107,8 @@ public sealed class ScheduledJob : AggregateRoot
     }
 
     // A retried job keeps its attempts, so it gets one more run; failing again makes it failed again.
-    public void Retry()
+    // It is scheduled for the moment of the retry, so the overview does not show the old moment.
+    public void Retry(DateTime now)
     {
         if (Status != ScheduledJobStatus.Failed)
         {
@@ -108,6 +116,7 @@ public sealed class ScheduledJob : AggregateRoot
         }
 
         Status = ScheduledJobStatus.Scheduled;
+        RunAt = now;
     }
 
     private void EnsureScheduled(string message)

@@ -31,7 +31,8 @@ frontend/src/
     core/                    auth (state, interceptor, requireRole, login,
                              register), home (the tourist's start page reads
                              module endpoints, see below), not-found, design-preview
-                             (style guide), app.routes.ts                     [platform]
+                             (style guide), jobs (the administrator's jobs page),
+                             app.routes.ts                                    [platform]
     shared/
       util/                  serverMessage; format: dates, numbers, lengths     [platform]
       image-upload/          image field for a form, see "Image upload" below  [platform]

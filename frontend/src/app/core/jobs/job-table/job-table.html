@@ -1,0 +1,71 @@
+<div class="table-wrap">
+  <table class="table">
+    <thead>
+      <tr>
+        <th scope="col">Modul</th>
+        <th scope="col">Vrsta</th>
+        <th scope="col" class="col-fit">Trenutak</th>
+        <th scope="col" class="col-fit">Stanje</th>
+        <th scope="col" class="col-fit">Pokušaji</th>
+        <th scope="col" class="col-actions" colspan="2">Radnje</th>
+      </tr>
+    </thead>
+    <tbody>
+      @for (job of jobs(); track job.id) {
+        <tr>
+          <td>{{ job.module }}</td>
+          <td>{{ job.kind }}</td>
+          <td class="col-fit">{{ formatDateTime(job.runAt) }}</td>
+          <td class="col-fit">
+            <span [class]="statusLabels[job.status].badge">{{
+              statusLabels[job.status].label
+            }}</span>
+          </td>
+          <td class="col-fit">{{ job.attemptCount }}</td>
+          <!-- Only a failed job shows its errors and can be run again (P2). -->
+          <td class="col-actions">
+            @if (job.status === 'Failed') {
+              <button
+                class="button"
+                type="button"
+                [attr.aria-expanded]="expandedId() === job.id"
+                (click)="toggle(job.id)"
+              >
+                Greške
+              </button>
+            }
+          </td>
+          <td class="col-actions">
+            @if (job.status === 'Failed') {
+              <button
+                class="button"
+                type="button"
+                [disabled]="pending()"
+                (click)="retry.emit(job.id)"
+              >
+                Pokreni ponovo
+              </button>
+              @if (rowError()?.id === job.id) {
+                <p class="error" role="alert">⚠ {{ rowError()?.message }}</p>
+              }
+            }
+          </td>
+        </tr>
+        @if (job.status === 'Failed' && expandedId() === job.id) {
+          <tr>
+            <td colspan="7">
+              <ol class="attempts">
+                @for (attempt of job.attempts; track $index) {
+                  <li>
+                    <span class="attempts__time">{{ formatDateTime(attempt.startedAt) }}</span>
+                    <span>{{ attempt.error ?? 'Bez zabeležene greške.' }}</span>
+                  </li>
+                }
+              </ol>
+            </td>
+          </tr>
+        }
+      }
+    </tbody>
+  </table>
+</div>
