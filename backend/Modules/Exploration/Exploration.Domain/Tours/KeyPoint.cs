@@ -95,6 +95,9 @@ public sealed class KeyPoint : Entity
         _details?.Remove(GetDetail(detailId));
     }
 
+    public bool HasDetail(Guid detailId) =>
+        Details.Any(detail => detail.Id == detailId);
+
     private KeyPointDetail GetDetail(Guid detailId) =>
         Details.SingleOrDefault(detail => detail.Id == detailId)
         ?? throw new NotFoundException("The detail does not exist.");

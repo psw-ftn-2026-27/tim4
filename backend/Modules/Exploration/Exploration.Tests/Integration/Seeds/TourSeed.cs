@@ -18,6 +18,7 @@ internal static class TourSeed
     public static readonly Tour ArchivedOldTownWalk;
     public static readonly Tour DraftWithKeyPoints;
     public static readonly Tour DraftWithFullyDetailedKeyPoint;
+    public static readonly Tour PublishedSuboticaWithDetails;
 
     static TourSeed()
     {
@@ -80,7 +81,16 @@ internal static class TourSeed
         ArchivedOldTownWalk.AddKeyPoint(new KeyPoint("Katolička porta", "Kraj zimske šetnje.", "/images/seed-archivedoldtownwalk-2.jpg", null, new Location(45.256, 19.844), true), 0.2);
         ArchivedOldTownWalk.Publish(new TourPricing(TourPricingType.Paid, 20));
         ArchivedOldTownWalk.Archive();
+
+        PublishedSuboticaWithDetails = new(WellKnownUsers.SecondExplorer, "Secesija Subotice", "Šetnja vodi od Gradske kuće do Rajhlove palate, uz traženje secesijskih detalja na fasadama: majolike, kovanih ograda i cvetnih motiva koje su graditelji ostavili pre više od sto godina.", TourDifficulty.Easy, ["istorija", "grad"], new RecommendedGroupSize(1, 10));
+        PublishedSuboticaWithDetails.AddTransportTime(TransportMode.Walking, 45);
+        PublishedSuboticaWithDetails.AddKeyPoint(new KeyPoint("Gradska kuća", "Početak šetnje.", "/images/seed-publishedsuboticawithdetails-1.jpg", "Sa tornja se vidi Palić.", new Location(46.1003, 19.6656), true), 0);
+        PublishedSuboticaWithDetails.AddKeyPoint(new KeyPoint("Rajhlova palata", "Kraj šetnje.", "/images/seed-publishedsuboticawithdetails-2.jpg", null, new Location(46.0991, 19.6612), true), 0.4);
+        PublishedSuboticaWithDetails.AddKeyPointDetail(PublishedSuboticaWithDetails.KeyPoints[0].Id, "Majolika na krovu", "Crep je doneo Žolnai iz Pečuja.", new DetailFrame(10, 5, 30, 20));
+        PublishedSuboticaWithDetails.AddKeyPointDetail(PublishedSuboticaWithDetails.KeyPoints[0].Id, "Vitraž iznad ulaza", "Vitraž prikazuje mađarske vladare.", new DetailFrame(40, 50, 20, 30));
+        PublishedSuboticaWithDetails.AddKeyPointDetail(PublishedSuboticaWithDetails.KeyPoints[1].Id, "Srce na fasadi", "Arhitekta je palatu gradio za svoj dom.", new DetailFrame(30, 20, 25, 25));
+        PublishedSuboticaWithDetails.Publish(new TourPricing(TourPricingType.Free, null));
     }
 
-    public static Tour[] All => [FortressWalk, CityStroll, SecondExplorersTrail, PublishableRiverside, PublishableQuayWithExistingProduct, PublishedVineyards, PublishedMonasteries, PublishedVineyardsByBicycleEasy, PublishedWineAndHeritageWalk, PublishedFortressWithHiddenFirstKeyPoint, ArchivedOldTownWalk, DraftWithKeyPoints, DraftWithFullyDetailedKeyPoint];
+    public static Tour[] All => [FortressWalk, CityStroll, SecondExplorersTrail, PublishableRiverside, PublishableQuayWithExistingProduct, PublishedVineyards, PublishedMonasteries, PublishedVineyardsByBicycleEasy, PublishedWineAndHeritageWalk, PublishedFortressWithHiddenFirstKeyPoint, ArchivedOldTownWalk, DraftWithKeyPoints, DraftWithFullyDetailedKeyPoint, PublishedSuboticaWithDetails];
 }

@@ -39,7 +39,7 @@ public class TourExecutionsQueryTests : BaseIntegrationTest
 
         var active = await client.GetFromJsonAsync<ActiveTourDto>("/api/exploration/tour-executions/active", JsonOptions);
 
-        active!.ReachedKeyPoints.Should().Contain(new ReachedKeyPointDto(reachedKeyPoint.Id, reachedKeyPoint.Name, reachedKeyPoint.Secret));
+        active!.ReachedKeyPoints.Should().ContainEquivalentOf(new ReachedKeyPointDto(reachedKeyPoint.Id, reachedKeyPoint.Name, reachedKeyPoint.Secret, reachedKeyPoint.ImageAddress, []));
         active.ReachedKeyPoints.Select(keyPoint => keyPoint.Id).Should().NotIntersectWith(unreachedKeyPoints.Select(keyPoint => keyPoint.Id));
         active.ReachedKeyPoints.Select(keyPoint => keyPoint.Secret).Should().NotIntersectWith(unreachedKeyPoints.Select(keyPoint => keyPoint.Secret));
     }
@@ -52,7 +52,7 @@ public class TourExecutionsQueryTests : BaseIntegrationTest
         var tour = TourSeed.PublishedMonasteries;
         var expectedReached = completed.ReachedKeyPoints
             .Select(reached => tour.GetKeyPoint(reached.KeyPointId))
-            .Select(keyPoint => new ReachedKeyPointDto(keyPoint.Id, keyPoint.Name, keyPoint.Secret))
+            .Select(keyPoint => new ReachedKeyPointDto(keyPoint.Id, keyPoint.Name, keyPoint.Secret, keyPoint.ImageAddress, []))
             .ToList();
 
         var response = await client.GetAsync($"/api/exploration/tour-executions/{completed.Id}");
@@ -84,5 +84,28 @@ public class TourExecutionsQueryTests : BaseIntegrationTest
         var response = await client.GetAsync("/api/exploration/tour-executions/active");
 
         response.StatusCode.Should().Be(HttpStatusCode.NoContent);
+    }
+
+    [Fact]
+    public async Task Session_reveals_the_story_of_a_found_detail_only()
+    {
+        var client = Factory.CreateClientFor(WellKnownUsers.Explorer, "explorer");
+        var completed = TourExecutionSeed.ExplorersSuboticaCompletedWithFirstDetailFound;
+        var expected = TourSeed.PublishedSuboticaWithDetails.KeyPoints
+            .SelectMany(keyPoint => keyPoint.Details)
+            .Select(detail => new
+            {
+                detail.Id,
+                IsFound = completed.HasFound(detail.Id),
+                Story = completed.HasFound(detail.Id) ? detail.Story : null
+            })
+            .ToList();
+
+        var execution = await client.GetFromJsonAsync<TourExecutionDto>($"/api/exploration/tour-executions/{completed.Id}", JsonOptions);
+
+        execution!.ReachedKeyPoints
+            .SelectMany(keyPoint => keyPoint.Details)
+            .Select(detail => new { detail.Id, detail.IsFound, detail.Story })
+            .Should().BeEquivalentTo(expected);
     }
 }

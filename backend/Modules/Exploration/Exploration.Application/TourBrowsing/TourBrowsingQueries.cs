@@ -128,8 +128,10 @@ public sealed class TourBrowsingQueries
         var tours = await _tourReadRepository.GetPurchasedAsync(purchasedIds.Distinct().ToList());
         var locations = await _tourReadRepository.GetFirstKeyPointLocationsAsync(tours.Select(tour => tour.Id).ToList());
         var inProgressTourId = await _executionReadRepository.GetInProgressTourIdAsync(touristId);
+        var lastCompletedIds = await _executionReadRepository.GetLastCompletedExecutionIdsAsync(touristId);
         return tours
-            .Select(tour => new PurchasedTourDto(tour, locations[tour.Id], tour.Id == inProgressTourId))
+            .Select(tour => new PurchasedTourDto(tour, locations[tour.Id], tour.Id == inProgressTourId,
+                lastCompletedIds.TryGetValue(tour.Id, out var executionId) ? executionId : null))
             .ToList();
     }
 

@@ -231,4 +231,82 @@ public class TourExecutionsCommandTests : BaseIntegrationTest
 
         response.StatusCode.Should().Be(HttpStatusCode.Forbidden);
     }
+
+    [Fact]
+    public async Task Tourist_finds_a_detail_of_a_reached_key_point_and_it_is_stored_with_the_time_it_was_found()
+    {
+        var client = Factory.CreateClientFor(WellKnownUsers.Explorer, "explorer");
+        var execution = TourExecutionSeed.ExplorersSuboticaCompletedWithFirstDetailFound;
+        var keyPoint = TourSeed.PublishedSuboticaWithDetails.KeyPoints[1];
+        var detail = keyPoint.Details[0];
+        var foundAfter = DateTime.UtcNow;
+
+        var response = await client.PostAsJsonAsync($"/api/exploration/tour-executions/{execution.Id}/found-details",
+            new FindDetailDto(keyPoint.Id, detail.Id));
+
+        response.StatusCode.Should().Be(HttpStatusCode.NoContent);
+        using var assertContext = Factory.CreateContext<ExplorationDbContext>();
+        var stored = assertContext.TourExecutions.Single(stored => stored.Id == execution.Id);
+        var found = stored.FoundDetails.Should().ContainSingle(found => found.DetailId == detail.Id).Which;
+        found.KeyPointId.Should().Be(keyPoint.Id);
+        found.FoundAt.Should().BeOnOrAfter(foundAfter);
+    }
+
+    [Fact]
+    public async Task Tourist_cannot_find_a_detail_in_another_tourists_session_and_nothing_is_found()
+    {
+        var client = Factory.CreateClientFor(WellKnownUsers.SecondExplorer, "explorer");
+        var othersExecution = TourExecutionSeed.ExplorersSuboticaCompletedWithFirstDetailFound;
+        var keyPoint = TourSeed.PublishedSuboticaWithDetails.KeyPoints[1];
+
+        var response = await client.PostAsJsonAsync($"/api/exploration/tour-executions/{othersExecution.Id}/found-details",
+            new FindDetailDto(keyPoint.Id, keyPoint.Details[0].Id));
+
+        response.StatusCode.Should().Be(HttpStatusCode.NotFound);
+        using var assertContext = Factory.CreateContext<ExplorationDbContext>();
+        var stored = assertContext.TourExecutions.Single(stored => stored.Id == othersExecution.Id);
+        stored.FoundDetails.Should().HaveCount(othersExecution.FoundDetails.Count);
+    }
+
+    [Fact]
+    public async Task Tourist_cannot_find_a_detail_in_an_abandoned_session_and_nothing_is_found()
+    {
+        var client = Factory.CreateClientFor(WellKnownUsers.Explorer, "explorer");
+        var abandoned = TourExecutionSeed.ExplorersSuboticaAbandonedAfterFirstKeyPoint;
+        var keyPoint = TourSeed.PublishedSuboticaWithDetails.KeyPoints[0];
+
+        var response = await client.PostAsJsonAsync($"/api/exploration/tour-executions/{abandoned.Id}/found-details",
+            new FindDetailDto(keyPoint.Id, keyPoint.Details[0].Id));
+
+        response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        using var assertContext = Factory.CreateContext<ExplorationDbContext>();
+        var stored = assertContext.TourExecutions.Single(stored => stored.Id == abandoned.Id);
+        stored.FoundDetails.Should().HaveCount(abandoned.FoundDetails.Count);
+    }
+
+    [Fact]
+    public async Task Anonymous_user_cannot_find_a_detail()
+    {
+        var client = Factory.CreateClient();
+        var execution = TourExecutionSeed.ExplorersSuboticaCompletedWithFirstDetailFound;
+        var keyPoint = TourSeed.PublishedSuboticaWithDetails.KeyPoints[1];
+
+        var response = await client.PostAsJsonAsync($"/api/exploration/tour-executions/{execution.Id}/found-details",
+            new FindDetailDto(keyPoint.Id, keyPoint.Details[0].Id));
+
+        response.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
+    }
+
+    [Fact]
+    public async Task Administrator_cannot_find_a_detail()
+    {
+        var client = Factory.CreateClientFor(WellKnownUsers.Administrator, "administrator");
+        var execution = TourExecutionSeed.ExplorersSuboticaCompletedWithFirstDetailFound;
+        var keyPoint = TourSeed.PublishedSuboticaWithDetails.KeyPoints[1];
+
+        var response = await client.PostAsJsonAsync($"/api/exploration/tour-executions/{execution.Id}/found-details",
+            new FindDetailDto(keyPoint.Id, keyPoint.Details[0].Id));
+
+        response.StatusCode.Should().Be(HttpStatusCode.Forbidden);
+    }
 }

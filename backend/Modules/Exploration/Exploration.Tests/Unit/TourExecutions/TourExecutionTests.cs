@@ -123,6 +123,62 @@ public class TourExecutionTests
         execution.ReachedKeyPoints.Should().BeEmpty();
     }
 
+    [Fact]
+    public void Detail_of_a_key_point_that_is_not_reached_cannot_be_found()
+    {
+        var execution = NewSession();
+        execution.ReachKeyPoint(Guid.NewGuid(), false, DateTime.UtcNow);
+
+        var find = () => execution.FindDetail(Guid.NewGuid(), Guid.NewGuid(), DateTime.UtcNow);
+
+        find.Should().Throw<DomainException>();
+        execution.FoundDetails.Should().BeEmpty();
+    }
+
+    [Fact]
+    public void Detail_that_is_already_found_cannot_be_found_again_in_the_same_session()
+    {
+        var keyPointId = Guid.NewGuid();
+        var detailId = Guid.NewGuid();
+        var execution = NewSession();
+        execution.ReachKeyPoint(keyPointId, false, DateTime.UtcNow);
+        execution.FindDetail(keyPointId, detailId, DateTime.UtcNow);
+
+        var findAgain = () => execution.FindDetail(keyPointId, detailId, DateTime.UtcNow);
+
+        findAgain.Should().Throw<DomainException>();
+        execution.FoundDetails.Should().ContainSingle();
+    }
+
+    [Fact]
+    public void Detail_cannot_be_found_in_an_abandoned_session()
+    {
+        var keyPointId = Guid.NewGuid();
+        var execution = NewSession();
+        execution.ReachKeyPoint(keyPointId, false, DateTime.UtcNow);
+        execution.Abandon(DateTime.UtcNow);
+
+        var find = () => execution.FindDetail(keyPointId, Guid.NewGuid(), DateTime.UtcNow);
+
+        find.Should().Throw<DomainException>();
+        execution.FoundDetails.Should().BeEmpty();
+    }
+
+    [Fact]
+    public void Detail_of_a_reached_key_point_can_still_be_found_after_the_session_is_completed()
+    {
+        var keyPointId = Guid.NewGuid();
+        var detailId = Guid.NewGuid();
+        var execution = NewSession();
+        execution.ReachKeyPoint(keyPointId, true, DateTime.UtcNow);
+        var now = DateTime.UtcNow;
+
+        execution.FindDetail(keyPointId, detailId, now);
+
+        execution.HasFound(detailId).Should().BeTrue();
+        execution.FoundDetails.Should().ContainSingle().Which.Should().Be(new FoundDetail(keyPointId, detailId, now));
+    }
+
     private static TourExecution NewSession()
     {
         return new TourExecution(Guid.NewGuid(), Guid.NewGuid(), new Location(45.25, 19.85), DateTime.UtcNow);

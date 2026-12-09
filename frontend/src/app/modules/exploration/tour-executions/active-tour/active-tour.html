@@ -145,6 +145,17 @@
               @if (keyPoint.secret) {
                 <span>{{ keyPoint.secret }}</span>
               }
+              @if (findError(); as failure) {
+                @if (failure.keyPointId === keyPoint.id) {
+                  <p class="error" role="alert">⚠ {{ failure.message }}</p>
+                }
+              }
+              <app-detail-picture
+                [imageAddress]="keyPoint.imageAddress"
+                [details]="keyPoint.details"
+                [pending]="pending()"
+                (found)="findDetail(active.executionId, keyPoint.id, $event)"
+              />
             </li>
           } @empty {
             <li class="meta">Tajna se otkriva kada stignete do tačke.</li>

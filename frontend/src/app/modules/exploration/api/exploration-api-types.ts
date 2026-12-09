@@ -160,6 +160,7 @@ export interface PurchasedTourDto {
   tour: TourDto;
   pinLocation: LocationDto;
   isInProgress: boolean;
+  lastCompletedExecutionId: string | null;
 }
 
 export interface RecordLocationSearchDto {
@@ -203,6 +204,24 @@ export interface ReachedKeyPointDto {
   id: string;
   name: string;
   secret: string | null;
+  imageAddress: string;
+  details: ReachedKeyPointDetailDto[];
+}
+
+export interface ReachedKeyPointDetailDto {
+  id: string;
+  name: string;
+  left: number;
+  top: number;
+  width: number;
+  height: number;
+  isFound: boolean;
+  story: string | null;
+}
+
+export interface FindDetailDto {
+  keyPointId: string;
+  detailId: string;
 }
 
 export interface CheckPositionDto {

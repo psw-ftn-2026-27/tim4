@@ -9,6 +9,7 @@ import { TourTimes } from './tour-authoring/tour-times/tour-times';
 import { TourDetails } from './tour-browsing/tour-details/tour-details';
 import { TourList } from './tour-browsing/tour-list/tour-list';
 import { ActiveTour } from './tour-executions/active-tour/active-tour';
+import { JourneyReview } from './tour-executions/journey-review/journey-review';
 import { MyJourneys } from './tour-executions/my-journeys/my-journeys';
 import { Preferences } from './tour-preferences/preferences/preferences';
 import { requireRole } from '../../core/auth/require-role';
@@ -28,6 +29,11 @@ export const explorationRoutes: Routes = [
   { path: 'create', component: CreateTour, canActivate: [requireRole('explorer')] },
   { path: 'preferences', component: Preferences, canActivate: [requireRole('explorer')] },
   { path: 'journeys', component: MyJourneys, canActivate: [requireRole('explorer')] },
+  {
+    path: 'journeys/:executionId',
+    component: JourneyReview,
+    canActivate: [requireRole('explorer')],
+  },
   { path: 'active', component: ActiveTour, canActivate: [requireRole('explorer')] },
   { path: 'tours/:id', component: TourDetails, canActivate: [requireRole()] },
 ];
