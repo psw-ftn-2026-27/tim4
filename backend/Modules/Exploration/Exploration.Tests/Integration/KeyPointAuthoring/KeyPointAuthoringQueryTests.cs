@@ -1,8 +1,10 @@
 using System.Net;
 using System.Net.Http.Json;
 using Exploration.Application.KeyPointAuthoring;
+using Exploration.Domain.Tours;
 using Exploration.Tests.Integration.Seeds;
 using FluentAssertions;
+using Games.Tests.Integration.Seeds;
 using Shared.Tests;
 using Xunit;
 
@@ -79,5 +81,37 @@ public class KeyPointAuthoringQueryTests : BaseIntegrationTest
         response.StatusCode.Should().Be(HttpStatusCode.OK);
         var shown = (await response.Content.ReadFromJsonAsync<KeyPointWithDetailsDto>(JsonOptions))!;
         shown.Details.Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task Author_is_offered_the_active_challenges_near_a_key_point_nearest_first()
+    {
+        var client = Factory.CreateClientFor(WellKnownUsers.Explorer, "explorer");
+        var tour = TourSeed.DraftNearLocationChallenge;
+
+        var response = await client.GetAsync($"/api/exploration/tours/mine/{tour.Id}/key-points/{tour.KeyPoints[0].Id}/challenge-suggestions");
+
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+        var suggestions = (await response.Content.ReadFromJsonAsync<List<ChallengeSuggestionDto>>(JsonOptions))!;
+        suggestions.Should().ContainSingle(suggestion => suggestion.ChallengeId == LocationChallengeSeed.SinglePointChallenge.Id)
+            .Which.Should().Match<ChallengeSuggestionDto>(suggestion =>
+                suggestion.Kind == ChallengeKind.LocationChallenge
+                && suggestion.Name == LocationChallengeSeed.SinglePointChallenge.Name
+                && suggestion.DistanceInMeters <= KeyPointChallenge.MaximumDistanceInMeters);
+        suggestions.Should().NotContain(suggestion => suggestion.ChallengeId == QuizSeed.RetiredOldTownQuiz.Id);
+        suggestions.Select(suggestion => suggestion.DistanceInMeters).Should().BeInAscendingOrder();
+    }
+
+    [Fact]
+    public async Task Challenge_bound_to_another_key_point_of_the_tour_is_not_offered()
+    {
+        var client = Factory.CreateClientFor(WellKnownUsers.Explorer, "explorer");
+        var tour = TourSeed.DraftWithBoundLocationChallenge;
+
+        var response = await client.GetAsync($"/api/exploration/tours/mine/{tour.Id}/key-points/{tour.KeyPoints[1].Id}/challenge-suggestions");
+
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+        var suggestions = (await response.Content.ReadFromJsonAsync<List<ChallengeSuggestionDto>>(JsonOptions))!;
+        suggestions.Should().NotContain(suggestion => suggestion.ChallengeId == LocationChallengeSeed.SinglePointChallenge.Id);
     }
 }
