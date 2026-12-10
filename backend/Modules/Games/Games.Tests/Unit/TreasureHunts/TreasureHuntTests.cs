@@ -59,6 +59,129 @@ public sealed class TreasureHuntTests
         keeping.Should().Throw<DomainException>();
     }
 
+    [Theory]
+    [InlineData(TreasureHuntStatus.Published)]
+    [InlineData(TreasureHuntStatus.Retired)]
+    [InlineData(TreasureHuntStatus.Archived)]
+    public void Only_a_draft_hunt_can_be_published(TreasureHuntStatus status)
+    {
+        var hunt = CreateHuntIn(status);
+
+        var publishing = () => hunt.Publish(new HuntPricing(HuntPricingType.Free, null));
+
+        publishing.Should().Throw<DomainException>();
+    }
+
+    [Fact]
+    public void Draft_hunt_is_published()
+    {
+        var hunt = CreateHuntIn(TreasureHuntStatus.Draft);
+
+        hunt.Publish(new HuntPricing(HuntPricingType.Paid, 500));
+
+        hunt.Status.Should().Be(TreasureHuntStatus.Published);
+    }
+
+    [Theory]
+    [InlineData(TreasureHuntStatus.Draft)]
+    [InlineData(TreasureHuntStatus.Retired)]
+    [InlineData(TreasureHuntStatus.Archived)]
+    public void Only_a_published_hunt_can_be_retired(TreasureHuntStatus status)
+    {
+        var hunt = CreateHuntIn(status);
+
+        var retiring = () => hunt.Retire();
+
+        retiring.Should().Throw<DomainException>();
+    }
+
+    [Fact]
+    public void Published_hunt_is_retired()
+    {
+        var hunt = CreateHuntIn(TreasureHuntStatus.Published);
+
+        hunt.Retire();
+
+        hunt.Status.Should().Be(TreasureHuntStatus.Retired);
+    }
+
+    [Theory]
+    [InlineData(TreasureHuntStatus.Draft)]
+    [InlineData(TreasureHuntStatus.Published)]
+    [InlineData(TreasureHuntStatus.Archived)]
+    public void Only_a_retired_hunt_can_be_archived(TreasureHuntStatus status)
+    {
+        var hunt = CreateHuntIn(status);
+
+        var archiving = () => hunt.Archive();
+
+        archiving.Should().Throw<DomainException>();
+    }
+
+    [Fact]
+    public void Retired_hunt_is_archived()
+    {
+        var hunt = CreateHuntIn(TreasureHuntStatus.Retired);
+
+        hunt.Archive();
+
+        hunt.Status.Should().Be(TreasureHuntStatus.Archived);
+    }
+
+    [Theory]
+    [InlineData(TreasureHuntStatus.Draft)]
+    [InlineData(TreasureHuntStatus.Archived)]
+    public void Draft_and_archived_hunts_can_be_deleted(TreasureHuntStatus status)
+    {
+        var hunt = CreateHuntIn(status);
+
+        var deleting = () => hunt.EnsureCanBeDeleted();
+
+        deleting.Should().NotThrow();
+    }
+
+    [Theory]
+    [InlineData(TreasureHuntStatus.Published)]
+    [InlineData(TreasureHuntStatus.Retired)]
+    public void Published_and_retired_hunts_cannot_be_deleted(TreasureHuntStatus status)
+    {
+        var hunt = CreateHuntIn(status);
+
+        var deleting = () => hunt.EnsureCanBeDeleted();
+
+        deleting.Should().Throw<DomainException>();
+    }
+
+    [Fact]
+    public void Published_hunt_cannot_be_edited()
+    {
+        var hunt = CreateHuntIn(TreasureHuntStatus.Published);
+
+        var editing = () => hunt.Edit("Blago Dunava", "Prati tragove duž keja.", 500,
+            CreateQuiz(), CreateLocationChallenges(2));
+
+        editing.Should().Throw<DomainException>();
+    }
+
+    private static TreasureHunt CreateHuntIn(TreasureHuntStatus status)
+    {
+        var hunt = new TreasureHunt("Blago Petrovaradina", "Prati tragove do blaga.", 300,
+            CreateQuiz(), CreateLocationChallenges(2));
+        if (status != TreasureHuntStatus.Draft)
+        {
+            hunt.Publish(new HuntPricing(HuntPricingType.Free, null));
+        }
+        if (status == TreasureHuntStatus.Retired || status == TreasureHuntStatus.Archived)
+        {
+            hunt.Retire();
+        }
+        if (status == TreasureHuntStatus.Archived)
+        {
+            hunt.Archive();
+        }
+        return hunt;
+    }
+
     private static HuntQuiz CreateQuiz() => new(
         Enumerable.Range(0, 4)
             .Select(_ => new HuntQuestion("Kako se zove čuveni sat na tvrđavi?",

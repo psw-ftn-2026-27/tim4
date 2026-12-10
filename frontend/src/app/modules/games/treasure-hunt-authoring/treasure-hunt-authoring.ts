@@ -1,7 +1,7 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
-import { TreasureHuntContentDto } from '../api/games-api-types';
+import { PublishTreasureHuntDto, TreasureHuntContentDto } from '../api/games-api-types';
 
 const BASE_URL = '/api/games/treasure-hunts';
 
@@ -15,6 +15,18 @@ export class TreasureHuntAuthoring {
 
   async edit(id: string, content: TreasureHuntContentDto): Promise<void> {
     await firstValueFrom(this.http.put<void>(`${BASE_URL}/${id}`, this.toFormData(content)));
+  }
+
+  async publish(id: string, dto: PublishTreasureHuntDto): Promise<void> {
+    await firstValueFrom(this.http.post<void>(`${BASE_URL}/${id}/publish`, dto));
+  }
+
+  async retire(id: string): Promise<void> {
+    await firstValueFrom(this.http.post<void>(`${BASE_URL}/${id}/retire`, null));
+  }
+
+  async archive(id: string): Promise<void> {
+    await firstValueFrom(this.http.post<void>(`${BASE_URL}/${id}/archive`, null));
   }
 
   async remove(id: string): Promise<void> {

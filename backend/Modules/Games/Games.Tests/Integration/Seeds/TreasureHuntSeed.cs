@@ -27,5 +27,45 @@ internal static class TreasureHuntSeed
                 [new HiddenLocation(new ChallengeLocation(45.2595, 19.8555), "/images/hunt-quay.png")])
         ]);
 
-    public static TreasureHunt[] All => [DraftFortressHunt];
+    public static readonly TreasureHunt PublishedDanubeHunt = new(
+        "Blago Štranda", "Prati tragove od plaže do ostrva.", 400,
+        new HuntQuiz(
+        [
+            new HuntQuestion("Kako se zove gradska plaža?", [new AnswerOption("Štrand", true), new AnswerOption("Ada", false)]),
+            new HuntQuestion("Koji most vodi ka Fruškoj gori?", [new AnswerOption("Most slobode", true), new AnswerOption("Žeželjev most", false)]),
+            new HuntQuestion("Koje ostrvo je na Dunavu?", [new AnswerOption("Ribarsko ostrvo", true), new AnswerOption("Ada Ciganlija", false)]),
+            new HuntQuestion("Šta se vidi sa keja?", [new AnswerOption("Tvrđava", true), new AnswerOption("Avala", false)])
+        ], new Location(45.2441, 19.8508), 120),
+        [
+            new HuntLocationChallenge(new ChallengeLocation(45.2461, 19.8508),
+                [new HiddenLocation(new ChallengeLocation(45.2465, 19.8512), "/images/hunt-beach.png")]),
+            new HuntLocationChallenge(new ChallengeLocation(45.2481, 19.8508),
+                [new HiddenLocation(new ChallengeLocation(45.2485, 19.8512), "/images/hunt-island.png")])
+        ]);
+
+    public static readonly TreasureHunt RetiredOldTownHunt = new(
+        "Blago Starog grada", "Prati tragove kroz stari grad.", 200,
+        new HuntQuiz(
+        [
+            new HuntQuestion("Kako se zove glavni trg?", [new AnswerOption("Trg slobode", true), new AnswerOption("Terazije", false)]),
+            new HuntQuestion("Koja crkva je na trgu?", [new AnswerOption("Katedrala", true), new AnswerOption("Saborna crkva", false)]),
+            new HuntQuestion("Koja ulica je pešačka zona?", [new AnswerOption("Zmaj Jovina", true), new AnswerOption("Knez Mihailova", false)]),
+            new HuntQuestion("Šta stoji ispred gradske kuće?", [new AnswerOption("Spomenik Miletiću", true), new AnswerOption("Fontana", false)])
+        ], new Location(45.2551, 19.8452), 100),
+        [
+            new HuntLocationChallenge(new ChallengeLocation(45.2555, 19.8445),
+                [new HiddenLocation(new ChallengeLocation(45.2558, 19.8448), "/images/hunt-square.png")]),
+            new HuntLocationChallenge(new ChallengeLocation(45.2565, 19.8460),
+                [new HiddenLocation(new ChallengeLocation(45.2568, 19.8463), "/images/hunt-street.png")])
+        ]);
+
+    static TreasureHuntSeed()
+    {
+        PublishedDanubeHunt.Publish(new HuntPricing(HuntPricingType.Free, null));
+
+        RetiredOldTownHunt.Publish(new HuntPricing(HuntPricingType.Free, null));
+        RetiredOldTownHunt.Retire();
+    }
+
+    public static TreasureHunt[] All => [DraftFortressHunt, PublishedDanubeHunt, RetiredOldTownHunt];
 }

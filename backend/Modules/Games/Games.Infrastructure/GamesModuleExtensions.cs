@@ -18,6 +18,7 @@ using Games.Application.SocialChallengePreparation;
 using Games.Application.SocialChallengeRuns;
 using Games.Application.SocialChallenges;
 using Games.Application.TreasureHuntAuthoring;
+using Games.Application.TreasureHuntLifecycle;
 using Games.Application.TreasureHunts;
 using Games.Contracts;
 using Games.Domain.SocialChallengeRuns;
@@ -98,6 +99,7 @@ public static class GamesModuleExtensions
         services.AddScoped<ITreasureHuntReadRepository, TreasureHuntReadRepository>();
         services.AddScoped<TreasureHuntAuthoringService>();
         services.AddScoped<TreasureHuntAuthoringQueries>();
+        services.AddScoped<TreasureHuntLifecycleService>();
 
         return services;
     }

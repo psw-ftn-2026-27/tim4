@@ -191,6 +191,13 @@ export interface HuntHiddenLocationContentDto {
   pointId: string | null;
 }
 
+export type HuntPricingType = 'Free' | 'Paid';
+
+export interface PublishTreasureHuntDto {
+  pricingType: HuntPricingType | null;
+  pricingAmount: number | null;
+}
+
 export interface LocationChallengePlayDto {
   challenge: LocationChallengeDto;
   attempt: LocationChallengeProgressDto | null;

@@ -41,10 +41,46 @@ public sealed class TreasureHunt : AggregateRoot
 
     public void EnsureCanBeDeleted()
     {
+        if (Status != TreasureHuntStatus.Draft && Status != TreasureHuntStatus.Archived)
+        {
+            throw new DomainException("Možete obrisati samo nacrt ili arhiviranu potragu.");
+        }
+    }
+
+    // The pricing decision is required, but its amount is not stored here: a paid hunt
+    // becomes a product in the Payment module.
+    public void Publish(HuntPricing pricing)
+    {
         if (Status != TreasureHuntStatus.Draft)
         {
-            throw new DomainException("Možete obrisati samo nacrt potrage.");
+            throw new DomainException("Možete objaviti samo nacrt potrage.");
         }
+        if (pricing is null)
+        {
+            throw new DomainException("Pri objavi morate izabrati da li je potraga besplatna ili se plaća.");
+        }
+
+        Status = TreasureHuntStatus.Published;
+    }
+
+    public void Retire()
+    {
+        if (Status != TreasureHuntStatus.Published)
+        {
+            throw new DomainException("Možete povući samo objavljenu potragu.");
+        }
+
+        Status = TreasureHuntStatus.Retired;
+    }
+
+    public void Archive()
+    {
+        if (Status != TreasureHuntStatus.Retired)
+        {
+            throw new DomainException("Možete arhivirati samo povučenu potragu.");
+        }
+
+        Status = TreasureHuntStatus.Archived;
     }
 
     public Location StartPoint()
