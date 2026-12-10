@@ -15,6 +15,7 @@ internal static class TourSeed
     public static readonly Tour PublishedVineyardsByBicycleEasy;
     public static readonly Tour PublishedWineAndHeritageWalk;
     public static readonly Tour PublishedFortressWithHiddenFirstKeyPoint;
+    public static readonly Tour PublishedLakes;
     public static readonly Tour ArchivedOldTownWalk;
     public static readonly Tour DraftWithKeyPoints;
     public static readonly Tour DraftWithFullyDetailedKeyPoint;
@@ -74,6 +75,12 @@ internal static class TourSeed
         PublishedFortressWithHiddenFirstKeyPoint.AddKeyPoint(new KeyPoint("Dunavski park", "Kraj ture u parku.", "/images/seed-publishedfortresswithhiddenfirstkeypoint-2.jpg", null, new Location(45.2556, 19.8494), true), 1.0);
         PublishedFortressWithHiddenFirstKeyPoint.Publish(new TourPricing(TourPricingType.Paid, 40));
 
+        PublishedLakes = new(WellKnownUsers.SecondExplorer, "Jezera Fruške gore", "Tura povezuje Ledinačko i Beočinsko jezero šumskim putem preko grebena Fruške gore, uz predah na proplanku i pogled na ravnicu sa druge strane Dunava.", TourDifficulty.Moderate, ["priroda"], new RecommendedGroupSize(1, 10));
+        PublishedLakes.AddTransportTime(TransportMode.Walking, 180);
+        PublishedLakes.AddKeyPoint(new KeyPoint("Ledinačko jezero", "Početak ture kraj jezera.", "/images/seed-publishedlakes-1.jpg", null, new Location(45.196, 19.792), true), 0);
+        PublishedLakes.AddKeyPoint(new KeyPoint("Beočinsko jezero", "Kraj ture kraj jezera.", "/images/seed-publishedlakes-2.jpg", null, new Location(45.18, 19.73), true), 8.5);
+        PublishedLakes.Publish(new TourPricing(TourPricingType.Paid, 70));
+
         ArchivedOldTownWalk = new(WellKnownUsers.Explorer, "Stari grad zimi", "Zimska šetnja vodi od Trga slobode kroz Dunavsku i Zmaj Jovinu ulicu do Katoličke porte, uz priču o starim zanatskim radnjama i gradskim kafanama.", TourDifficulty.Easy, ["grad", "istorija"], new RecommendedGroupSize(1, 10));
         ArchivedOldTownWalk.AddTransportTime(TransportMode.Walking, 75);
         ArchivedOldTownWalk.AddKeyPoint(new KeyPoint("Trg slobode", "Početak zimske šetnje.", "/images/seed-archivedoldtownwalk-1.jpg", null, new Location(45.2551, 19.8452), true), 0);
@@ -82,5 +89,5 @@ internal static class TourSeed
         ArchivedOldTownWalk.Archive();
     }
 
-    public static Tour[] All => [FortressWalk, CityStroll, SecondExplorersTrail, PublishableRiverside, PublishableQuayWithExistingProduct, PublishedVineyards, PublishedMonasteries, PublishedVineyardsByBicycleEasy, PublishedWineAndHeritageWalk, PublishedFortressWithHiddenFirstKeyPoint, ArchivedOldTownWalk, DraftWithKeyPoints, DraftWithFullyDetailedKeyPoint];
+    public static Tour[] All => [FortressWalk, CityStroll, SecondExplorersTrail, PublishableRiverside, PublishableQuayWithExistingProduct, PublishedVineyards, PublishedMonasteries, PublishedVineyardsByBicycleEasy, PublishedWineAndHeritageWalk, PublishedFortressWithHiddenFirstKeyPoint, PublishedLakes, ArchivedOldTownWalk, DraftWithKeyPoints, DraftWithFullyDetailedKeyPoint];
 }

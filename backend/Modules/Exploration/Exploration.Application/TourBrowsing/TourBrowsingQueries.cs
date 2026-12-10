@@ -30,29 +30,33 @@ public sealed class TourBrowsingQueries
         // One call for the whole page, not one per tour.
         var purchasedIds = (await _paymentApi.GetPurchasedEntityIdsAsync(viewerId)).ToHashSet();
 
-        // Prices live in Payment, and key points are stored as JSON, so the database cannot filter or
-        // sort by price or filter by the circle. Without such a criterion the database pages the tours
-        // and only the shown tours get their prices and pins.
+        // Prices and discounts live in Payment, and key points are stored as JSON, so the database cannot
+        // filter or sort by price or discount or filter by the circle. Without such a criterion the
+        // database pages the tours and only the shown tours get their prices and pins.
         var usesCircle = search.Latitude is not null && search.Longitude is not null && search.RadiusInKm is not null;
         var usesPrice = search.PriceFrom is not null || search.PriceTo is not null
             || search.Sort is TourSort.PriceAscending or TourSort.PriceDescending;
-        if (!usesPrice && !usesCircle)
+        var usesDiscount = search.OnlyDiscounted || search.Sort is TourSort.HighestDiscount;
+        if (!usesPrice && !usesDiscount && !usesCircle)
         {
             var tourPage = await _tourReadRepository.GetPublishedAsync(search, page, pageSize);
             var pageLocations = await _tourReadRepository.GetVisibleKeyPointLocationsAsync(tourPage.Items.Select(tour => tour.Id).ToList());
-            var pageItems = await WithPricesAndPinsAsync(tourPage.Items, pageLocations, inProgressTourId, purchasedIds);
+            var pageItems = await WithPricesAndPinsAsync(tourPage.Items, pageLocations, viewerId, inProgressTourId, purchasedIds);
             return new PageResult<PublishedTourDto>(pageItems, tourPage.TotalCount);
         }
 
-        // Otherwise every tour meeting the other criteria is loaded, and the circle, the price range,
-        // the price sort, and the paging are applied here.
+        // Otherwise every tour meeting the other criteria is loaded, and the circle, the discount
+        // filter, the price range, the sort by price or discount, and the paging are applied here.
         var allTours = await _tourReadRepository.GetAllPublishedAsync(search);
         var locations = await _tourReadRepository.GetVisibleKeyPointLocationsAsync(allTours.Select(tour => tour.Id).ToList());
         var toursInCircle = usesCircle
             ? WithinCircle(allTours, locations, new Location(search.Latitude!.Value, search.Longitude!.Value), search.RadiusInKm!.Value)
             : allTours;
-        var tours = await WithPricesAndPinsAsync(toursInCircle, locations, inProgressTourId, purchasedIds);
-        var matching = SortByPrice(WithinPriceRange(tours, search.PriceFrom, search.PriceTo), search.Sort);
+        var tours = await WithPricesAndPinsAsync(toursInCircle, locations, viewerId, inProgressTourId, purchasedIds);
+        var offered = search.OnlyDiscounted
+            ? tours.Where(tour => tour.DiscountPercent is not null).ToList()
+            : tours;
+        var matching = SortByPriceOrDiscount(WithinPriceRange(offered, search.PriceFrom, search.PriceTo), search.Sort);
         var items = matching
             .Skip((page - 1) * pageSize)
             .Take(pageSize)
@@ -63,13 +67,29 @@ public sealed class TourBrowsingQueries
     // The pin is the first key point open without purchase, so the map never reveals a location
     // the visitor has yet to buy.
     private async Task<List<PublishedTourDto>> WithPricesAndPinsAsync(List<TourDto> tours,
-        Dictionary<Guid, List<LocationDto>> locations, Guid? inProgressTourId, HashSet<Guid> purchasedIds)
+        Dictionary<Guid, List<LocationDto>> locations, Guid viewerId, Guid? inProgressTourId,
+        HashSet<Guid> purchasedIds)
     {
-        var prices = await _paymentApi.GetPricesByEntityIdsAsync(tours.Select(tour => tour.Id).ToList());
+        var prices = await _paymentApi.GetPricesWithDiscountsByEntityIdsAsync(tours.Select(tour => tour.Id).ToList());
         return tours
-            .Select(tour => new PublishedTourDto(tour, prices[tour.Id], locations[tour.Id].FirstOrDefault(),
-                tour.Id == inProgressTourId, purchasedIds.Contains(tour.Id)))
+            .Select(tour =>
+            {
+                var price = PriceForViewer(prices[tour.Id], tour.AuthorId, viewerId);
+                return new PublishedTourDto(tour, price?.Price, price?.RegularPrice, price?.DiscountPercent,
+                    locations[tour.Id].FirstOrDefault(), tour.Id == inProgressTourId, purchasedIds.Contains(tour.Id));
+            })
             .ToList();
+    }
+
+    // The author sees their own tour as if it had no discount. The discount is cancelled only here, before
+    // any filter or sort, so they all treat the tour the same way.
+    private static PriceWithDiscount? PriceForViewer(PriceWithDiscount? price, Guid authorId, Guid viewerId)
+    {
+        if (price is null || authorId != viewerId)
+        {
+            return price;
+        }
+        return new PriceWithDiscount(price.RegularPrice, price.RegularPrice, null);
     }
 
     // A tour is in the circle when at least one of its key points open without purchase is in it;
@@ -102,10 +122,10 @@ public sealed class TourBrowsingQueries
             .ToList();
     }
 
-    private static List<PublishedTourDto> SortByPrice(List<PublishedTourDto> tours, TourSort? sort)
+    private static List<PublishedTourDto> SortByPriceOrDiscount(List<PublishedTourDto> tours, TourSort? sort)
     {
-        // Tours without a price go last in both directions. The sort is stable, so tours with the
-        // same price keep the newest-first order they came in.
+        // Tours without a price go last in both directions, and so do tours without a discount. The sort
+        // is stable, so tours with the same price or discount keep the newest-first order they came in.
         return sort switch
         {
             TourSort.PriceAscending => tours
@@ -115,6 +135,10 @@ public sealed class TourBrowsingQueries
             TourSort.PriceDescending => tours
                 .OrderBy(tour => tour.Price is null)
                 .ThenByDescending(tour => tour.Price)
+                .ToList(),
+            TourSort.HighestDiscount => tours
+                .OrderBy(tour => tour.DiscountPercent is null)
+                .ThenByDescending(tour => tour.DiscountPercent)
                 .ToList(),
             _ => tours
         };
@@ -141,10 +165,13 @@ public sealed class TourBrowsingQueries
         var tour = await _tourReadRepository.GetDetailsAsync(tourId, includeArchived: isPurchased)
             ?? throw new NotFoundException($"Tour {tourId} does not exist.");
         var inProgressTourId = await _executionReadRepository.GetInProgressTourIdAsync(viewerId);
-        var prices = await _paymentApi.GetPricesByEntityIdsAsync([tourId]);
+        var prices = await _paymentApi.GetPricesWithDiscountsByEntityIdsAsync([tourId]);
+        var price = PriceForViewer(prices[tourId], tour.AuthorId, viewerId);
         tour = tour with
         {
-            Price = prices[tourId],
+            Price = price?.Price,
+            RegularPrice = price?.RegularPrice,
+            DiscountPercent = price?.DiscountPercent,
             IsPurchased = isPurchased,
             IsInProgress = tour.Id == inProgressTourId,
         };

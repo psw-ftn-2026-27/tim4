@@ -13,7 +13,11 @@ public sealed record TourDetailsDto(
     double LengthInKm,
     List<TransportTimeDto> TransportTimes,
     List<TourKeyPointDto> KeyPoints,
-    // Null when the tour has no price in Payment yet; zero means the tour is free.
+    // Price is the price that applies now and RegularPrice the one without a discount. Both are null
+    // when the tour has no price in Payment yet; zero means the tour is free.
     long? Price,
+    long? RegularPrice,
+    // Null when the tour has no active discount, and always for the author of the tour.
+    int? DiscountPercent,
     bool IsPurchased,
     bool IsInProgress);

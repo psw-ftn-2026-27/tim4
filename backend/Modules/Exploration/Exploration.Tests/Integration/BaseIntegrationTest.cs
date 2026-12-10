@@ -28,7 +28,7 @@ public abstract class BaseIntegrationTest
     {
         Factory = factory;
         Factory.Reseed<ExplorationDbContext>(ExplorationSeed.All);
-        Factory.Reseed<PaymentDbContext>([.. TourProductSeed.All, .. TourPurchaseSeed.All]);
+        Factory.Reseed<PaymentDbContext>([.. TourProductSeed.All, .. TourDiscountSeed.All, .. TourPurchaseSeed.All]);
     }
 
     // Key points stored before details existed have no Details in their JSON. The domain

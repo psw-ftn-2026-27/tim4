@@ -85,6 +85,8 @@ export interface TourDetailsDto {
   transportTimes: TransportTimeDto[];
   keyPoints: TourKeyPointDto[];
   price: number | null;
+  regularPrice: number | null;
+  discountPercent: number | null;
   isPurchased: boolean;
   isInProgress: boolean;
 }
@@ -126,7 +128,8 @@ export type TourSort =
   | 'DifficultyAscending'
   | 'DifficultyDescending'
   | 'PriceAscending'
-  | 'PriceDescending';
+  | 'PriceDescending'
+  | 'HighestDiscount';
 
 export interface PublishedTourSearchDto {
   name: string | null;
@@ -137,6 +140,7 @@ export interface PublishedTourSearchDto {
   priceTo: number | null;
   lengthFrom: number | null;
   lengthTo: number | null;
+  onlyDiscounted: boolean;
   sort: TourSort | null;
   latitude: number | null;
   longitude: number | null;
@@ -151,6 +155,8 @@ export interface LocationDto {
 export interface PublishedTourDto {
   tour: TourDto;
   price: number | null;
+  regularPrice: number | null;
+  discountPercent: number | null;
   pinLocation: LocationDto | null;
   isInProgress: boolean;
   isPurchased: boolean;

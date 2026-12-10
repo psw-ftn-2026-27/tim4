@@ -23,8 +23,9 @@ public sealed class LocationSearchesService
     {
         // The number of tours found comes from the same search the tourist sees, so the client
         // cannot send a wrong one. Only the total count is needed, so one tour per page is enough.
+        // The record holds no discount criterion, so discounted and other tours are counted alike.
         var search = new PublishedTourSearchDto(dto.Name, dto.Difficulties, dto.Tags, dto.Transport,
-            dto.PriceFrom, dto.PriceTo, dto.LengthFrom, dto.LengthTo, null,
+            dto.PriceFrom, dto.PriceTo, dto.LengthFrom, dto.LengthTo, OnlyDiscounted: false, Sort: null,
             dto.Latitude, dto.Longitude, dto.RadiusInKm);
         var found = await _tourBrowsingQueries.GetPublishedAsync(search, touristId, 1, 1);
 

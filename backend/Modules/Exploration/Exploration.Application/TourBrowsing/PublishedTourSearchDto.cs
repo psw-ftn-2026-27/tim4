@@ -13,6 +13,7 @@ public sealed record PublishedTourSearchDto(
     long? PriceTo,
     double? LengthFrom,
     double? LengthTo,
+    bool OnlyDiscounted,
     TourSort? Sort,
     double? Latitude,
     double? Longitude,

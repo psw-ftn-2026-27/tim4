@@ -399,6 +399,88 @@ public class TourBrowsingQueryTests : BaseIntegrationTest
     }
 
     [Fact]
+    public async Task Tourist_sees_the_regular_price_the_discounted_price_and_the_percent_of_a_discounted_tour_in_the_list()
+    {
+        var client = Factory.CreateClientFor(WellKnownUsers.Explorer, "explorer");
+
+        var tours = await client.GetFromJsonAsync<PageResult<PublishedTourDto>>("/api/exploration/tours/published?pageSize=100", JsonOptions);
+
+        var lakes = tours!.Items.Should().ContainSingle(tour => tour.Tour.Id == TourSeed.PublishedLakes.Id).Which;
+        lakes.RegularPrice.Should().Be(TourProductSeed.LakesFor70.Price);
+        lakes.Price.Should().Be(35);
+        lakes.DiscountPercent.Should().Be(TourDiscountSeed.LakesHalfPrice.Percent);
+    }
+
+    [Fact]
+    public async Task Tourist_sees_the_regular_price_the_discounted_price_and_the_percent_in_the_details_of_a_discounted_tour()
+    {
+        var client = Factory.CreateClientFor(WellKnownUsers.Explorer, "explorer");
+
+        var details = await client.GetFromJsonAsync<TourDetailsDto>($"/api/exploration/tours/{TourSeed.PublishedLakes.Id}", JsonOptions);
+
+        details!.RegularPrice.Should().Be(TourProductSeed.LakesFor70.Price);
+        details.Price.Should().Be(35);
+        details.DiscountPercent.Should().Be(TourDiscountSeed.LakesHalfPrice.Percent);
+    }
+
+    [Fact]
+    public async Task Author_sees_only_the_regular_price_of_their_own_discounted_tour()
+    {
+        var client = Factory.CreateClientFor(WellKnownUsers.SecondExplorer, "explorer");
+
+        var details = await client.GetFromJsonAsync<TourDetailsDto>($"/api/exploration/tours/{TourSeed.PublishedLakes.Id}", JsonOptions);
+
+        details!.Price.Should().Be(TourProductSeed.LakesFor70.Price);
+        details.RegularPrice.Should().Be(TourProductSeed.LakesFor70.Price);
+        details.DiscountPercent.Should().BeNull();
+    }
+
+    [Fact]
+    public async Task Author_does_not_find_their_own_discounted_tour_among_the_discounted_tours()
+    {
+        var client = Factory.CreateClientFor(WellKnownUsers.SecondExplorer, "explorer");
+
+        var tours = await client.GetFromJsonAsync<PageResult<PublishedTourDto>>("/api/exploration/tours/published?onlyDiscounted=true&pageSize=100", JsonOptions);
+
+        tours!.Items.Should().NotContain(tour => tour.Tour.Id == TourSeed.PublishedLakes.Id);
+    }
+
+    [Fact]
+    public async Task Discount_filter_together_with_a_transport_finds_only_discounted_tours_meeting_both()
+    {
+        var client = Factory.CreateClientFor(WellKnownUsers.Explorer, "explorer");
+
+        var tours = await client.GetFromJsonAsync<PageResult<PublishedTourDto>>("/api/exploration/tours/published?onlyDiscounted=true&transport=Bicycle&pageSize=100", JsonOptions);
+
+        tours!.Items.Should().Contain(tour => tour.Tour.Id == TourSeed.PublishedVineyardsByBicycleEasy.Id);
+        tours.Items.Should().NotContain(tour => tour.Tour.Id == TourSeed.PublishedVineyards.Id);
+        tours.Items.Should().NotContain(tour => tour.Tour.Id == TourSeed.PublishedLakes.Id);
+    }
+
+    [Fact]
+    public async Task Second_page_of_the_discount_sort_continues_with_the_lowest_discount_and_then_tours_without_one()
+    {
+        var client = Factory.CreateClientFor(WellKnownUsers.Explorer, "explorer");
+
+        var tours = await client.GetFromJsonAsync<PageResult<PublishedTourDto>>("/api/exploration/tours/published?sort=HighestDiscount&page=2&pageSize=2", JsonOptions);
+
+        tours!.Items.Should().HaveCount(2);
+        tours.Items[0].Tour.Id.Should().Be(TourSeed.PublishedFortressWithHiddenFirstKeyPoint.Id);
+        tours.Items[1].DiscountPercent.Should().BeNull();
+    }
+
+    [Fact]
+    public async Task Tour_with_only_its_discounted_price_in_the_range_is_found_and_sorted_by_that_price()
+    {
+        var client = Factory.CreateClientFor(WellKnownUsers.Explorer, "explorer");
+
+        var tours = await client.GetFromJsonAsync<PageResult<PublishedTourDto>>("/api/exploration/tours/published?priceFrom=20&priceTo=50&sort=PriceAscending&pageSize=100", JsonOptions);
+
+        tours!.Items.Select(tour => tour.Tour.Id).Should().ContainInOrder(TourSeed.PublishedVineyards.Id,
+            TourSeed.PublishedLakes.Id, TourSeed.PublishedFortressWithHiddenFirstKeyPoint.Id);
+    }
+
+    [Fact]
     public async Task Tourist_is_told_the_tour_is_in_progress()
     {
         var client = Factory.CreateClientFor(WellKnownUsers.Explorer, "explorer");
