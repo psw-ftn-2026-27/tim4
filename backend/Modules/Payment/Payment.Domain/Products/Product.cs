@@ -9,6 +9,7 @@ public sealed class Product : AggregateRoot
     public string Name { get; private set; }
     public Guid OwnerId { get; private set; }
     public long Price { get; private set; }
+    public Guid Version { get; private set; }
 
     private Product()
     {
@@ -34,7 +35,12 @@ public sealed class Product : AggregateRoot
         Name = name;
         OwnerId = ownerId;
         Price = price;
+        Version = Guid.NewGuid();
     }
+
+    // Two discounts planned at the same moment do not see each other. Both change the version of the product
+    // they share, so only the first one can be saved.
+    internal void MarkDiscountsChanged() => Version = Guid.NewGuid();
 
     public void ChangePrice(Guid ownerId, long price)
     {

@@ -195,6 +195,37 @@ public sealed class DiscountPlanningTests
         change.Should().Throw<DomainException>();
     }
 
+    [Fact]
+    public void Planning_a_discount_changes_the_version_of_its_products_only()
+    {
+        var product = CreateProduct(OwnerId);
+        var otherProduct = CreateProduct(OwnerId);
+        var version = product.Version;
+        var otherVersion = otherProduct.Version;
+
+        new DiscountPlanning().Plan(OwnerId, [product, otherProduct], [], [product.Id], 10,
+            new DiscountPeriod(Today, Today.AddDays(4)), Now);
+
+        product.Version.Should().NotBe(version);
+        otherProduct.Version.Should().Be(otherVersion);
+    }
+
+    [Fact]
+    public void Changing_a_discount_changes_the_version_of_its_previous_and_new_products()
+    {
+        var previousProduct = CreateProduct(OwnerId);
+        var newProduct = CreateProduct(OwnerId);
+        var discount = Plan(previousProduct, Today.AddDays(5), Today.AddDays(9));
+        var previousVersion = previousProduct.Version;
+        var newVersion = newProduct.Version;
+
+        new DiscountPlanning().PlanChange(discount, OwnerId, [previousProduct, newProduct], [discount],
+            [newProduct.Id], 10, new DiscountPeriod(Today.AddDays(5), Today.AddDays(9)), Now);
+
+        previousProduct.Version.Should().NotBe(previousVersion);
+        newProduct.Version.Should().NotBe(newVersion);
+    }
+
     private static Product CreateProduct(Guid ownerId) => new(Guid.NewGuid(), "Resource", ownerId, 10);
 
     private static Discount Plan(Product product, DateOnly firstDay, DateOnly lastDay, params Discount[] existing) =>
