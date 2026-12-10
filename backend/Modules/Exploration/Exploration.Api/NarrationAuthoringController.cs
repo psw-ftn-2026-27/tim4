@@ -29,6 +29,13 @@ public sealed class NarrationAuthoringController : ControllerBase
         return NoContent();
     }
 
+    [HttpPost("{tourId:guid}/key-points/{keyPointId:guid}/narration/generated-takes")]
+    public async Task<ActionResult> GenerateTake(Guid tourId, Guid keyPointId, GenerateNarrationTakeDto dto)
+    {
+        await _narrationService.GenerateTakeAsync(tourId, keyPointId, User.GetUserId(), dto);
+        return NoContent();
+    }
+
     [HttpDelete("{tourId:guid}/key-points/{keyPointId:guid}/narration/takes/{takeId:guid}")]
     public async Task<ActionResult> RemoveTake(Guid tourId, Guid keyPointId, Guid takeId)
     {

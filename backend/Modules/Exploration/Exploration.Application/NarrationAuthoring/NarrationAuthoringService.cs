@@ -2,6 +2,7 @@ using Exploration.Application.KeyPointNarrations;
 using Exploration.Application.Tours;
 using Exploration.Domain.KeyPointNarrations;
 using Exploration.Domain.Tours;
+using Shared.Application;
 using Shared.Domain.Exceptions;
 
 namespace Exploration.Application.NarrationAuthoring;
@@ -11,6 +12,7 @@ public sealed class NarrationAuthoringService
     private readonly ITourRepository _tourRepository;
     private readonly IKeyPointNarrationRepository _narrationRepository;
     private readonly IAudioStorage _audioStorage;
+    private readonly ISpeechSynthesizer _speechSynthesizer;
     private readonly NarrationEditing _narrationEditing;
     private readonly IUnitOfWork _unitOfWork;
 
@@ -18,12 +20,14 @@ public sealed class NarrationAuthoringService
         ITourRepository tourRepository,
         IKeyPointNarrationRepository narrationRepository,
         IAudioStorage audioStorage,
+        ISpeechSynthesizer speechSynthesizer,
         NarrationEditing narrationEditing,
         IUnitOfWork unitOfWork)
     {
         _tourRepository = tourRepository;
         _narrationRepository = narrationRepository;
         _audioStorage = audioStorage;
+        _speechSynthesizer = speechSynthesizer;
         _narrationEditing = narrationEditing;
         _unitOfWork = unitOfWork;
     }
@@ -38,12 +42,23 @@ public sealed class NarrationAuthoringService
         var content = new NarrationTakeContent(source, new AudioClip(fileName, dto.DurationInSeconds),
             new Transcript(dto.Transcript), null);
 
-        var changed = _narrationEditing.AddTake(tour, keyPointId, authorId, narration, content, DateTime.UtcNow);
-        if (narration is null)
-        {
-            _narrationRepository.Add(changed);
-        }
-        await _unitOfWork.SaveChangesAsync();
+        await StoreTakeAsync(tour, keyPointId, authorId, narration, content);
+    }
+
+    public async Task GenerateTakeAsync(Guid tourId, Guid keyPointId, Guid authorId, GenerateNarrationTakeDto dto)
+    {
+        var tour = await GetOwnedTourAsync(tourId, authorId);
+        var narration = await _narrationRepository.GetByKeyPointAsync(keyPointId);
+        // Built before the speech service is called, so a blank text or an unknown voice costs no synthesis.
+        var transcript = new Transcript(dto.Transcript);
+        var voice = new VoiceSettings(dto.Voice, dto.Speed);
+        var speech = await _speechSynthesizer.SynthesizeAsync(transcript.Text, voice.Voice, voice.Speed);
+        var fileName = await _audioStorage.SaveAsync(new AudioFile(speech.Content));
+        // The length comes from the synthesizer, not from the client.
+        var content = new NarrationTakeContent(NarrationSource.Generated,
+            new AudioClip(fileName, speech.DurationInSeconds), transcript, voice);
+
+        await StoreTakeAsync(tour, keyPointId, authorId, narration, content);
     }
 
     public async Task RemoveTakeAsync(Guid tourId, Guid keyPointId, Guid takeId, Guid authorId)
@@ -64,6 +79,17 @@ public sealed class NarrationAuthoringService
         var narration = await GetNarrationAsync(keyPointId);
 
         _narrationEditing.ChooseActiveTake(tour, authorId, narration, takeId);
+        await _unitOfWork.SaveChangesAsync();
+    }
+
+    private async Task StoreTakeAsync(Tour tour, Guid keyPointId, Guid authorId, KeyPointNarration? narration,
+        NarrationTakeContent content)
+    {
+        var changed = _narrationEditing.AddTake(tour, keyPointId, authorId, narration, content, DateTime.UtcNow);
+        if (narration is null)
+        {
+            _narrationRepository.Add(changed);
+        }
         await _unitOfWork.SaveChangesAsync();
     }
 

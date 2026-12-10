@@ -6,6 +6,7 @@ import {
   AddNarrationTakeDto,
   AttachChallengeDto,
   CreateTourDto,
+  GenerateNarrationTakeDto,
   KeyPointDetailsDto,
   PublishTourDto,
   SaveKeyPointDetailDto,
@@ -126,6 +127,20 @@ export class TourAuthoring {
     body.append('audio', audio);
     await firstValueFrom(
       this.http.post<void>(`${BASE_URL}/${tourId}/key-points/${keyPointId}/narration/takes`, body),
+    );
+  }
+
+  // The server speaks the text itself, so only the fields are sent.
+  async generateNarrationTake(
+    tourId: string,
+    keyPointId: string,
+    dto: GenerateNarrationTakeDto,
+  ): Promise<void> {
+    await firstValueFrom(
+      this.http.post<void>(
+        `${BASE_URL}/${tourId}/key-points/${keyPointId}/narration/generated-takes`,
+        dto,
+      ),
     );
   }
 

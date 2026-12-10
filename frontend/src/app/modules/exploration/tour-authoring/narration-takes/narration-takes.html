@@ -48,6 +48,9 @@
             <p class="meta">
               {{ sourceLabels[take.source] }} · {{ seconds(take.durationInSeconds) }} ·
               {{ date(take.createdAt) }}
+              @if (voice(take); as spoken) {
+                · {{ spoken }}
+              }
             </p>
             <audio controls preload="metadata" [src]="audioAddress(take)"></audio>
             <p class="take__transcript">{{ take.transcript }}</p>
@@ -157,6 +160,14 @@
             </button>
           </div>
         </form>
+
+        <app-narration-generation
+          [fields]="generationForm"
+          [pending]="generationPending()"
+          [error]="generationError()"
+          (changed)="generationError.set(null)"
+          (generate)="generate()"
+        />
       }
     }
   </div>

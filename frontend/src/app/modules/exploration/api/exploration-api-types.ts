@@ -300,6 +300,12 @@ export interface AddNarrationTakeDto {
   transcript: string;
 }
 
+export interface GenerateNarrationTakeDto {
+  transcript: string;
+  voice: string;
+  speed: number;
+}
+
 export type NarrationStatus = 'NoStory' | 'Unreached' | 'NotListened' | 'Listened';
 
 export interface RecordListeningDto {

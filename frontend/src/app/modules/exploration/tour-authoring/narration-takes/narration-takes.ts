@@ -1,6 +1,6 @@
 import { httpResource } from '@angular/common/http';
 import { Component, computed, inject, input, signal } from '@angular/core';
-import { FormField, form, maxLength, required } from '@angular/forms/signals';
+import { FormField, form, max, maxLength, min, required } from '@angular/forms/signals';
 import { RouterLink } from '@angular/router';
 import { formatDate, formatNumber } from '../../../../shared/util/format';
 import { serverMessage } from '../../../../shared/util/server-message';
@@ -10,6 +10,14 @@ import {
   NarrationSource,
   NarrationTakeDto,
 } from '../../api/exploration-api-types';
+import {
+  MAX_SPEED,
+  MIN_SPEED,
+  NarrationGeneration,
+  NarrationGenerationValue,
+  SpeechVoiceCode,
+  VOICE_LABELS,
+} from '../narration-generation/narration-generation';
 import { TourAuthoring } from '../tour-authoring';
 
 // The same limits the server checks; the server repeats every check.
@@ -38,7 +46,7 @@ export const SOURCE_LABELS: Record<NarrationSource, string> = {
 // The author keeps up to five versions of a key point's spoken story, each with its text, and
 // chooses the one tourists hear. Versions change only while the tour is a draft.
 @Component({
-  imports: [FormField, RouterLink],
+  imports: [FormField, NarrationGeneration, RouterLink],
   selector: 'app-narration-takes',
   styleUrl: './narration-takes.scss',
   templateUrl: './narration-takes.html',
@@ -92,8 +100,37 @@ export class NarrationTakes {
     });
   });
 
+  protected readonly generationPending = signal(false);
+  protected readonly generationError = signal<string | null>(null);
+
+  protected readonly generationForm = form(
+    signal<NarrationGenerationValue>(emptyGeneration()),
+    (path) => {
+      required(path.transcript, { message: 'Tekst priče je obavezan.' });
+      maxLength(path.transcript, MAX_TRANSCRIPT_LENGTH, {
+        message: `Tekst priče može imati najviše ${MAX_TRANSCRIPT_LENGTH} znakova.`,
+      });
+      required(path.speed, { message: 'Unesite brzinu govora.' });
+      min(path.speed, MIN_SPEED, {
+        message: `Brzina mora biti najmanje ${formatNumber(MIN_SPEED)}.`,
+      });
+      max(path.speed, MAX_SPEED, {
+        message: `Brzina može biti najviše ${formatNumber(MAX_SPEED)}.`,
+      });
+    },
+  );
+
   protected audioAddress(take: NarrationTakeDto): string {
     return `/api/exploration/narration-audio/${take.audioFileName}`;
+  }
+
+  // A generated take shows the voice and speed it was spoken with.
+  protected voice(take: NarrationTakeDto): string | null {
+    if (take.voice === null || take.speed === null) {
+      return null;
+    }
+    const name = VOICE_LABELS[take.voice as SpeechVoiceCode] ?? take.voice;
+    return `${name}, brzina ${formatNumber(take.speed)}`;
   }
 
   protected seconds(value: number): string {
@@ -190,6 +227,28 @@ export class NarrationTakes {
     }
   }
 
+  // Speaking the text takes a moment on the server, so only this form waits; the other one stays usable.
+  protected async generate(): Promise<void> {
+    const value = this.generationForm().value();
+    this.generationPending.set(true);
+    this.generationError.set(null);
+    this.notice.set(null);
+    try {
+      await this.tourAuthoring.generateNarrationTake(this.id(), this.keyPointId(), {
+        transcript: value.transcript,
+        voice: value.voice,
+        speed: value.speed ?? 1,
+      });
+      this.notice.set('Verzija priče je generisana.');
+      this.generationForm().reset(emptyGeneration());
+      this.narrations.reload();
+    } catch (failure) {
+      this.generationError.set(serverMessage(failure, 'Verziju priče nije moguće generisati.'));
+    } finally {
+      this.generationPending.set(false);
+    }
+  }
+
   protected async choose(take: NarrationTakeDto): Promise<void> {
     this.pending.set(true);
     this.error.set(null);
@@ -233,6 +292,10 @@ export class NarrationTakes {
       this.pending.set(false);
     }
   }
+}
+
+function emptyGeneration(): NarrationGenerationValue {
+  return { transcript: '', voice: 'sr-zenski', speed: 1 };
 }
 
 function rejectionReason(chosen: File): string | null {

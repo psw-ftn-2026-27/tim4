@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
+using Exploration.Application.NarrationAuthoring;
 using Exploration.Application.TourAuthoring;
 using Exploration.Domain.KeyPointNarrations;
 using Exploration.Domain.Tours;
@@ -17,6 +18,7 @@ public class NarrationAuthoringCommandTests : BaseIntegrationTest
 {
     private static readonly byte[] WebmAudio = [0x1A, 0x45, 0xDF, 0xA3, 0x9F, 0x42, 0x86, 0x81, 0x01, 0x42];
     private static readonly byte[] TextFile = "ovo nije zvuk"u8.ToArray();
+    private static readonly GenerateNarrationTakeDto ValidGeneration = new("Ovde je nekada bila pijaca.", "sr-zenski", 1);
 
     public NarrationAuthoringCommandTests(ExplorationApiFactory factory) : base(factory) { }
 
@@ -93,6 +95,77 @@ public class NarrationAuthoringCommandTests : BaseIntegrationTest
     }
 
     [Fact]
+    public async Task Author_generates_a_take_from_the_story_text_with_the_chosen_voice_and_speed()
+    {
+        var client = Factory.CreateClientFor(WellKnownUsers.Explorer, "explorer");
+        var tour = TourSeed.DraftWithKeyPoints;
+        var keyPoint = tour.KeyPoints[1];
+
+        var response = await client.PostAsJsonAsync(GeneratedTakesUrl(tour.Id, keyPoint.Id),
+            new GenerateNarrationTakeDto("Ovde je nekada bila pijaca na kojoj se prodavalo cveće.", "sr-muski", 1.5));
+
+        response.StatusCode.Should().Be(HttpStatusCode.NoContent);
+        using var assertContext = Factory.CreateContext<ExplorationDbContext>();
+        var take = assertContext.KeyPointNarrations.Single(narration => narration.KeyPointId == keyPoint.Id)
+            .Takes.Should().ContainSingle().Subject;
+        take.Source.Should().Be(NarrationSource.Generated);
+        take.Voice.Should().Be(new VoiceSettings("sr-muski", 1.5));
+        take.Transcript.Text.Should().Be("Ovde je nekada bila pijaca na kojoj se prodavalo cveće.");
+        take.Audio.DurationInSeconds.Should().BePositive();
+    }
+
+    [Fact]
+    public async Task Take_cannot_be_generated_without_signing_in()
+    {
+        var client = Factory.CreateClient();
+        var tour = TourSeed.DraftWithKeyPoints;
+
+        var response = await client.PostAsJsonAsync(GeneratedTakesUrl(tour.Id, tour.KeyPoints[1].Id), ValidGeneration);
+
+        response.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
+    }
+
+    [Fact]
+    public async Task Administrator_cannot_generate_a_take()
+    {
+        var client = Factory.CreateClientFor(WellKnownUsers.Administrator, "administrator");
+        var tour = TourSeed.DraftWithKeyPoints;
+
+        var response = await client.PostAsJsonAsync(GeneratedTakesUrl(tour.Id, tour.KeyPoints[1].Id), ValidGeneration);
+
+        response.StatusCode.Should().Be(HttpStatusCode.Forbidden);
+    }
+
+    [Fact]
+    public async Task Explorer_cannot_generate_a_take_for_another_authors_tour()
+    {
+        var client = Factory.CreateClientFor(WellKnownUsers.SecondExplorer, "explorer");
+        var tour = TourSeed.DraftWithKeyPoints;
+        var keyPoint = tour.KeyPoints[1];
+
+        var response = await client.PostAsJsonAsync(GeneratedTakesUrl(tour.Id, keyPoint.Id), ValidGeneration);
+
+        response.StatusCode.Should().Be(HttpStatusCode.NotFound);
+        using var assertContext = Factory.CreateContext<ExplorationDbContext>();
+        assertContext.KeyPointNarrations.Any(narration => narration.KeyPointId == keyPoint.Id).Should().BeFalse();
+    }
+
+    [Fact]
+    public async Task Take_is_not_generated_with_a_voice_the_platform_does_not_have()
+    {
+        var client = Factory.CreateClientFor(WellKnownUsers.Explorer, "explorer");
+        var tour = TourSeed.DraftWithKeyPoints;
+        var keyPoint = tour.KeyPoints[1];
+
+        var response = await client.PostAsJsonAsync(GeneratedTakesUrl(tour.Id, keyPoint.Id),
+            ValidGeneration with { Voice = "sr-RS-Sophie" });
+
+        response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        using var assertContext = Factory.CreateContext<ExplorationDbContext>();
+        assertContext.KeyPointNarrations.Any(narration => narration.KeyPointId == keyPoint.Id).Should().BeFalse();
+    }
+
+    [Fact]
     public async Task Chosen_take_becomes_the_one_tourists_hear()
     {
         var client = Factory.CreateClientFor(WellKnownUsers.Explorer, "explorer");
@@ -139,6 +212,9 @@ public class NarrationAuthoringCommandTests : BaseIntegrationTest
 
     private static string TakesUrl(Guid tourId, Guid keyPointId) =>
         $"/api/exploration/tours/{tourId}/key-points/{keyPointId}/narration/takes";
+
+    private static string GeneratedTakesUrl(Guid tourId, Guid keyPointId) =>
+        $"/api/exploration/tours/{tourId}/key-points/{keyPointId}/narration/generated-takes";
 
     private static MultipartFormDataContent CreateForm(byte[] audio)
     {
