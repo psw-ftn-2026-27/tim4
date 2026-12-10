@@ -1,0 +1,167 @@
+<!-- The author's discounts read as a tab of the author studio (Exploration), reached by its address. -->
+<nav class="tabs" aria-label="Autorski studio">
+  <a class="tabs__tab" routerLink="/exploration/mine">Moje ture</a>
+  <a class="tabs__tab" routerLink="/payment/coupons">Kuponi</a>
+  <a class="tabs__tab tabs__tab--on" routerLink="/payment/discounts" aria-current="page">Popusti</a>
+</nav>
+
+<div class="page-header">
+  <h1>Popusti</h1>
+  @if (discounts.hasValue() && products.hasValue() && !formOpen()) {
+    <button class="button button--primary" type="button" [disabled]="pending()" (click)="openNew()">
+      Nov popust
+    </button>
+  }
+</div>
+<p class="meta">Popust privremeno snižava cenu izabranih tura i traje najviše 14 dana.</p>
+
+@if (notice(); as message) {
+  <p class="notice notice--success" role="status">✓ {{ message }}</p>
+}
+@if (pageError(); as message) {
+  <p class="error" role="alert">⚠ {{ message }}</p>
+}
+
+@if (discounts.error() || products.error()) {
+  <div class="state state--error" role="alert">
+    <strong>Popusti nisu učitani.</strong>
+    <button class="button" type="button" (click)="reload()">Pokušaj ponovo</button>
+  </div>
+} @else if (!discounts.hasValue() || !products.hasValue()) {
+  <p class="state" role="status">Učitavanje popusta…</p>
+} @else {
+  @if (creating()) {
+    <app-discount-form
+      [fields]="discountForm"
+      [pending]="pending()"
+      [error]="formError()"
+      (changed)="formError.set(null)"
+      (save)="save()"
+      (cancelled)="closeForm()"
+    />
+  }
+
+  @if (discounts.value().totalCount === 0) {
+    <div class="state">
+      <strong>Još nemate popusta.</strong>
+      <span>Privremeno niža cena privlači turiste koji po punoj ceni ne bi kupili turu.</span>
+    </div>
+  } @else {
+    <div class="table-wrap">
+      <table class="table table--cards">
+        <thead>
+          <tr>
+            <th scope="col">Ture</th>
+            <th scope="col" class="col-fit">Popust</th>
+            <th scope="col" class="col-fit">Period</th>
+            <th scope="col" class="col-fit">Stanje</th>
+            <th scope="col" class="col-actions" colspan="2">Radnje</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (discount of discounts.value().items; track discount.id) {
+            <tr [class.row--muted]="discount.status === 'Finished'">
+              <td data-label="Ture">{{ productNames(discount) }}</td>
+              <td class="col-fit" data-label="Popust">{{ discount.percent }}%</td>
+              <td class="col-fit" data-label="Period">
+                {{ formatDay(discount.firstDay) }} – {{ formatDay(discount.lastDay) }}
+              </td>
+              <td class="col-fit" data-label="Stanje">
+                <span [class]="statusLabels[discount.status].badge">{{
+                  statusLabels[discount.status].label
+                }}</span>
+              </td>
+              <td class="col-actions">
+                @if (discount.status === 'Scheduled') {
+                  <button
+                    class="button"
+                    type="button"
+                    [disabled]="pending()"
+                    (click)="openEdit(discount)"
+                  >
+                    Izmeni
+                  </button>
+                }
+              </td>
+              <td class="col-actions">
+                @if (discount.status !== 'Finished') {
+                  <button
+                    class="button"
+                    type="button"
+                    [disabled]="pending()"
+                    (click)="askToConfirm(discount)"
+                  >
+                    {{ discount.status === 'Scheduled' ? 'Obriši' : 'Završi ranije' }}
+                  </button>
+                }
+              </td>
+            </tr>
+            <!-- The row expands, so the question or the form stays next to its button. -->
+            @if (confirmingId() === discount.id) {
+              <tr>
+                <td colspan="6">
+                  <div class="confirm">
+                    @if (discount.status === 'Scheduled') {
+                      <p>Obrisati popust? Ovo ne može da se poništi.</p>
+                      <button
+                        class="button button--danger"
+                        type="button"
+                        [disabled]="pending()"
+                        (click)="remove(discount)"
+                      >
+                        Da, obriši
+                      </button>
+                    } @else {
+                      <p>Završiti popust odmah? Ovo ne može da se poništi.</p>
+                      <button
+                        class="button button--danger"
+                        type="button"
+                        [disabled]="pending()"
+                        (click)="endEarly(discount)"
+                      >
+                        Da, završi
+                      </button>
+                    }
+                    <button class="button" type="button" (click)="confirmingId.set(null)">
+                      Odustani
+                    </button>
+                  </div>
+                </td>
+              </tr>
+            } @else if (editing()?.id === discount.id) {
+              <tr>
+                <td colspan="6">
+                  <app-discount-form
+                    [fields]="discountForm"
+                    [editing]="true"
+                    [pending]="pending()"
+                    [error]="formError()"
+                    (changed)="formError.set(null)"
+                    (save)="save()"
+                    (cancelled)="closeForm()"
+                  />
+                </td>
+              </tr>
+            }
+          }
+        </tbody>
+      </table>
+    </div>
+    @if (pageCount() > 1) {
+      <nav class="pagination" aria-label="Strane popusta">
+        <button class="button" type="button" [disabled]="page() === 1" (click)="changePage(-1)">
+          Prethodna
+        </button>
+        <span>Strana {{ page() }} od {{ pageCount() }}</span>
+        <button
+          class="button"
+          type="button"
+          [disabled]="page() >= pageCount()"
+          (click)="changePage(1)"
+        >
+          Sledeća
+        </button>
+      </nav>
+    }
+  }
+}

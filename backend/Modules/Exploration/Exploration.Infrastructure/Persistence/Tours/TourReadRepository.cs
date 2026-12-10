@@ -148,7 +148,11 @@ internal sealed class TourReadRepository : ITourReadRepository
                         keyPoint.Location.Latitude,
                         keyPoint.Location.Longitude,
                         keyPoint.IsVisibleWithoutPurchase,
-                        keyPoint.Details.Count))
+                        keyPoint.Details.Count,
+                        // Games fills in the name and availability in the queries class.
+                        keyPoint.Challenge == null
+                            ? null
+                            : new KeyPointChallengeDto(keyPoint.Challenge.Kind, keyPoint.Challenge.ChallengeId, null, false)))
                     .ToList()
             })
             .SingleOrDefaultAsync();
