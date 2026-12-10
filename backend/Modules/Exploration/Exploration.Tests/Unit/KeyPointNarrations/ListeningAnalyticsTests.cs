@@ -187,7 +187,7 @@ public class ListeningAnalyticsTests
         var session = new TourExecution(tour.Id, Guid.NewGuid(), new Location(45.25, 19.85), DateTime.UtcNow);
         foreach (var keyPoint in tour.KeyPoints.Take(reachedKeyPoints))
         {
-            session.ReachKeyPoint(keyPoint.Id, false, DateTime.UtcNow);
+            session.ReachKeyPoint(keyPoint.Id, null, false, DateTime.UtcNow);
         }
         return session;
     }

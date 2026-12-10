@@ -188,14 +188,14 @@ public class NarrationListeningTests
     private TourExecution SessionWithFirstKeyPointReached()
     {
         var execution = new TourExecution(_tour.Id, Guid.NewGuid(), new Location(45.25, 19.85), DateTime.UtcNow);
-        execution.ReachKeyPoint(_firstKeyPointId, false, DateTime.UtcNow);
+        execution.ReachKeyPoint(_firstKeyPointId, null, false, DateTime.UtcNow);
         return execution;
     }
 
     private TourExecution CompletedSession()
     {
         var execution = SessionWithFirstKeyPointReached();
-        execution.ReachKeyPoint(_lastKeyPointId, true, DateTime.UtcNow);
+        execution.ReachKeyPoint(_lastKeyPointId, null, true, DateTime.UtcNow);
         return execution;
     }
 

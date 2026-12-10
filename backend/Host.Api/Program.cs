@@ -20,6 +20,7 @@ using Positions.Api;
 using Positions.Infrastructure;
 using Scalar.AspNetCore;
 using Shared.Infrastructure.Images;
+using Shared.Infrastructure.Speech;
 using Social.Api;
 using Social.Infrastructure;
 
@@ -69,6 +70,7 @@ var imageFolder = Path.Combine(builder.Environment.ContentRootPath, builder.Conf
 var imageRequestPath = builder.Configuration["ImageStorage:RequestPath"]!;
 Directory.CreateDirectory(imageFolder);
 builder.Services.AddImageStorage(imageFolder, imageRequestPath);
+builder.Services.AddSpeechSynthesis(builder.Configuration);
 
 var app = builder.Build();
 

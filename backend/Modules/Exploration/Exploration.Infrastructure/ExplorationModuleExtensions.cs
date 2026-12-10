@@ -56,6 +56,7 @@ public static class ExplorationModuleExtensions
         var audioFolder = configuration["Exploration:AudioFolder"] ?? Path.Combine(AppContext.BaseDirectory, "audio");
         services.AddSingleton<IAudioStorage>(new DiskAudioStorage(audioFolder));
         services.AddScoped<DetailFinding>();
+        services.AddScoped<StoryUnlocking>();
         services.AddScoped<DetailFindingOverview>();
 
         services.AddScoped<TourAuthoringService>();

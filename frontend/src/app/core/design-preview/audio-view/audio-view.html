@@ -1,0 +1,81 @@
+<a class="back-link" routerLink="/design-preview">← Nazad na pregled</a>
+<div class="page-header">
+  <h1>Zvuk</h1>
+</div>
+<p class="meta">
+  Prave komponente <code>AudioRecorder</code>, <code>AudioWaveform</code> i
+  <code>AudioPlayer</code> iz <code>shared/audio</code>; uputstvo je u njihovom README-u.
+</p>
+
+<section class="stack">
+  <h2>Snimač</h2>
+  <p class="meta">
+    Koristi pravi mikrofon, ne zove server. Snimanje staje na „Zaustavi” ili posle
+    {{ maxSeconds }} sekundi (<code>maxSeconds</code>), a gotov snimak (<code>recorded</code>)
+    zamenjuje primer ispod. Dok traje snimanje (<code>recordingChange</code>), skraćivanje je
+    zaključano.
+  </p>
+  <app-audio-recorder
+    [maxSeconds]="maxSeconds"
+    (recorded)="useRecording($event)"
+    (recordingChange)="onRecordingChange($event)"
+    (failed)="error.set($event)"
+  />
+  @if (error(); as message) {
+    <p class="error" role="alert">{{ message }}</p>
+  }
+</section>
+
+<section class="stack">
+  <h2>Talasni oblik i plejer</h2>
+  <p class="meta">
+    {{ sound().recorded ? 'Vaš poslednji snimak.' : 'Izmišljen ton od 8 sekundi.' }} Klik na talasni
+    oblik pomera plejer (<code>seek</code> → <code>seekTo</code>), a linija prati poziciju
+    (<code>positionChange</code>). Skraćen snimak se ne kodira ponovo: <code>AudioRange</code> prigušuje
+    ostatak talasnog oblika, a plejer pušta samo taj deo.
+  </p>
+  <div class="chips" role="group" aria-label="Skraćivanje">
+    <button
+      class="chip"
+      type="button"
+      [class.chip--on]="!trimmed()"
+      [attr.aria-pressed]="!trimmed()"
+      [disabled]="recording()"
+      (click)="trimmed.set(false)"
+    >
+      Ceo snimak
+    </button>
+    <button
+      class="chip"
+      type="button"
+      [class.chip--on]="trimmed()"
+      [attr.aria-pressed]="trimmed()"
+      [disabled]="recording()"
+      (click)="trimmed.set(true)"
+    >
+      Skraćen
+    </button>
+  </div>
+  <div class="sound">
+    <app-audio-waveform
+      [peaks]="sound().peaks"
+      [duration]="sound().duration"
+      [range]="range()"
+      [progress]="progress()"
+      (seek)="seekTo.set($event)"
+    />
+    <app-audio-player
+      [src]="sound().src"
+      [range]="range()"
+      [seekTo]="seekTo()"
+      (positionChange)="onProgress($event)"
+      (playbackEnd)="ended.set(true)"
+    />
+  </div>
+  <p class="meta">
+    Pozicija: {{ positionText() }}
+    @if (ended()) {
+      · pušteno do kraja (<code>playbackEnd</code>)
+    }
+  </p>
+</section>

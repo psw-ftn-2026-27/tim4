@@ -6,6 +6,7 @@ import {
   FindDetailDto,
   PositionCheckResultDto,
   RecordListeningDto,
+  UnlockStoryDto,
 } from '../api/exploration-api-types';
 
 const EXECUTIONS_URL = '/api/exploration/tour-executions';
@@ -44,6 +45,14 @@ export class TourExecutions {
   async findDetail(executionId: string, dto: FindDetailDto): Promise<void> {
     await firstValueFrom(
       this.http.post<void>(`${EXECUTIONS_URL}/${executionId}/found-details`, dto),
+    );
+  }
+
+  // The tourist asks to unlock the story of a reached key point; the server asks Games whether
+  // its challenge is solved and reveals the story through the page's queries.
+  async unlockStory(executionId: string, dto: UnlockStoryDto): Promise<void> {
+    await firstValueFrom(
+      this.http.post<void>(`${EXECUTIONS_URL}/${executionId}/unlocked-key-points`, dto),
     );
   }
 }

@@ -29,6 +29,9 @@ internal static class TourSeed
     public static readonly Tour DraftNearLocationChallenge;
     public static readonly Tour DraftWithBoundLocationChallenge;
     public static readonly Tour PublishableWithRetiredQuiz;
+    public static readonly Tour PublishedOldTownWithFirstKeyPointBoundToRetiredQuiz;
+    public static readonly Tour PublishedFutoskiParkWithFirstKeyPointBoundToActiveLocationChallenge;
+    public static readonly Tour PublishedCityChallengesWithTwoBoundKeyPoints;
 
     static TourSeed()
     {
@@ -132,7 +135,32 @@ internal static class TourSeed
         PublishedSuboticaWithDetails.AddKeyPointDetail(PublishedSuboticaWithDetails.KeyPoints[0].Id, "Vitraž iznad ulaza", "Vitraž prikazuje mađarske vladare.", new DetailFrame(40, 50, 20, 30));
         PublishedSuboticaWithDetails.AddKeyPointDetail(PublishedSuboticaWithDetails.KeyPoints[1].Id, "Srce na fasadi", "Arhitekta je palatu gradio za svoj dom.", new DetailFrame(30, 20, 25, 25));
         PublishedSuboticaWithDetails.Publish(new TourPricing(TourPricingType.Free, null), []);
+
+        // The quiz was active when the tour was published and has been retired in Games since.
+        PublishedOldTownWithFirstKeyPointBoundToRetiredQuiz = new(WellKnownUsers.SecondExplorer, "Priče starog grada", "Šetnja počinje na Trgu slobode, gde priču otključava kviz o starom gradu, i vodi kroz Zmaj Jovinu ulicu do Dunavskog parka i njegovog jezerceta.", TourDifficulty.Easy, ["grad"], new RecommendedGroupSize(1, 10));
+        PublishedOldTownWithFirstKeyPointBoundToRetiredQuiz.AddTransportTime(TransportMode.Walking, 40);
+        PublishedOldTownWithFirstKeyPointBoundToRetiredQuiz.AddKeyPoint(new KeyPoint("Trg slobode", "Početak šetnje uz kviz.", "/images/seed-price-trg.jpg", "Ispod spomenika je stara kapsula.", new Location(45.2551, 19.8452), true), 0);
+        PublishedOldTownWithFirstKeyPointBoundToRetiredQuiz.AddKeyPoint(new KeyPoint("Dunavski park", "Kraj šetnje u parku.", "/images/seed-price-park.jpg", null, new Location(45.2556, 19.8494), true), 0.4);
+        PublishedOldTownWithFirstKeyPointBoundToRetiredQuiz.AttachChallenge(PublishedOldTownWithFirstKeyPointBoundToRetiredQuiz.KeyPoints[0].Id, new KeyPointChallenge(ChallengeKind.Quiz, QuizSeed.RetiredOldTownQuiz.Id), true);
+        PublishedOldTownWithFirstKeyPointBoundToRetiredQuiz.Publish(new TourPricing(TourPricingType.Free, null), [new KeyPointChallenge(ChallengeKind.Quiz, QuizSeed.RetiredOldTownQuiz.Id)]);
+
+        PublishedFutoskiParkWithFirstKeyPointBoundToActiveLocationChallenge = new(WellKnownUsers.SecondExplorer, "Tajne Futoškog parka", "Šetnja počinje kod ulaza u Futoški park, gde priču otključava lokacijski izazov skrivenih mesta, i završava se na Trgu slobode u centru grada.", TourDifficulty.Easy, ["grad", "priroda"], new RecommendedGroupSize(1, 10));
+        PublishedFutoskiParkWithFirstKeyPointBoundToActiveLocationChallenge.AddTransportTime(TransportMode.Walking, 30);
+        PublishedFutoskiParkWithFirstKeyPointBoundToActiveLocationChallenge.AddKeyPoint(new KeyPoint("Ulaz u Futoški park", "Početak šetnje uz izazov.", "/images/seed-tajne-ulaz.jpg", "Kapija parka je iz 1910. godine.", new Location(45.2505, 19.8505), true), 0);
+        PublishedFutoskiParkWithFirstKeyPointBoundToActiveLocationChallenge.AddKeyPoint(new KeyPoint("Trg slobode", "Kraj šetnje na trgu.", "/images/seed-tajne-trg.jpg", null, new Location(45.2551, 19.8452), true), 0.7);
+        PublishedFutoskiParkWithFirstKeyPointBoundToActiveLocationChallenge.AttachChallenge(PublishedFutoskiParkWithFirstKeyPointBoundToActiveLocationChallenge.KeyPoints[0].Id, new KeyPointChallenge(ChallengeKind.LocationChallenge, LocationChallengeSeed.SinglePointChallenge.Id), true);
+        PublishedFutoskiParkWithFirstKeyPointBoundToActiveLocationChallenge.Publish(new TourPricing(TourPricingType.Free, null), [new KeyPointChallenge(ChallengeKind.LocationChallenge, LocationChallengeSeed.SinglePointChallenge.Id)]);
+
+        // The first key point is bound to the quiz retired in Games since, the second to the active location challenge.
+        PublishedCityChallengesWithTwoBoundKeyPoints = new(WellKnownUsers.SecondExplorer, "Gradski izazovi", "Šetnja povezuje Trg slobode i Futoški park, gde priče dveju tačaka otključavaju kviz i lokacijski izazov, i završava se u Dunavskom parku pored jezerceta.", TourDifficulty.Easy, ["grad"], new RecommendedGroupSize(1, 10));
+        PublishedCityChallengesWithTwoBoundKeyPoints.AddTransportTime(TransportMode.Walking, 60);
+        PublishedCityChallengesWithTwoBoundKeyPoints.AddKeyPoint(new KeyPoint("Trg slobode", "Početak šetnje uz kviz.", "/images/seed-izazovi-grad-trg.jpg", "Sat na Gradskoj kući kasni minut.", new Location(45.2551, 19.8452), true), 0);
+        PublishedCityChallengesWithTwoBoundKeyPoints.AddKeyPoint(new KeyPoint("Futoški park", "Predah uz lokacijski izazov.", "/images/seed-izazovi-grad-park.jpg", "Najstarije drvo u parku je platan.", new Location(45.2505, 19.8505), true), 0.7);
+        PublishedCityChallengesWithTwoBoundKeyPoints.AddKeyPoint(new KeyPoint("Dunavski park", "Kraj šetnje kod jezerceta.", "/images/seed-izazovi-grad-jezerce.jpg", null, new Location(45.2556, 19.8494), true), 1.4);
+        PublishedCityChallengesWithTwoBoundKeyPoints.AttachChallenge(PublishedCityChallengesWithTwoBoundKeyPoints.KeyPoints[0].Id, new KeyPointChallenge(ChallengeKind.Quiz, QuizSeed.RetiredOldTownQuiz.Id), true);
+        PublishedCityChallengesWithTwoBoundKeyPoints.AttachChallenge(PublishedCityChallengesWithTwoBoundKeyPoints.KeyPoints[1].Id, new KeyPointChallenge(ChallengeKind.LocationChallenge, LocationChallengeSeed.SinglePointChallenge.Id), true);
+        PublishedCityChallengesWithTwoBoundKeyPoints.Publish(new TourPricing(TourPricingType.Free, null), [new KeyPointChallenge(ChallengeKind.Quiz, QuizSeed.RetiredOldTownQuiz.Id), new KeyPointChallenge(ChallengeKind.LocationChallenge, LocationChallengeSeed.SinglePointChallenge.Id)]);
     }
 
-    public static Tour[] All => [FortressWalk, CityStroll, SecondExplorersTrail, PublishableRiverside, PublishableQuayWithExistingProduct, PublishedVineyards, PublishedMonasteries, PublishedVineyardsByBicycleEasy, PublishedWineAndHeritageWalk, PublishedFortressWithHiddenFirstKeyPoint, ArchivedOldTownWalk, DraftWithKeyPoints, DraftWithFullyDetailedKeyPoint, DraftNearLocationChallenge, DraftWithBoundLocationChallenge, PublishableWithRetiredQuiz, PublishedSuboticaWithDetails, PublishableLimanWithUnchosenStory];
+    public static Tour[] All => [FortressWalk, CityStroll, SecondExplorersTrail, PublishableRiverside, PublishableQuayWithExistingProduct, PublishedVineyards, PublishedMonasteries, PublishedVineyardsByBicycleEasy, PublishedWineAndHeritageWalk, PublishedFortressWithHiddenFirstKeyPoint, ArchivedOldTownWalk, DraftWithKeyPoints, DraftWithFullyDetailedKeyPoint, DraftNearLocationChallenge, DraftWithBoundLocationChallenge, PublishableWithRetiredQuiz, PublishedSuboticaWithDetails, PublishedOldTownWithFirstKeyPointBoundToRetiredQuiz, PublishedFutoskiParkWithFirstKeyPointBoundToActiveLocationChallenge, PublishedCityChallengesWithTwoBoundKeyPoints, PublishableLimanWithUnchosenStory];
 }

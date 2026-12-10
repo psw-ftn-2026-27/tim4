@@ -1,4 +1,5 @@
 using Exploration.Application.TourExecutions;
+using Exploration.Application.Tours;
 using Exploration.Domain.TourExecutions;
 using Microsoft.EntityFrameworkCore;
 
@@ -34,7 +35,11 @@ internal sealed class TourExecutionReadRepository : ITourExecutionReadRepository
                         keyPoint.Location.Longitude,
                         keyPoint.Secret,
                         keyPoint.ImageAddress,
-                        keyPoint.Details
+                        keyPoint.Details,
+                        // Games fills in the name and availability in the queries class.
+                        Challenge = keyPoint.Challenge == null
+                            ? null
+                            : new KeyPointChallengeDto(keyPoint.Challenge.Kind, keyPoint.Challenge.ChallengeId, null, false)
                     })
                     .ToList()
             })
@@ -66,7 +71,8 @@ internal sealed class TourExecutionReadRepository : ITourExecutionReadRepository
                             detail.Frame.Top,
                             detail.Frame.Width,
                             detail.Frame.Height))
-                        .ToList()))
+                        .ToList(),
+                    keyPoint.Challenge))
                 .ToList());
     }
 
