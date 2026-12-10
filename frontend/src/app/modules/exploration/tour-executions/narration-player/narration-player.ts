@@ -51,9 +51,10 @@ export class NarrationPlayer {
     this.heard.set(seconds);
   }
 
-  // A story heard to the end closes the player, so the next key point's story can start by itself.
+  // The player stays open after the end, so the tourist can play the story again from the start;
+  // that is a new playback.
   protected onEnded(): void {
-    this.close();
+    this.finishPlayback();
   }
 
   protected close(): void {

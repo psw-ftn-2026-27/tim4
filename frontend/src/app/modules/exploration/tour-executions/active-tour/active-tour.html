@@ -207,11 +207,13 @@
                   <span class="badge {{ statusBadges[narration.status].modifier }}">
                     {{ statusBadges[narration.status].label }}
                   </span>
-                  @if (narration.story) {
+                  <!-- The story can be heard only once its key point is reached. -->
+                  @if (narration.status !== 'NoStory') {
                     <button
                       class="button"
                       type="button"
-                      [disabled]="playing() !== null"
+                      [disabled]="narration.story === null || playing() !== null"
+                      [title]="narration.story === null ? 'Dostupno kada stignete do tačke' : ''"
                       (click)="listen(narration.keyPointId)"
                     >
                       Slušaj
@@ -237,7 +239,7 @@
           @if (reached.secret) {
             <p class="reveal__secret">„{{ reached.secret }}“</p>
           }
-          @if (waitingStory(); as story) {
+          @if (reachedStory(); as story) {
             <div class="form-actions">
               <button
                 class="button button--primary"

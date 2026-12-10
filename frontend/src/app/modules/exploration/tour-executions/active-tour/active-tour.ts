@@ -91,27 +91,9 @@ export class ActiveTour {
   // The key point whose story the tourist chose to hear from the list.
   private readonly playingKeyPointId = signal<string | null>(null);
 
-  // Set on arriving at a key point: the key points whose stories the tourist could already hear.
-  // The story that becomes playable once the stories are read again is the reached point's.
-  private readonly playableBeforeArrival = signal<Set<string> | null>(null);
-
-  // The reached point's story, which starts by itself in the mini-player.
-  private readonly arrivalStory = computed(() => {
-    const before = this.playableBeforeArrival();
-    if (before === null) {
-      return null;
-    }
-    return (
-      this.narrations
-        .value()
-        ?.find((narration) => narration.story !== null && !before.has(narration.keyPointId)) ?? null
-    );
-  });
-
-  // The story in the mini-player: the one just reached, or the one chosen from the list.
-  protected readonly playing = computed(
-    () => this.arrivalStory() ?? this.playableStory(this.playingKeyPointId()),
-  );
+  // The story in the mini-player. It plays only when the tourist chooses it, and the server sends
+  // a story only for a key point the tourist has reached.
+  protected readonly playing = computed(() => this.playableStory(this.playingKeyPointId()));
 
   // The key points that have a story, and how many of them the tourist has heard to the end.
   protected readonly storyCount = computed(
@@ -214,9 +196,9 @@ export class ActiveTour {
   // without another click. It runs right away too, so it is declared after everything it reads.
   private readonly check = repeatEvery(10_000, () => this.checkSavedPosition());
 
-  // The story of the newly reached key point, offered with its secret when it did not start by
-  // itself because another story was playing on arrival.
-  protected readonly waitingStory = computed(() =>
+  // The story of the newly reached key point, offered with its secret. While another story is in
+  // the player it is not offered, so one player never switches stories in the middle of a playback.
+  protected readonly reachedStory = computed(() =>
     this.playing() === null ? this.playableStory(this.reachedKeyPoint()?.id ?? null) : null,
   );
 
@@ -228,24 +210,11 @@ export class ActiveTour {
   protected listen(keyPointId: string): void {
     this.listenError.set(null);
     this.justReached.set(false);
-    this.playableBeforeArrival.set(null);
     this.playingKeyPointId.set(keyPointId);
   }
 
   protected closePlayer(): void {
-    this.playableBeforeArrival.set(null);
     this.playingKeyPointId.set(null);
-  }
-
-  // On arriving at a key point its story starts by itself, unless another story is playing: the
-  // tourist hears that one to the end and starts the new one from the list.
-  private startStoryOnArrival(): void {
-    const narrations = this.narrations.value();
-    if (narrations === undefined || this.playing() !== null) {
-      return;
-    }
-    const playable = narrations.filter((narration) => narration.story !== null);
-    this.playableBeforeArrival.set(new Set(playable.map((narration) => narration.keyPointId)));
   }
 
   // The player raises the seconds heard once a playback ends; the status of the story changes,
@@ -339,12 +308,10 @@ export class ActiveTour {
       });
       if (result.outcome === 'ReachedKeyPoint') {
         this.justReached.set(true);
-        this.startStoryOnArrival();
         this.activeTour.reload();
         this.narrations.reload();
       } else if (result.outcome === 'CompletedTour') {
         this.check.stop();
-        this.startStoryOnArrival();
         this.completedExecutionId.set(executionId);
         this.narrations.reload();
       }
