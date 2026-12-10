@@ -1,0 +1,107 @@
+<div class="page--narrow stack">
+  <a class="back-link" routerLink="/games/admin/treasure-hunts">← Potrage</a>
+
+  @if (notFound()) {
+    <div class="state">Potraga ne postoji.</div>
+  } @else if (hunt.error()) {
+    <div class="state state--error" role="alert">
+      <strong>Potraga nije učitana.</strong>
+      <button class="button" type="button" (click)="hunt.reload()">Pokušaj ponovo</button>
+    </div>
+  } @else if (!hunt.hasValue()) {
+    <p class="state" role="status">Učitavanje potrage…</p>
+  } @else if (hunt.value(); as loaded) {
+    @if (editing()) {
+      <div class="page-header">
+        <h1>Izmena potrage</h1>
+      </div>
+
+      <div class="card">
+        <app-treasure-hunt-form
+          [huntForm]="form"
+          [pending]="pending()"
+          [error]="error()"
+          [cancelable]="true"
+          (save)="save($event)"
+          (cancelEdit)="cancelEdit()"
+        />
+      </div>
+    } @else {
+      <div class="page-header">
+        <h1>{{ loaded.name }}</h1>
+        @if (loaded.status === 'Draft') {
+          <button class="button button--primary" type="button" (click)="startEdit(loaded)">
+            Izmeni
+          </button>
+        }
+      </div>
+
+      @if (notice(); as message) {
+        <p class="notice notice--success" role="status">✓ {{ message }}</p>
+      }
+
+      <p class="badges">
+        <span [class]="statusLabels[loaded.status].badge">{{
+          statusLabels[loaded.status].label
+        }}</span>
+        <span class="badge badge--xp">★ {{ loaded.xpReward }} XP</span>
+      </p>
+
+      <p>{{ loaded.description }}</p>
+
+      <section class="stack">
+        <h2>Izazov 1 – kviz</h2>
+        <p class="meta">
+          Lokacija kviza je početna tačka potrage. Opseg aktivacije: {{ loaded.quiz.rangeInMeters }}
+          m.
+        </p>
+        <app-location-map [locations]="quizLocation()" />
+
+        <ol class="stack">
+          @for (question of loaded.quiz.questions; track question.id) {
+            <li>
+              <p>{{ question.text }}</p>
+              <ul>
+                @for (option of question.options; track $index) {
+                  <li>
+                    {{ option.text }}
+                    @if (option.isCorrect) {
+                      <strong>(tačan)</strong>
+                    }
+                  </li>
+                }
+              </ul>
+            </li>
+          }
+        </ol>
+      </section>
+
+      @for (
+        challenge of loaded.locationChallenges;
+        track challenge.orderNumber;
+        let challengeIndex = $index
+      ) {
+        <section class="stack">
+          <h2>Izazov {{ challenge.orderNumber }} – lokacijski izazov</h2>
+          <app-location-map [locations]="challengeLocations()[challengeIndex]" />
+
+          <div class="grid">
+            @for (
+              point of challenge.hiddenLocations;
+              track point.pointId;
+              let pointIndex = $index
+            ) {
+              <figure>
+                <img
+                  [src]="point.imageAddress"
+                  [alt]="'Fotografija skrivene tačke ' + (pointIndex + 1)"
+                />
+                <figcaption class="meta">Skrivena tačka {{ pointIndex + 1 }}</figcaption>
+              </figure>
+            }
+          </div>
+        </section>
+      }
+    }
+  }
+</div>

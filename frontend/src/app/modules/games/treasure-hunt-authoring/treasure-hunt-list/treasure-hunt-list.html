@@ -1,0 +1,94 @@
+<app-admin-tabs
+  current="hunt"
+  actionLabel="Nova potraga"
+  actionLink="/games/admin/treasure-hunts/create"
+/>
+
+@if (notice(); as message) {
+  <p class="notice notice--success" role="status">✓ {{ message }}</p>
+}
+
+@if (hunts.error()) {
+  <div class="state state--error" role="alert">
+    <strong>Potrage nisu učitane.</strong>
+    <button class="button" type="button" (click)="hunts.reload()">Pokušaj ponovo</button>
+  </div>
+} @else if (!hunts.hasValue()) {
+  <p class="state" role="status">Učitavanje potraga…</p>
+} @else if (hunts.value(); as list) {
+  @if (list.length === 0) {
+    <div class="state">
+      <strong>Još nema potraga.</strong>
+      <span>Potraga je niz izazova: prvo kviz, a zatim najmanje dva lokacijska izazova.</span>
+    </div>
+  } @else {
+    <div class="table-wrap">
+      <table class="table">
+        <thead>
+          <tr>
+            <th scope="col">Naziv</th>
+            <th scope="col" class="col-fit">Stanje</th>
+            <th scope="col" class="col-fit">Nagrada</th>
+            <th scope="col" class="col-actions">Radnje</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (hunt of list; track hunt.id) {
+            <tr>
+              <td>
+                <a [routerLink]="['/games/admin/treasure-hunts', hunt.id]">{{ hunt.name }}</a>
+              </td>
+              <td class="col-fit">
+                <span [class]="statusLabels[hunt.status].badge">{{
+                  statusLabels[hunt.status].label
+                }}</span>
+              </td>
+              <td class="col-fit">
+                <span class="badge badge--xp">★ {{ hunt.xpReward }} XP</span>
+              </td>
+              @if (deleting() === hunt.id) {
+                <td>
+                  <div class="confirm">
+                    <p>Obrisati potragu „{{ hunt.name }}”? Ovo ne može da se poništi.</p>
+                    <button
+                      class="button button--danger"
+                      type="button"
+                      [disabled]="pending()"
+                      (click)="remove(hunt.id)"
+                    >
+                      Obriši
+                    </button>
+                    <button
+                      class="button"
+                      type="button"
+                      [disabled]="pending()"
+                      (click)="cancelDelete()"
+                    >
+                      Odustani
+                    </button>
+                  </div>
+                  @if (error(); as message) {
+                    <p class="error" role="alert">⚠ {{ message }}</p>
+                  }
+                </td>
+              } @else {
+                <td class="col-actions">
+                  @if (hunt.status === 'Draft') {
+                    <button
+                      class="button"
+                      type="button"
+                      [disabled]="pending()"
+                      (click)="askToDelete(hunt.id)"
+                    >
+                      Obriši…
+                    </button>
+                  }
+                </td>
+              }
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+}

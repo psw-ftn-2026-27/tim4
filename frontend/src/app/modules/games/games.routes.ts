@@ -11,6 +11,9 @@ import { QuizMap } from './quiz-solving/quiz-map/quiz-map';
 import { QuizSolve } from './quiz-solving/quiz-solve/quiz-solve';
 import { SocialChallengeList } from './social-challenge-preparation/social-challenge-list/social-challenge-list';
 import { SocialChallengeEditor } from './social-challenge-preparation/social-challenge-editor/social-challenge-editor';
+import { CreateTreasureHunt } from './treasure-hunt-authoring/create-treasure-hunt/create-treasure-hunt';
+import { TreasureHuntDetails } from './treasure-hunt-authoring/treasure-hunt-details/treasure-hunt-details';
+import { TreasureHuntList } from './treasure-hunt-authoring/treasure-hunt-list/treasure-hunt-list';
 import { requireRole } from '../../core/auth/require-role';
 
 export const gamesRoutes: Routes = [
@@ -61,6 +64,21 @@ export const gamesRoutes: Routes = [
   {
     path: 'location-challenges/:id',
     component: LocationChallengeDetails,
+    canActivate: [requireRole('administrator')],
+  },
+  {
+    path: 'admin/treasure-hunts',
+    component: TreasureHuntList,
+    canActivate: [requireRole('administrator')],
+  },
+  {
+    path: 'admin/treasure-hunts/create',
+    component: CreateTreasureHunt,
+    canActivate: [requireRole('administrator')],
+  },
+  {
+    path: 'admin/treasure-hunts/:id',
+    component: TreasureHuntDetails,
     canActivate: [requireRole('administrator')],
   },
 ];

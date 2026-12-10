@@ -107,6 +107,90 @@ export interface CheckLocationDto {
   longitude: number | null;
 }
 
+export type TreasureHuntStatus = 'Draft' | 'Published' | 'Retired' | 'Archived';
+
+export interface TreasureHuntDto {
+  id: string;
+  name: string;
+  status: TreasureHuntStatus;
+  xpReward: number;
+}
+
+export interface TreasureHuntDetailsDto {
+  id: string;
+  name: string;
+  description: string;
+  xpReward: number;
+  status: TreasureHuntStatus;
+  quiz: HuntQuizDto;
+  locationChallenges: HuntLocationChallengeDto[];
+}
+
+export interface HuntQuizDto {
+  questions: HuntQuestionDto[];
+  latitude: number;
+  longitude: number;
+  rangeInMeters: number;
+}
+
+export interface HuntQuestionDto {
+  id: string;
+  text: string;
+  options: HuntAnswerOptionDto[];
+}
+
+export interface HuntAnswerOptionDto {
+  text: string;
+  isCorrect: boolean;
+}
+
+export interface HuntLocationChallengeDto {
+  orderNumber: number;
+  startLatitude: number;
+  startLongitude: number;
+  hiddenLocations: HuntHiddenLocationDto[];
+}
+
+export interface HuntHiddenLocationDto {
+  pointId: string;
+  latitude: number;
+  longitude: number;
+  imageAddress: string;
+}
+
+export interface TreasureHuntContentDto {
+  name: string;
+  description: string;
+  xpReward: number;
+  quiz: HuntQuizContentDto;
+  locationChallenges: HuntLocationChallengeContentDto[] | null;
+}
+
+export interface HuntQuizContentDto {
+  questions: HuntQuestionContentDto[] | null;
+  latitude: number;
+  longitude: number;
+  rangeInMeters: number;
+}
+
+export interface HuntQuestionContentDto {
+  text: string;
+  options: HuntAnswerOptionDto[] | null;
+}
+
+export interface HuntLocationChallengeContentDto {
+  startLatitude: number | null;
+  startLongitude: number | null;
+  hiddenLocations: HuntHiddenLocationContentDto[] | null;
+}
+
+export interface HuntHiddenLocationContentDto {
+  latitude: number | null;
+  longitude: number | null;
+  image: File | null;
+  pointId: string | null;
+}
+
 export interface LocationChallengePlayDto {
   challenge: LocationChallengeDto;
   attempt: LocationChallengeProgressDto | null;
