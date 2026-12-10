@@ -29,11 +29,12 @@ learning outcome; the module that owns the consequence asks through the other mo
 contract — the module that owns the cause never pushes.
 
 **Stack:** ASP.NET Core on .NET 10 (backend), Angular (frontend), one repository, one
-PostgreSQL database. Students develop against a natively installed PostgreSQL. Docker is
-only a way to run the whole application with one command (`docker-compose.yml` at the
-root, a multi-stage `Dockerfile` in `backend/` and in `frontend/`, configuration from a
-gitignored `.env` filled from `.env.example`; see the README). It is platform-owned and
-never part of the development loop or of CI.
+PostgreSQL database. The project is containerized with Docker: `docker compose up --build`
+runs the whole application (`docker-compose.yml` at the root, a multi-stage `Dockerfile` in
+`backend/` and in `frontend/`, configuration from a gitignored `.env` filled from
+`.env.example`; see the README). Day-to-day development still runs natively (`dotnet run`,
+`npm start`, PostgreSQL installed locally), and CI does not use Docker. The Docker files are
+platform-owned and list no module or project, so adding one needs no change to them.
 
 ## Repository layout
 
@@ -44,6 +45,8 @@ docs/             knowledge base (course material, in Serbian), see below
 .github/          CI workflow: backend restore, build, test (Postgres service container);
                   frontend install, lint, build, test
 .config/          dotnet tool manifest (dotnet-ef)
+docker-compose.yml  the whole application in Docker (db, backend, frontend), see the README
+.env.example      template for the gitignored .env that docker-compose.yml reads
 .claude/          shared agent settings and the psw-* skills, see below
 .agents/          the same psw-* skills for Codex
 .workspace/       per-student working files of the skills (specs, study log, exports);
