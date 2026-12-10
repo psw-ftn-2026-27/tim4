@@ -52,12 +52,9 @@ public sealed class QuizSolvingService
         }
 
         var award = _quizAnswering.Answer(quiz, attempt, questionId, dto.SelectedOptions ?? [], DateTime.UtcNow);
-        if (award is not null)
-        {
-            await _xpRecording.RecordAsync(award);
-        }
-
+        var fulfilledGoals = await _xpRecording.RecordAsync(award is null ? [] : [award]);
         await _unitOfWork.SaveChangesAsync();
+        await _xpRecording.CancelExpirationsAsync(fulfilledGoals);
     }
 
     private async Task<Quiz> GetQuizAsync(Guid quizId)
