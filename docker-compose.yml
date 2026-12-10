@@ -29,6 +29,8 @@ services:
       ConnectionStrings__Database: "Host=db;Port=5432;Database=${POSTGRES_DB};Username=${POSTGRES_USER};Password=${POSTGRES_PASSWORD}"
       Jwt__Key: ${JWT_KEY:?Set JWT_KEY in .env}
       SeedDemoData: ${SEED_DEMO_DATA:-true}
+      Speech__Key: ${SPEECH_KEY:-}
+      Speech__Region: ${SPEECH_REGION:-westeurope}
     ports:
       - "${BACKEND_PORT:-5080}:8080"
     volumes:

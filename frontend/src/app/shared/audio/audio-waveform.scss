@@ -1,0 +1,12 @@
+// As wide as its parent and without margins, so it lines up under a map or a card of the same
+// width.
+:host {
+  display: block;
+}
+
+canvas {
+  cursor: pointer;
+  display: block;
+  height: calc(var(--space-6) * 2.5);
+  width: 100%;
+}
