@@ -36,8 +36,8 @@ internal static class ShoppingCartSeed
         Ready.Add(ProductSeed.CartOffer, [], now);
         Ready.PrepareCheckout([ProductSeed.CartOffer], [], now);
         TooExpensive = new ShoppingCart(WellKnownUsers.SecondExplorer);
-        TooExpensive.Add(ProductSeed.ExpensiveOffer, [], now);
-        TooExpensive.PrepareCheckout([ProductSeed.ExpensiveOffer], [], now);
+        TooExpensive.Add(ProductSeed.ExpensiveOffer, [DiscountSeed.ExplorerActive], now);
+        TooExpensive.PrepareCheckout([ProductSeed.ExpensiveOffer], [DiscountSeed.ExplorerActive], now);
         Free = new ShoppingCart(FreeBuyer);
         Free.Add(ProductSeed.FreeOffer, [], now);
         Free.PrepareCheckout([ProductSeed.FreeOffer], [], now);
@@ -48,12 +48,13 @@ internal static class ShoppingCartSeed
         Unprepared = new ShoppingCart(Guid.Parse("20000000-0000-0000-0000-000000000006"));
         Unprepared.Add(ProductSeed.ExpensiveOffer, [], now);
         WithCoupon = new ShoppingCart(CouponBuyer);
-        WithCoupon.Add(ProductSeed.ExpensiveOffer, [], now);
-        var couponCheckout = WithCoupon.PrepareCheckout([ProductSeed.ExpensiveOffer], [], now);
+        WithCoupon.Add(ProductSeed.ExpensiveOffer, [DiscountSeed.ExplorerActive], now);
+        var couponCheckout = WithCoupon.PrepareCheckout([ProductSeed.ExpensiveOffer], [DiscountSeed.ExplorerActive], now);
         new Purchasing().ApplyCoupon(WithCoupon, couponCheckout, CouponSeed.ExplorerForExpensiveOffer, [], today);
         WithCouponExpiredAfterApplying = new ShoppingCart(ExpiredCouponBuyer);
-        WithCouponExpiredAfterApplying.Add(ProductSeed.ExpensiveOffer, [], now);
-        var expiredCheckout = WithCouponExpiredAfterApplying.PrepareCheckout([ProductSeed.ExpensiveOffer], [], now);
+        WithCouponExpiredAfterApplying.Add(ProductSeed.ExpensiveOffer, [DiscountSeed.ExplorerActive], now);
+        var expiredCheckout = WithCouponExpiredAfterApplying.PrepareCheckout([ProductSeed.ExpensiveOffer],
+            [DiscountSeed.ExplorerActive], now);
         new Purchasing().ApplyCoupon(WithCouponExpiredAfterApplying, expiredCheckout,
             CouponSeed.ExplorerExpiredYesterday, [], today.AddDays(-1));
         WithUsableGiftCard = new ShoppingCart(GiftCardSeed.FreeGiftCardBuyer);
@@ -64,14 +65,17 @@ internal static class ShoppingCartSeed
         var giftCardCheckout = WithGiftCard.PrepareCheckout([ProductSeed.CartOffer], [], now);
         new Purchasing().UseGiftCard(WithGiftCard, giftCardCheckout, [GiftCardSeed.SmallerThanCartPrice], today);
         WithGiftCardExpiredAfterApplying = new ShoppingCart(GiftCardSeed.ExpiredGiftCardBuyer);
-        WithGiftCardExpiredAfterApplying.Add(ProductSeed.ExpensiveOffer, [], now);
-        var expiredGiftCardCheckout = WithGiftCardExpiredAfterApplying.PrepareCheckout([ProductSeed.ExpensiveOffer], [], now);
+        WithGiftCardExpiredAfterApplying.Add(ProductSeed.ExpensiveOffer, [DiscountSeed.ExplorerActive], now);
+        var expiredGiftCardCheckout = WithGiftCardExpiredAfterApplying.PrepareCheckout([ProductSeed.ExpensiveOffer],
+            [DiscountSeed.ExplorerActive], now);
         new Purchasing().UseGiftCard(WithGiftCardExpiredAfterApplying, expiredGiftCardCheckout,
             [GiftCardSeed.ExpiredYesterday], today.AddDays(-1));
         WithActiveDiscount = new ShoppingCart(DiscountBuyer);
         WithActiveDiscount.Add(ProductSeed.ExpensiveOffer, [DiscountSeed.ExplorerActive], now);
         WithFinishedDiscount = new ShoppingCart(FinishedDiscountBuyer);
         WithFinishedDiscount.Add(ProductSeed.CartOffer, [DiscountSeed.SecondExplorerFinished], now.AddDays(-1));
+        WithFinishedDiscount.PrepareCheckout([ProductSeed.CartOffer], [DiscountSeed.SecondExplorerFinished],
+            now.AddDays(-1));
         WithFinishedAndActiveDiscount = new ShoppingCart(TwoDiscountsBuyer);
         WithFinishedAndActiveDiscount.Add(ProductSeed.CartOffer, [DiscountSeed.SecondExplorerFinished], now.AddDays(-1));
         WithFinishedAndActiveDiscount.Add(ProductSeed.ExpensiveOffer, [DiscountSeed.ExplorerActive], now);

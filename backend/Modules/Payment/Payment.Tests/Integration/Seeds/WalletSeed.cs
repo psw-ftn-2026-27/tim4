@@ -13,6 +13,7 @@ internal static class WalletSeed
     public static readonly Wallet ExpiredCouponBuyerWallet;
     public static readonly Wallet AppliedGiftCardBuyerWithPriceToPay;
     public static readonly Wallet ExpiredGiftCardBuyerWithFullPrice;
+    public static readonly Wallet FinishedDiscountBuyerWithFullPrice;
     public static readonly Wallet[] All;
 
     static WalletSeed()
@@ -46,9 +47,11 @@ internal static class WalletSeed
         ExpiredGiftCardBuyerWithFullPrice = new Wallet(GiftCardSeed.ExpiredGiftCardBuyer);
         ExpiredGiftCardBuyerWithFullPrice.Credit((int)ShoppingCartSeed.WithGiftCardExpiredAfterApplying.Total,
             WellKnownUsers.Administrator, now);
+        FinishedDiscountBuyerWithFullPrice = new Wallet(ShoppingCartSeed.FinishedDiscountBuyer);
+        FinishedDiscountBuyerWithFullPrice.Credit((int)ProductSeed.CartOffer.Price, WellKnownUsers.Administrator, now);
         All = [ExplorerWithPayments, SecondExplorerWithPayment, EmptyAdministratorWallet, PurchaseSeed.CompletedWallet,
             MultiItemWallet, CouponBuyerWalletWithDiscountedPrice, ExpiredCouponBuyerWallet, PurchaseSeed.CouponWallet,
             GiftCardSeed.GiverWallet, AppliedGiftCardBuyerWithPriceToPay, ExpiredGiftCardBuyerWithFullPrice,
-            PurchaseSeed.GiftCardWallet, PurchaseSeed.GiftCardGiverWallet];
+            PurchaseSeed.GiftCardWallet, PurchaseSeed.GiftCardGiverWallet, FinishedDiscountBuyerWithFullPrice];
     }
 }

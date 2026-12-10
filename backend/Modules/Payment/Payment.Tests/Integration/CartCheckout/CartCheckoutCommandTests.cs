@@ -219,6 +219,23 @@ public sealed class CartCheckoutCommandTests : BaseIntegrationTest
     }
 
     [Fact]
+    public async Task A_discount_that_ended_is_not_charged_even_before_its_job_reprices_the_cart()
+    {
+        var client = Factory.CreateClientFor(ShoppingCartSeed.FinishedDiscountBuyer, "explorer");
+        var cart = ShoppingCartSeed.WithFinishedDiscount;
+
+        var response = await client.PostAsJsonAsync($"/api/payment/cart/checkouts/{cart.CheckoutId}/confirm",
+            new ConfirmCheckoutDto(cart.TotalToPay));
+
+        response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        using var context = Factory.CreateContext<PaymentDbContext>();
+        (await context.Purchases.AnyAsync(purchase => purchase.UserId == ShoppingCartSeed.FinishedDiscountBuyer))
+            .Should().BeFalse();
+        var wallet = await context.Wallets.SingleAsync(wallet => wallet.UserId == ShoppingCartSeed.FinishedDiscountBuyer);
+        wallet.Balance.Should().Be(WalletSeed.FinishedDiscountBuyerWithFullPrice.Balance);
+    }
+
+    [Fact]
     public async Task An_unaffordable_purchase_leaves_the_wallet_cart_and_purchase_evidence_unchanged()
     {
         var client = Factory.CreateClientFor(WellKnownUsers.SecondExplorer, "explorer");
@@ -433,7 +450,7 @@ public sealed class CartCheckoutCommandTests : BaseIntegrationTest
         var purchase = await context.Purchases.Include(purchase => purchase.Items).SingleAsync(purchase => purchase.Id == purchaseId);
         purchase.AppliedCoupon.Should().Be(applied);
         purchase.Items.Single(item => item.ProductId == applied.ProductId).Price
-            .Should().Be(ProductSeed.ExpensiveOffer.Price - applied.Discount);
+            .Should().Be(seededCart.Items.Single().Price - applied.Discount);
         purchase.Total.Should().Be(seededCart.TotalToPay);
         var wallet = await context.Wallets.Include(wallet => wallet.Transactions)
             .SingleAsync(wallet => wallet.UserId == ShoppingCartSeed.CouponBuyer);

@@ -113,6 +113,10 @@ public sealed class CartCheckoutService
         var completed = await _purchases.GetByCheckoutAsync(userId, checkoutId);
         _purchasing.EnsureNotCompleted(completed);
         var cart = await GetCartAsync(userId);
+        var now = DateTime.UtcNow;
+        // The job that reprices the carts may be late or fail, so the prices are brought up to date here too.
+        cart.UpdateDiscounts(
+            await _discounts.GetByProductIdsAsync(cart.Items.Select(item => item.ProductId).ToList()), now);
         var wallet = await _wallets.GetByUserIdAsync(userId);
         if (wallet is null)
         {
@@ -131,7 +135,7 @@ public sealed class CartCheckoutService
         if (cart.AppliedGiftCard is not null)
             giftCard = await _giftCards.GetByIdAsync(cart.AppliedGiftCard.GiftCardId);
         var purchase = _purchasing.Complete(cart, wallet, checkoutId, coupon, giftCard, dto.TotalToPay,
-            [.. owned, .. couponPurchases], DateTime.UtcNow);
+            [.. owned, .. couponPurchases], now);
         _purchases.Add(purchase);
         await _unitOfWork.SaveChangesAsync();
         return purchase.Id;
