@@ -9,11 +9,14 @@ public sealed class NotificationSendingService : INotificationsApi
 {
     private readonly INotificationRepository _notificationRepository;
     private readonly IUnitOfWork _unitOfWork;
+    private readonly ILiveNotifications _liveNotifications;
 
-    public NotificationSendingService(INotificationRepository notificationRepository, IUnitOfWork unitOfWork)
+    public NotificationSendingService(INotificationRepository notificationRepository, IUnitOfWork unitOfWork,
+        ILiveNotifications liveNotifications)
     {
         _notificationRepository = notificationRepository;
         _unitOfWork = unitOfWork;
+        _liveNotifications = liveNotifications;
     }
 
     public async Task SendAsync(Guid recipientId, Contracts.NotificationType type, string title, string text, string? link)
@@ -23,6 +26,9 @@ public sealed class NotificationSendingService : INotificationsApi
 
         _notificationRepository.Add(notification);
         await _unitOfWork.SaveChangesAsync();
+
+        // After the save, because only then does the notification exist for the recipient to read.
+        await _liveNotifications.SignalNewNotificationAsync(recipientId);
     }
 
     // Domain must not reference Contracts, so the contract's type is translated here.

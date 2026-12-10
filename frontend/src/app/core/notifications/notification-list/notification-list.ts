@@ -3,6 +3,7 @@ import { Component, computed, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { PageResult } from '../../../shared/api/page-result';
 import { serverMessage } from '../../../shared/util/server-message';
+import { LiveNotifications } from '../live-notifications';
 import { MyNotificationsService } from '../my-notifications';
 import { NotificationDto } from '../my-notifications-dto';
 import { NotificationRowError, NotificationTable } from '../notification-table/notification-table';
@@ -20,12 +21,20 @@ const PAGE_SIZE = 20;
 export class NotificationList {
   private readonly commands = inject(MyNotificationsService);
   private readonly router = inject(Router);
+  private readonly liveNotifications = inject(LiveNotifications);
 
   protected readonly page = signal(1);
 
-  protected readonly notifications = httpResource<PageResult<NotificationDto>>(
-    () => `/api/notifications?page=${this.page()}&pageSize=${PAGE_SIZE}`,
-  );
+  // The first page is read again each time the live connection says a new notification arrived,
+  // so the new one shows on top. A later page stays as it is, so its rows do not move while the
+  // user reads them; only the bell changes.
+  protected readonly notifications = httpResource<PageResult<NotificationDto>>(() => {
+    const page = this.page();
+    if (page === 1) {
+      this.liveNotifications.changed();
+    }
+    return `/api/notifications?page=${page}&pageSize=${PAGE_SIZE}`;
+  });
 
   protected readonly pageCount = computed(() =>
     Math.max(1, Math.ceil((this.notifications.value()?.totalCount ?? 0) / PAGE_SIZE)),

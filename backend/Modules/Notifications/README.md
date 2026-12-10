@@ -39,6 +39,12 @@ public async Task<Guid> CheckoutAsync(Guid userId)
 
 **Modul šalje notifikaciju tek posle sopstvenog čuvanja.** `INotificationsApi` čuva notifikaciju u sopstvenoj transakciji, kao svaki poziv kontrakta drugog modula. Ako bi modul poslao notifikaciju pre svog `SaveChangesAsync`, a njegovo čuvanje zatim ne uspe, korisnik bi dobio obaveštenje o nečemu što se nije desilo.
 
+## Isporuka uživo
+
+Sačuvana notifikacija se odmah i uživo javlja primaocu, ako je prijavljen: posle čuvanja, modul `Notifications` preko SignalR huba (`/api/notifications/hub`) šalje signal „stigla je nova“ svim otvorenim vezama primaoca, i nikome drugom. Signal ne nosi podatke; klijent posle njega ponovo čita broj nepročitanih i listu. Ako primalac nije prijavljen, notifikacija ga čeka sačuvana. Neuspela isporuka uživo se samo beleži u log: slanje uspeva, a primalac notifikaciju vidi pri sledećem čitanju.
+
+Modul koji šalje za ovo ne radi ništa: poziva `SendAsync` isto kao i ranije, bez obzira na to da li je primalac prijavljen.
+
 ## Tipovi
 
 Spisak tipova je zatvoren i vodi ga platforma, u enumu `NotificationType` u `Notifications.Contracts`:

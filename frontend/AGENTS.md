@@ -33,7 +33,8 @@ frontend/src/
                              module endpoints, see below), not-found, design-preview
                              (style guide), jobs (the administrator's jobs page),
                              notifications (every signed-in user's notifications
-                             page, read by the bell in the bar),
+                             page, read by the bell in the bar, and the live
+                             connection that tells both to read again),
                              app.routes.ts                                    [platform]
     shared/
       util/                  serverMessage; format: dates, numbers, lengths     [platform]
@@ -182,6 +183,15 @@ construct means adding a lesson, so treat it as a platform decision.
   `inject(DestroyRef)` to repeat a page's check on an interval and stop when the page is
   destroyed; modules call only `repeatEvery` and its `stop()` (see
   `src/app/shared/position/README.md`).
+- `core/notifications/live-notifications.ts` is the fifth: the one use of the
+  `@microsoft/signalr` package. Its `LiveNotifications` service, injected by the app shell
+  so it lives as long as the app, owns the SignalR connection to `/api/notifications/hub`.
+  An `effect()` on `Auth.accessToken()` opens it when a user signs in (the token goes in the
+  query string through `accessTokenFactory`) and closes it at once on logout. The server's
+  `NewNotification` carries no data, so the connection never changes the view: each message,
+  and each reconnect, changes its read-only `changed` signal, which the bell's `httpResource`
+  and the first page of the notifications list read, like `BarRefresh`, to read again from
+  the server. No toast and no message; a failed connection shows nothing. Modules never use it.
 
 ## Styling
 

@@ -2,6 +2,7 @@ import { httpResource } from '@angular/common/http';
 import { Component, computed, inject, signal } from '@angular/core';
 import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { Auth } from './core/auth/auth';
+import { LiveNotifications } from './core/notifications/live-notifications';
 import type { UnreadCountDto } from './core/notifications/my-notifications-dto';
 import type { ActiveTourDto } from './modules/exploration/api/exploration-api-types';
 import type { CartDto, WalletBalanceDto } from './modules/payment/api/payment-api-types';
@@ -22,6 +23,8 @@ export class App {
   protected readonly analytics = inject(Analytics);
   private readonly router = inject(Router);
   private readonly barRefresh = inject(BarRefresh);
+  // Injected here so that the live connection lives as long as the app shell.
+  private readonly liveNotifications = inject(LiveNotifications);
 
   // Which of the three bar states to show. A user with both roles sees the administrator bar.
   protected readonly role = computed(() => {
@@ -57,10 +60,12 @@ export class App {
     this.explorerUrl('/api/exploration/tour-executions/active'),
   );
 
-  // The unread count on the bell, for every signed-in role, read like the cart count.
+  // The unread count on the bell, for every signed-in role, read like the cart count, and read
+  // again each time the live connection says a new notification arrived.
   private readonly unread = httpResource<UnreadCountDto>(() => {
     this.router.lastSuccessfulNavigation();
     this.barRefresh.changed();
+    this.liveNotifications.changed();
     return this.role() === 'guest' ? undefined : '/api/notifications/unread-count';
   });
 
