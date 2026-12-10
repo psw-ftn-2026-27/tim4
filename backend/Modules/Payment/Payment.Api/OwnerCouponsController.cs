@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Payment.Application.OwnerCoupons;
+using Payment.Application.Products;
 using Shared.Api;
 using Shared.Domain;
 

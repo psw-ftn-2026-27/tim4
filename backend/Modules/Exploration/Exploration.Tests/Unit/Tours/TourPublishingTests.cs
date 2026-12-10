@@ -17,7 +17,7 @@ public class TourPublishingTests
         var tour = CreateDraftTour();
         var narration = AddTake(tour, tour.KeyPoints[0].Id);
 
-        var publish = () => new TourPublishing().Publish(tour, [narration], Free);
+        var publish = () => new TourPublishing().Publish(tour, [narration], Free, []);
 
         publish.Should().Throw<DomainException>();
     }
@@ -29,7 +29,7 @@ public class TourPublishingTests
         var narration = AddTake(tour, tour.KeyPoints[0].Id);
         new NarrationEditing().ChooseActiveTake(tour, Author, narration, narration.Takes[0].Id);
 
-        new TourPublishing().Publish(tour, [narration], Free);
+        new TourPublishing().Publish(tour, [narration], Free, []);
 
         tour.Status.Should().Be(TourStatus.Published);
     }
@@ -43,7 +43,7 @@ public class TourPublishingTests
         var narration = AddTake(tour, removed.Id);
         tour.RemoveKeyPoint(removed.Id, 1);
 
-        new TourPublishing().Publish(tour, [narration], Free);
+        new TourPublishing().Publish(tour, [narration], Free, []);
 
         tour.Status.Should().Be(TourStatus.Published);
     }

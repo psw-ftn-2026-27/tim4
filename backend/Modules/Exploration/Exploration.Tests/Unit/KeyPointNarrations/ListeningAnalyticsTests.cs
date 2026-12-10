@@ -205,7 +205,7 @@ public class ListeningAnalyticsTests
 
     private static void Publish(Tour tour, List<KeyPointNarration> narrations)
     {
-        new TourPublishing().Publish(tour, narrations, new TourPricing(TourPricingType.Free, null));
+        new TourPublishing().Publish(tour, narrations, new TourPricing(TourPricingType.Free, null), []);
     }
 
     private static Tour CreateDraftTour()

@@ -3,11 +3,13 @@ import { Injectable, inject } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import {
   CheckPositionDto,
+  FindDetailDto,
   PositionCheckResultDto,
   RecordListeningDto,
 } from '../api/exploration-api-types';
 
-const ACTIVE_URL = '/api/exploration/tour-executions/active';
+const EXECUTIONS_URL = '/api/exploration/tour-executions';
+const ACTIVE_URL = `${EXECUTIONS_URL}/active`;
 
 @Injectable({ providedIn: 'root' })
 export class TourExecutions {
@@ -34,6 +36,14 @@ export class TourExecutions {
         `/api/exploration/tour-executions/${executionId}/narration-listenings`,
         dto,
       ),
+    );
+  }
+
+  // The tourist states that they found a detail of a reached key point; the server then reveals
+  // its story through the page's queries.
+  async findDetail(executionId: string, dto: FindDetailDto): Promise<void> {
+    await firstValueFrom(
+      this.http.post<void>(`${EXECUTIONS_URL}/${executionId}/found-details`, dto),
     );
   }
 }

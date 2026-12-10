@@ -7,6 +7,7 @@ using Exploration.Domain.Tours;
 using Exploration.Infrastructure.Persistence;
 using Exploration.Tests.Integration.Seeds;
 using FluentAssertions;
+using Games.Tests.Integration.Seeds;
 using Shared.Tests;
 using Xunit;
 
@@ -301,6 +302,97 @@ public class KeyPointAuthoringCommandTests : BaseIntegrationTest
         var keyPoint = tour.KeyPoints[0];
 
         var response = await client.DeleteAsync($"/api/exploration/tours/{tour.Id}/key-points/{keyPoint.Id}/details/{keyPoint.Details[0].Id}");
+
+        response.StatusCode.Should().Be(HttpStatusCode.Forbidden);
+    }
+
+    [Fact]
+    public async Task Author_binds_an_active_challenge_near_a_key_point_of_their_draft_tour()
+    {
+        var client = Factory.CreateClientFor(WellKnownUsers.Explorer, "explorer");
+        var tour = TourSeed.DraftNearLocationChallenge;
+        var keyPoint = tour.KeyPoints[0];
+        var request = new AttachChallengeDto(ChallengeKind.LocationChallenge, LocationChallengeSeed.SinglePointChallenge.Id);
+
+        var response = await client.PutAsJsonAsync($"/api/exploration/tours/{tour.Id}/key-points/{keyPoint.Id}/challenge", request);
+
+        response.StatusCode.Should().Be(HttpStatusCode.NoContent);
+        using var assertContext = Factory.CreateContext<ExplorationDbContext>();
+        var stored = assertContext.Tours.Single(t => t.Id == tour.Id).KeyPoints[0].Challenge;
+        stored.Should().Be(new KeyPointChallenge(ChallengeKind.LocationChallenge, LocationChallengeSeed.SinglePointChallenge.Id));
+    }
+
+    [Fact]
+    public async Task Author_removes_the_challenge_bound_to_a_key_point_of_their_draft_tour()
+    {
+        var client = Factory.CreateClientFor(WellKnownUsers.Explorer, "explorer");
+        var tour = TourSeed.DraftWithBoundLocationChallenge;
+        var keyPoint = tour.KeyPoints[0];
+
+        var response = await client.DeleteAsync($"/api/exploration/tours/{tour.Id}/key-points/{keyPoint.Id}/challenge");
+
+        response.StatusCode.Should().Be(HttpStatusCode.NoContent);
+        using var assertContext = Factory.CreateContext<ExplorationDbContext>();
+        assertContext.Tours.Single(t => t.Id == tour.Id).KeyPoints[0].Challenge.Should().BeNull();
+    }
+
+    [Fact]
+    public async Task Challenge_that_games_does_not_report_as_active_near_the_key_point_is_not_bound()
+    {
+        var client = Factory.CreateClientFor(WellKnownUsers.Explorer, "explorer");
+        var tour = TourSeed.DraftNearLocationChallenge;
+        var keyPoint = tour.KeyPoints[0];
+        var request = new AttachChallengeDto(ChallengeKind.Quiz, QuizSeed.RetiredOldTownQuiz.Id);
+
+        var response = await client.PutAsJsonAsync($"/api/exploration/tours/{tour.Id}/key-points/{keyPoint.Id}/challenge", request);
+
+        response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        using var assertContext = Factory.CreateContext<ExplorationDbContext>();
+        assertContext.Tours.Single(t => t.Id == tour.Id).KeyPoints[0].Challenge.Should().BeNull();
+    }
+
+    [Fact]
+    public async Task Anonymous_user_cannot_bind_a_challenge()
+    {
+        var client = Factory.CreateClient();
+        var tour = TourSeed.DraftNearLocationChallenge;
+        var request = new AttachChallengeDto(ChallengeKind.LocationChallenge, LocationChallengeSeed.SinglePointChallenge.Id);
+
+        var response = await client.PutAsJsonAsync($"/api/exploration/tours/{tour.Id}/key-points/{tour.KeyPoints[0].Id}/challenge", request);
+
+        response.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
+    }
+
+    [Fact]
+    public async Task Administrator_cannot_bind_a_challenge()
+    {
+        var client = Factory.CreateClientFor(WellKnownUsers.Administrator, "administrator");
+        var tour = TourSeed.DraftNearLocationChallenge;
+        var request = new AttachChallengeDto(ChallengeKind.LocationChallenge, LocationChallengeSeed.SinglePointChallenge.Id);
+
+        var response = await client.PutAsJsonAsync($"/api/exploration/tours/{tour.Id}/key-points/{tour.KeyPoints[0].Id}/challenge", request);
+
+        response.StatusCode.Should().Be(HttpStatusCode.Forbidden);
+    }
+
+    [Fact]
+    public async Task Anonymous_user_cannot_remove_a_challenge()
+    {
+        var client = Factory.CreateClient();
+        var tour = TourSeed.DraftWithBoundLocationChallenge;
+
+        var response = await client.DeleteAsync($"/api/exploration/tours/{tour.Id}/key-points/{tour.KeyPoints[0].Id}/challenge");
+
+        response.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
+    }
+
+    [Fact]
+    public async Task Administrator_cannot_remove_a_challenge()
+    {
+        var client = Factory.CreateClientFor(WellKnownUsers.Administrator, "administrator");
+        var tour = TourSeed.DraftWithBoundLocationChallenge;
+
+        var response = await client.DeleteAsync($"/api/exploration/tours/{tour.Id}/key-points/{tour.KeyPoints[0].Id}/challenge");
 
         response.StatusCode.Should().Be(HttpStatusCode.Forbidden);
     }

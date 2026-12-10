@@ -36,6 +36,10 @@ public sealed class ScheduledJob : AggregateRoot
         {
             throw new DomainException("Posao mora imati vrstu.");
         }
+        if (!JobKind.HasModule(kind))
+        {
+            throw new DomainException("Vrsta posla mora biti u obliku <modul>.<naziv>.");
+        }
         if (string.IsNullOrWhiteSpace(key))
         {
             throw new DomainException("Posao mora imati oznaku.");
@@ -100,7 +104,8 @@ public sealed class ScheduledJob : AggregateRoot
     }
 
     // A retried job keeps its attempts, so it gets one more run; failing again makes it failed again.
-    public void Retry()
+    // It is scheduled for the moment of the retry, so the overview does not show the old moment.
+    public void Retry(DateTime now)
     {
         if (Status != ScheduledJobStatus.Failed)
         {
@@ -108,6 +113,7 @@ public sealed class ScheduledJob : AggregateRoot
         }
 
         Status = ScheduledJobStatus.Scheduled;
+        RunAt = now;
     }
 
     private void EnsureScheduled(string message)

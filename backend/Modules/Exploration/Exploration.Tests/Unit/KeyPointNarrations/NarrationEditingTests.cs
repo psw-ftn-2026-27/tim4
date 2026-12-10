@@ -29,7 +29,7 @@ public class NarrationEditingTests
     {
         var tour = CreateDraftTour();
         var narration = AddRecordedTake(tour, tour.KeyPoints[0].Id, null);
-        tour.Publish(new TourPricing(TourPricingType.Free, null));
+        tour.Publish(new TourPricing(TourPricingType.Free, null), []);
 
         var add = () => AddRecordedTake(tour, tour.KeyPoints[0].Id, narration);
 

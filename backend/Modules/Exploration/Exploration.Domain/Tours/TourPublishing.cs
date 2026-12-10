@@ -7,7 +7,8 @@ namespace Exploration.Domain.Tours;
 // a chosen take lives here and not in the tour.
 public sealed class TourPublishing
 {
-    public void Publish(Tour tour, IReadOnlyList<KeyPointNarration> narrations, TourPricing pricing)
+    public void Publish(Tour tour, IReadOnlyList<KeyPointNarration> narrations, TourPricing pricing,
+        IReadOnlyCollection<KeyPointChallenge> availableChallenges)
     {
         // A story of a key point that was removed stays out of the check; tourists never reach it.
         var keyPointIds = tour.KeyPoints.Select(keyPoint => keyPoint.Id).ToHashSet();
@@ -18,6 +19,6 @@ public sealed class TourPublishing
             throw new DomainException("Tura se ne može objaviti dok neka ključna tačka ima verzije priče, a nijedna nije izabrana.");
         }
 
-        tour.Publish(pricing);
+        tour.Publish(pricing, availableChallenges);
     }
 }

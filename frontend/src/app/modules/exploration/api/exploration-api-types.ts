@@ -35,6 +35,28 @@ export interface KeyPointDto {
   longitude: number;
   isVisibleWithoutPurchase: boolean;
   detailCount: number;
+  challenge: KeyPointChallengeDto | null;
+}
+
+export type ChallengeKind = 'Quiz' | 'LocationChallenge';
+
+export interface KeyPointChallengeDto {
+  kind: ChallengeKind;
+  challengeId: string;
+  name: string | null;
+  isAvailable: boolean;
+}
+
+export interface ChallengeSuggestionDto {
+  kind: ChallengeKind;
+  challengeId: string;
+  name: string;
+  distanceInMeters: number;
+}
+
+export interface AttachChallengeDto {
+  kind: ChallengeKind;
+  challengeId: string;
 }
 
 export interface KeyPointDetailDto {
@@ -160,6 +182,7 @@ export interface PurchasedTourDto {
   tour: TourDto;
   pinLocation: LocationDto;
   isInProgress: boolean;
+  lastCompletedExecutionId: string | null;
 }
 
 export interface RecordLocationSearchDto {
@@ -203,6 +226,24 @@ export interface ReachedKeyPointDto {
   id: string;
   name: string;
   secret: string | null;
+  imageAddress: string;
+  details: ReachedKeyPointDetailDto[];
+}
+
+export interface ReachedKeyPointDetailDto {
+  id: string;
+  name: string;
+  left: number;
+  top: number;
+  width: number;
+  height: number;
+  isFound: boolean;
+  story: string | null;
+}
+
+export interface FindDetailDto {
+  keyPointId: string;
+  detailId: string;
 }
 
 export interface CheckPositionDto {
@@ -293,4 +334,37 @@ export interface TourListeningAnalyticsDto {
   authorVoiceCompletionRate: number | null;
   generatedCompletionRate: number | null;
   weakestKeyPointId: string | null;
+}
+
+export interface TourFindingDto {
+  tourId: string;
+  tourName: string;
+  executionId: string;
+  foundCount: number;
+  detailCount: number;
+  foundPercent: number;
+}
+
+export interface MostMissedTourDto {
+  tourId: string;
+  tourName: string;
+  executionId: string;
+  missedCount: number;
+}
+
+export interface LastFindDto {
+  detailName: string;
+  tourName: string;
+  foundAt: string;
+}
+
+export interface MyDetailsDto {
+  visitedTourCount: number;
+  foundCount: number;
+  detailCount: number;
+  foundPercent: number;
+  tours: TourFindingDto[];
+  averageMinutesToFind: number | null;
+  mostMissedTour: MostMissedTourDto | null;
+  lastFind: LastFindDto | null;
 }

@@ -161,9 +161,11 @@ p {
   @extend %float;
   bottom: var(--space-4);
   left: var(--space-4);
+  // The panel with the next key point stays at the top, so the drawer leaves it room.
   max-height: 60%;
   overflow-y: auto;
-  width: 24rem;
+  // Wide enough for a key point's image with the names of its details, but never wider than the map.
+  width: min(40rem, calc(100% - 2 * var(--space-4)));
 }
 
 .drawer__handle {

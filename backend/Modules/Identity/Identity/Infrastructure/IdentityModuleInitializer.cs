@@ -1,6 +1,7 @@
 using Identity.Core;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 
@@ -24,12 +25,12 @@ internal sealed class IdentityModuleInitializer : IHostedService
     ];
 
     private readonly IServiceProvider _serviceProvider;
-    private readonly IHostEnvironment _environment;
+    private readonly bool _seedDemoData;
 
-    public IdentityModuleInitializer(IServiceProvider serviceProvider, IHostEnvironment environment)
+    public IdentityModuleInitializer(IServiceProvider serviceProvider, IConfiguration configuration)
     {
         _serviceProvider = serviceProvider;
-        _environment = environment;
+        _seedDemoData = bool.TryParse(configuration["SeedDemoData"], out var seedDemoData) && seedDemoData;
     }
 
     public async Task StartAsync(CancellationToken cancellationToken)
@@ -48,7 +49,7 @@ internal sealed class IdentityModuleInitializer : IHostedService
             }
         }
 
-        if (_environment.IsDevelopment() && !await dbContext.Users.AnyAsync())
+        if (_seedDemoData && !await dbContext.Users.AnyAsync())
         {
             var userManager = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
             foreach (var (id, email, role) in DemoUsers)

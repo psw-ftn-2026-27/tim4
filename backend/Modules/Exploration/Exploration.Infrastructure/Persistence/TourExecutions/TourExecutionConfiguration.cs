@@ -32,5 +32,11 @@ internal static class TourExecutionConfiguration
         {
             listenedNarrations.ToJson();
         });
+
+        // Sessions stored before details could be found have no value in this column; see TourExecution.
+        builder.OwnsMany(execution => execution.FoundDetails, foundDetails =>
+        {
+            foundDetails.ToJson();
+        });
     }
 }

@@ -1,0 +1,35 @@
+# Serves the built client and forwards server requests, the way proxy.conf.json does for
+# `npm start`. The browser talks to one address only, so the server needs no CORS setup.
+server {
+    listen 80;
+    root /usr/share/nginx/html;
+    index index.html;
+
+    # The server accepts images up to 5 MB, and nginx would reject anything above 1 MB.
+    client_max_body_size 6m;
+
+    location /api/ {
+        proxy_pass ${BACKEND_URL};
+        proxy_set_header Host $host;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+    }
+
+    # /images holds both the client's own illustrations (public/images) and uploaded images
+    # stored by the server. A file the client build contains is served directly, the rest
+    # is asked from the server.
+    location /images/ {
+        try_files $uri @server;
+    }
+
+    location @server {
+        proxy_pass ${BACKEND_URL};
+        proxy_set_header Host $host;
+    }
+
+    # Client-side routes such as /tours/42 have no file of their own, so they get index.html
+    # and the Angular router takes over.
+    location / {
+        try_files $uri $uri/ /index.html;
+    }
+}

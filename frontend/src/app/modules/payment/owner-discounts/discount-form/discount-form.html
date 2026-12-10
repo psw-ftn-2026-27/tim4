@@ -1,0 +1,95 @@
+<form class="card discount-form" novalidate (input)="changed.emit()" (submit)="submit($event)">
+  <h2>{{ editing() ? 'Izmena popusta' : 'Nov popust' }}</h2>
+
+  <fieldset class="field-group discount-form__products">
+    <legend>Ture na popustu</legend>
+    @for (product of fields().products; track product) {
+      <label class="choice">
+        <input type="checkbox" [formField]="product.selected" />
+        {{ product.name().value() }}
+      </label>
+    } @empty {
+      <p class="meta">Nemate nijednu turu koja se plaća, a besplatna ne može na popust.</p>
+    }
+    <p class="error discount-form__message">
+      @if (fields().products().dirty() || fields().products().touched()) {
+        @for (message of fields().products().errors().slice(0, 1); track $index) {
+          {{ message.message }}
+        }
+      }
+    </p>
+  </fieldset>
+
+  <div class="field">
+    <label for="discount-percent">Popust (%)</label>
+    <input
+      id="discount-percent"
+      type="number"
+      step="1"
+      [formField]="fields().percent"
+      [attr.aria-invalid]="
+        (fields().percent().dirty() || fields().percent().touched()) &&
+        fields().percent().errors().length > 0
+      "
+    />
+    <p class="error discount-form__message">
+      @if (fields().percent().dirty() || fields().percent().touched()) {
+        @for (message of fields().percent().errors().slice(0, 1); track $index) {
+          {{ message.kind === 'parse' ? 'Unesite broj.' : message.message }}
+        }
+      }
+    </p>
+  </div>
+
+  <div class="field">
+    <label for="discount-first-day">Prvi dan</label>
+    <input
+      id="discount-first-day"
+      type="date"
+      [formField]="fields().firstDay"
+      [attr.aria-invalid]="
+        (fields().firstDay().dirty() || fields().firstDay().touched()) &&
+        fields().firstDay().errors().length > 0
+      "
+    />
+    <p class="error discount-form__message">
+      @if (fields().firstDay().dirty() || fields().firstDay().touched()) {
+        @for (message of fields().firstDay().errors().slice(0, 1); track $index) {
+          {{ message.message }}
+        }
+      }
+    </p>
+  </div>
+
+  <div class="field">
+    <label for="discount-last-day">Poslednji dan</label>
+    <input
+      id="discount-last-day"
+      type="date"
+      [formField]="fields().lastDay"
+      [attr.aria-invalid]="
+        (fields().lastDay().dirty() || fields().lastDay().touched()) &&
+        fields().lastDay().errors().length > 0
+      "
+    />
+    <p class="error discount-form__message">
+      @if (fields().lastDay().dirty() || fields().lastDay().touched()) {
+        @for (message of fields().lastDay().errors().slice(0, 1); track $index) {
+          {{ message.message }}
+        }
+      }
+    </p>
+  </div>
+
+  <p class="error discount-form__message discount-form__server-message" role="alert">
+    @if (error(); as message) {
+      ⚠ {{ message }}
+    }
+  </p>
+  <div class="form-actions discount-form__actions">
+    <button class="button button--primary" type="submit" [disabled]="pending()">Sačuvaj</button>
+    <button class="button" type="button" [disabled]="pending()" (click)="cancelled.emit()">
+      Odustani
+    </button>
+  </div>
+</form>

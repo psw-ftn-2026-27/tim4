@@ -9,6 +9,8 @@ using Identity.Api;
 using Identity.Infrastructure;
 using Jobs.Api;
 using Jobs.Infrastructure;
+using Mail.Api;
+using Mail.Infrastructure;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.Extensions.FileProviders;
 using Microsoft.IdentityModel.Tokens;
@@ -36,7 +38,8 @@ builder.Services.AddControllers()
     .AddSocialControllers()
     .AddPaymentControllers()
     .AddPositionsControllers()
-    .AddJobsControllers();
+    .AddJobsControllers()
+    .AddMailControllers();
 
 builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
     .AddJwtBearer(options =>
@@ -58,6 +61,7 @@ builder.Services
     .AddSocialModule(builder.Configuration)
     .AddPaymentModule(builder.Configuration)
     .AddPositionsModule(builder.Configuration)
+    .AddMailModule(builder.Configuration)
     // Last, so every module's migrations have run before the job worker's first tick.
     .AddJobsModule(builder.Configuration);
 

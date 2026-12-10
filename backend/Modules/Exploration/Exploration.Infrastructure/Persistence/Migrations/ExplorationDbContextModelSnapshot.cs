@@ -19,10 +19,35 @@ namespace Exploration.Infrastructure.Persistence.Migrations
 #pragma warning disable 612, 618
             modelBuilder
                 .HasDefaultSchema("exploration")
-                .HasAnnotation("ProductVersion", "10.0.11")
+                .HasAnnotation("ProductVersion", "10.0.16")
                 .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
+
+            modelBuilder.Entity("Exploration.Domain.KeyPointNarrations.KeyPointNarration", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid?>("ActiveTakeId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("KeyPointId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("TourId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("KeyPointId")
+                        .IsUnique();
+
+                    b.HasIndex("TourId");
+
+                    b.ToTable("KeyPointNarrations", "exploration");
+                });
 
             modelBuilder.Entity("Exploration.Domain.LocationSearchRecords.LocationSearchRecord", b =>
                 {
@@ -151,27 +176,102 @@ namespace Exploration.Infrastructure.Persistence.Migrations
                     b.ToTable("Tours", "exploration");
                 });
 
-            modelBuilder.Entity("Exploration.Domain.LocationSearchRecords.LocationSearchRecord", b =>
+            modelBuilder.Entity("Exploration.Domain.KeyPointNarrations.KeyPointNarration", b =>
                 {
-                    b.OwnsOne("Exploration.Domain.Tours.Location", "Center", b1 =>
+                    b.OwnsMany("Exploration.Domain.KeyPointNarrations.NarrationTake", "Takes", b1 =>
                         {
-                            b1.Property<Guid>("LocationSearchRecordId")
-                                .HasColumnType("uuid");
+                            b1.Property<Guid>("KeyPointNarrationId");
 
-                            b1.Property<double>("Latitude")
-                                .HasColumnType("double precision");
+                            b1.Property<int>("__synthesizedOrdinal")
+                                .ValueGeneratedOnAdd();
 
-                            b1.Property<double>("Longitude")
-                                .HasColumnType("double precision");
+                            b1.Property<DateTime>("CreatedAt");
 
-                            b1.HasKey("LocationSearchRecordId");
+                            b1.Property<Guid>("Id");
 
-                            b1.ToTable("LocationSearchRecords", "exploration");
+                            b1.Property<string>("Source")
+                                .IsRequired();
+
+                            b1.HasKey("KeyPointNarrationId", "__synthesizedOrdinal");
+
+                            b1.ToTable("KeyPointNarrations", "exploration");
+
+                            b1
+                                .ToJson("Takes")
+                                .HasColumnType("jsonb");
 
                             b1.WithOwner()
-                                .HasForeignKey("LocationSearchRecordId");
+                                .HasForeignKey("KeyPointNarrationId");
+
+                            b1.OwnsOne("Exploration.Domain.KeyPointNarrations.AudioClip", "Audio", b2 =>
+                                {
+                                    b2.Property<Guid>("NarrationTakeKeyPointNarrationId");
+
+                                    b2.Property<int>("NarrationTake__synthesizedOrdinal");
+
+                                    b2.Property<string>("Address")
+                                        .IsRequired();
+
+                                    b2.Property<double>("DurationInSeconds");
+
+                                    b2.HasKey("NarrationTakeKeyPointNarrationId", "NarrationTake__synthesizedOrdinal");
+
+                                    b2.ToTable("KeyPointNarrations", "exploration");
+
+                                    b2.WithOwner()
+                                        .HasForeignKey("NarrationTakeKeyPointNarrationId", "NarrationTake__synthesizedOrdinal");
+                                });
+
+                            b1.OwnsOne("Exploration.Domain.KeyPointNarrations.Transcript", "Transcript", b2 =>
+                                {
+                                    b2.Property<Guid>("NarrationTakeKeyPointNarrationId");
+
+                                    b2.Property<int>("NarrationTake__synthesizedOrdinal");
+
+                                    b2.Property<string>("Text")
+                                        .IsRequired();
+
+                                    b2.HasKey("NarrationTakeKeyPointNarrationId", "NarrationTake__synthesizedOrdinal");
+
+                                    b2.ToTable("KeyPointNarrations", "exploration");
+
+                                    b2.WithOwner()
+                                        .HasForeignKey("NarrationTakeKeyPointNarrationId", "NarrationTake__synthesizedOrdinal");
+                                });
+
+                            b1.OwnsOne("Exploration.Domain.KeyPointNarrations.VoiceSettings", "Voice", b2 =>
+                                {
+                                    b2.Property<Guid>("NarrationTakeKeyPointNarrationId");
+
+                                    b2.Property<int>("NarrationTake__synthesizedOrdinal");
+
+                                    b2.Property<double>("Speed");
+
+                                    b2.Property<string>("Voice")
+                                        .IsRequired();
+
+                                    b2.HasKey("NarrationTakeKeyPointNarrationId", "NarrationTake__synthesizedOrdinal");
+
+                                    b2.ToTable("KeyPointNarrations", "exploration");
+
+                                    b2.WithOwner()
+                                        .HasForeignKey("NarrationTakeKeyPointNarrationId", "NarrationTake__synthesizedOrdinal");
+                                });
+
+                            b1.Navigation("Audio")
+                                .IsRequired();
+
+                            b1.Navigation("Transcript")
+                                .IsRequired();
+
+                            b1.Navigation("Voice");
                         });
 
+                    b.Navigation("Takes");
+                });
+
+            modelBuilder.Entity("Exploration.Domain.LocationSearchRecords.LocationSearchRecord", b =>
+                {
                     b.OwnsOne("Exploration.Domain.LocationSearchRecords.LocationSearchCriteria", "Criteria", b1 =>
                         {
                             b1.Property<Guid>("LocationSearchRecordId");
@@ -206,6 +306,25 @@ namespace Exploration.Infrastructure.Persistence.Migrations
                                 .HasForeignKey("LocationSearchRecordId");
                         });
 
+                    b.OwnsOne("Exploration.Domain.Tours.Location", "Center", b1 =>
+                        {
+                            b1.Property<Guid>("LocationSearchRecordId")
+                                .HasColumnType("uuid");
+
+                            b1.Property<double>("Latitude")
+                                .HasColumnType("double precision");
+
+                            b1.Property<double>("Longitude")
+                                .HasColumnType("double precision");
+
+                            b1.HasKey("LocationSearchRecordId");
+
+                            b1.ToTable("LocationSearchRecords", "exploration");
+
+                            b1.WithOwner()
+                                .HasForeignKey("LocationSearchRecordId");
+                        });
+
                     b.Navigation("Center")
                         .IsRequired();
 
@@ -215,6 +334,62 @@ namespace Exploration.Infrastructure.Persistence.Migrations
 
             modelBuilder.Entity("Exploration.Domain.TourExecutions.TourExecution", b =>
                 {
+                    b.OwnsMany("Exploration.Domain.TourExecutions.FoundDetail", "FoundDetails", b1 =>
+                        {
+                            b1.Property<Guid>("TourExecutionId");
+
+                            b1.Property<int>("__synthesizedOrdinal")
+                                .ValueGeneratedOnAdd();
+
+                            b1.Property<Guid>("DetailId");
+
+                            b1.Property<DateTime>("FoundAt");
+
+                            b1.Property<Guid>("KeyPointId");
+
+                            b1.HasKey("TourExecutionId", "__synthesizedOrdinal");
+
+                            b1.ToTable("TourExecutions", "exploration");
+
+                            b1
+                                .ToJson("FoundDetails")
+                                .HasColumnType("jsonb");
+
+                            b1.WithOwner()
+                                .HasForeignKey("TourExecutionId");
+                        });
+
+                    b.OwnsMany("Exploration.Domain.TourExecutions.ListenedNarration", "ListenedNarrations", b1 =>
+                        {
+                            b1.Property<Guid>("TourExecutionId");
+
+                            b1.Property<int>("__synthesizedOrdinal")
+                                .ValueGeneratedOnAdd();
+
+                            b1.Property<double>("DurationInSeconds");
+
+                            b1.Property<bool>("IsCompleted");
+
+                            b1.Property<Guid>("KeyPointId");
+
+                            b1.Property<double>("ListenedSeconds");
+
+                            b1.Property<int>("ReplayCount");
+
+                            b1.Property<Guid>("TakeId");
+
+                            b1.HasKey("TourExecutionId", "__synthesizedOrdinal");
+
+                            b1.ToTable("TourExecutions", "exploration");
+
+                            b1
+                                .ToJson("ListenedNarrations")
+                                .HasColumnType("jsonb");
+
+                            b1.WithOwner()
+                                .HasForeignKey("TourExecutionId");
+                        });
+
                     b.OwnsMany("Exploration.Domain.TourExecutions.ReachedKeyPoint", "ReachedKeyPoints", b1 =>
                         {
                             b1.Property<Guid>("TourExecutionId");
@@ -256,6 +431,10 @@ namespace Exploration.Infrastructure.Persistence.Migrations
                             b1.WithOwner()
                                 .HasForeignKey("TourExecutionId");
                         });
+
+                    b.Navigation("FoundDetails");
+
+                    b.Navigation("ListenedNarrations");
 
                     b.Navigation("ReachedKeyPoints");
 
@@ -328,6 +507,43 @@ namespace Exploration.Infrastructure.Persistence.Migrations
                             b1.WithOwner()
                                 .HasForeignKey("TourId");
 
+                            b1.OwnsOne("Exploration.Domain.Tours.Location", "Location", b2 =>
+                                {
+                                    b2.Property<Guid>("KeyPointTourId");
+
+                                    b2.Property<int>("KeyPoint__synthesizedOrdinal");
+
+                                    b2.Property<double>("Latitude");
+
+                                    b2.Property<double>("Longitude");
+
+                                    b2.HasKey("KeyPointTourId", "KeyPoint__synthesizedOrdinal");
+
+                                    b2.ToTable("Tours", "exploration");
+
+                                    b2.WithOwner()
+                                        .HasForeignKey("KeyPointTourId", "KeyPoint__synthesizedOrdinal");
+                                });
+
+                            b1.OwnsOne("Exploration.Domain.Tours.KeyPointChallenge", "Challenge", b2 =>
+                                {
+                                    b2.Property<Guid>("KeyPointTourId");
+
+                                    b2.Property<int>("KeyPoint__synthesizedOrdinal");
+
+                                    b2.Property<Guid>("ChallengeId");
+
+                                    b2.Property<string>("Kind")
+                                        .IsRequired();
+
+                                    b2.HasKey("KeyPointTourId", "KeyPoint__synthesizedOrdinal");
+
+                                    b2.ToTable("Tours", "exploration");
+
+                                    b2.WithOwner()
+                                        .HasForeignKey("KeyPointTourId", "KeyPoint__synthesizedOrdinal");
+                                });
+
                             b1.OwnsMany("Exploration.Domain.Tours.KeyPointDetail", "Details", b2 =>
                                 {
                                     b2.Property<Guid>("KeyPointTourId");
@@ -380,23 +596,7 @@ namespace Exploration.Infrastructure.Persistence.Migrations
                                         .IsRequired();
                                 });
 
-                            b1.OwnsOne("Exploration.Domain.Tours.Location", "Location", b2 =>
-                                {
-                                    b2.Property<Guid>("KeyPointTourId");
-
-                                    b2.Property<int>("KeyPoint__synthesizedOrdinal");
-
-                                    b2.Property<double>("Latitude");
-
-                                    b2.Property<double>("Longitude");
-
-                                    b2.HasKey("KeyPointTourId", "KeyPoint__synthesizedOrdinal");
-
-                                    b2.ToTable("Tours", "exploration");
-
-                                    b2.WithOwner()
-                                        .HasForeignKey("KeyPointTourId", "KeyPoint__synthesizedOrdinal");
-                                });
+                            b1.Navigation("Challenge");
 
                             b1.Navigation("Details");
 

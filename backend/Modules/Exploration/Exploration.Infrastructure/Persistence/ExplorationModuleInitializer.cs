@@ -1,5 +1,6 @@
 using Exploration.Domain.Tours;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 
@@ -10,12 +11,12 @@ internal sealed class ExplorationModuleInitializer : IHostedService
     private static readonly Guid FirstExplorer = Guid.Parse("20000000-0000-0000-0000-000000000001");
 
     private readonly IServiceProvider _serviceProvider;
-    private readonly IHostEnvironment _environment;
+    private readonly bool _seedDemoData;
 
-    public ExplorationModuleInitializer(IServiceProvider serviceProvider, IHostEnvironment environment)
+    public ExplorationModuleInitializer(IServiceProvider serviceProvider, IConfiguration configuration)
     {
         _serviceProvider = serviceProvider;
-        _environment = environment;
+        _seedDemoData = bool.TryParse(configuration["SeedDemoData"], out var seedDemoData) && seedDemoData;
     }
 
     public async Task StartAsync(CancellationToken cancellationToken)
@@ -25,7 +26,7 @@ internal sealed class ExplorationModuleInitializer : IHostedService
         var dbContext = scope.ServiceProvider.GetRequiredService<ExplorationDbContext>();
         await dbContext.Database.MigrateAsync();
 
-        if (_environment.IsDevelopment() && !await dbContext.Tours.AnyAsync())
+        if (_seedDemoData && !await dbContext.Tours.AnyAsync())
         {
             dbContext.Tours.AddRange(CreateDemoTours());
             await dbContext.SaveChangesAsync();
@@ -44,7 +45,7 @@ internal sealed class ExplorationModuleInitializer : IHostedService
             "/images/demo-gornji-plato.jpg", "Sahat kula ima obrnute kazaljke.", new Location(45.2525, 19.8625), true), 0);
         fortress.AddKeyPoint(new KeyPoint("Podzemne galerije", "Ulaz u vojne galerije tvrđave.",
             "/images/demo-galerije.jpg", "Galerije imaju četiri nivoa.", new Location(45.2508, 19.8641), false), 0.25);
-        fortress.Publish(new TourPricing(TourPricingType.Free, null));
+        fortress.Publish(new TourPricing(TourPricingType.Free, null), []);
 
         var fruskaGora = new Tour(FirstExplorer, "Biciklom preko Fruške gore",
             "Ruta vodi od Sremske Kamenice preko Popovice do Iriškog venca, pored manastira Beočin i vidikovaca sa kojih se vidi ceo Srem, uz nekoliko dužih uspona.",
@@ -54,7 +55,7 @@ internal sealed class ExplorationModuleInitializer : IHostedService
             "/images/demo-popovica.jpg", null, new Location(45.1990, 19.8460), true), 0);
         fruskaGora.AddKeyPoint(new KeyPoint("Iriški venac", "Najviša tačka rute.",
             "/images/demo-iriski-venac.jpg", "Sa tornja se vidi ceo Srem.", new Location(45.1530, 19.8640), false), 5.1);
-        fruskaGora.Publish(new TourPricing(TourPricingType.Free, null));
+        fruskaGora.Publish(new TourPricing(TourPricingType.Free, null), []);
 
         var cityCenter = new Tour(FirstExplorer, "Obilazak centra grada",
             "Kratak obilazak Trga slobode, Dunavske ulice i Dunavskog parka.",

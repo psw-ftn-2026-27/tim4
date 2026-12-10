@@ -55,6 +55,8 @@ public static class ExplorationModuleExtensions
         // Outside the build output only when configured; tests point it at a temporary folder.
         var audioFolder = configuration["Exploration:AudioFolder"] ?? Path.Combine(AppContext.BaseDirectory, "audio");
         services.AddSingleton<IAudioStorage>(new DiskAudioStorage(audioFolder));
+        services.AddScoped<DetailFinding>();
+        services.AddScoped<DetailFindingOverview>();
 
         services.AddScoped<TourAuthoringService>();
         services.AddScoped<TourAuthoringQueries>();

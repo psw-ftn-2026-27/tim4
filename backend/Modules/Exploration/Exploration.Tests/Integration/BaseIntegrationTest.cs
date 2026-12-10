@@ -2,6 +2,8 @@ using System.Text.Json;
 using System.Text.Json.Serialization;
 using Exploration.Infrastructure.Persistence;
 using Exploration.Tests.Integration.Seeds;
+using Games.Infrastructure.Persistence;
+using Games.Tests.Integration.Seeds;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.EntityFrameworkCore;
 using Payment.Infrastructure.Persistence;
@@ -40,6 +42,7 @@ public abstract class BaseIntegrationTest
         Factory = factory;
         Factory.Reseed<ExplorationDbContext>(ExplorationSeed.All);
         Factory.Reseed<PaymentDbContext>([.. TourProductSeed.All, .. TourPurchaseSeed.All]);
+        Factory.Reseed<GamesDbContext>(GamesSeed.All);
     }
 
     // Key points stored before details existed have no Details in their JSON. The domain
@@ -53,5 +56,16 @@ public abstract class BaseIntegrationTest
                 SELECT jsonb_agg(point - 'Details' ORDER BY position)
                 FROM jsonb_array_elements(""KeyPoints"") WITH ORDINALITY AS points(point, position))
             WHERE ""Id"" = {tourId}");
+    }
+
+    // Sessions stored before details could be found have no FoundDetails column value. The domain
+    // always writes the list, so such a session can only be made by changing the stored row.
+    protected void RemoveStoredFoundDetailsOfExecution(Guid executionId)
+    {
+        using var context = Factory.CreateContext<ExplorationDbContext>();
+        context.Database.ExecuteSql($@"
+            UPDATE exploration.""TourExecutions""
+            SET ""FoundDetails"" = NULL
+            WHERE ""Id"" = {executionId}");
     }
 }

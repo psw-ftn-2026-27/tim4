@@ -39,7 +39,7 @@ public class TourExecutionsQueryTests : BaseIntegrationTest
 
         var active = await client.GetFromJsonAsync<ActiveTourDto>("/api/exploration/tour-executions/active", JsonOptions);
 
-        active!.ReachedKeyPoints.Should().Contain(new ReachedKeyPointDto(reachedKeyPoint.Id, reachedKeyPoint.Name, reachedKeyPoint.Secret));
+        active!.ReachedKeyPoints.Should().ContainEquivalentOf(new ReachedKeyPointDto(reachedKeyPoint.Id, reachedKeyPoint.Name, reachedKeyPoint.Secret, reachedKeyPoint.ImageAddress, []));
         active.ReachedKeyPoints.Select(keyPoint => keyPoint.Id).Should().NotIntersectWith(unreachedKeyPoints.Select(keyPoint => keyPoint.Id));
         active.ReachedKeyPoints.Select(keyPoint => keyPoint.Secret).Should().NotIntersectWith(unreachedKeyPoints.Select(keyPoint => keyPoint.Secret));
     }
@@ -52,7 +52,7 @@ public class TourExecutionsQueryTests : BaseIntegrationTest
         var tour = TourSeed.PublishedMonasteries;
         var expectedReached = completed.ReachedKeyPoints
             .Select(reached => tour.GetKeyPoint(reached.KeyPointId))
-            .Select(keyPoint => new ReachedKeyPointDto(keyPoint.Id, keyPoint.Name, keyPoint.Secret))
+            .Select(keyPoint => new ReachedKeyPointDto(keyPoint.Id, keyPoint.Name, keyPoint.Secret, keyPoint.ImageAddress, []))
             .ToList();
 
         var response = await client.GetAsync($"/api/exploration/tour-executions/{completed.Id}");
@@ -84,5 +84,113 @@ public class TourExecutionsQueryTests : BaseIntegrationTest
         var response = await client.GetAsync("/api/exploration/tour-executions/active");
 
         response.StatusCode.Should().Be(HttpStatusCode.NoContent);
+    }
+
+    [Fact]
+    public async Task Session_reveals_the_story_of_a_found_detail_only()
+    {
+        var client = Factory.CreateClientFor(WellKnownUsers.Explorer, "explorer");
+        var completed = TourExecutionSeed.ExplorersSuboticaCompletedWithFirstDetailFound;
+        var expected = TourSeed.PublishedSuboticaWithDetails.KeyPoints
+            .SelectMany(keyPoint => keyPoint.Details)
+            .Select(detail => new
+            {
+                detail.Id,
+                IsFound = completed.HasFound(detail.Id),
+                Story = completed.HasFound(detail.Id) ? detail.Story : null
+            })
+            .ToList();
+
+        var execution = await client.GetFromJsonAsync<TourExecutionDto>($"/api/exploration/tour-executions/{completed.Id}", JsonOptions);
+
+        execution!.ReachedKeyPoints
+            .SelectMany(keyPoint => keyPoint.Details)
+            .Select(detail => new { detail.Id, detail.IsFound, detail.Story })
+            .Should().BeEquivalentTo(expected);
+    }
+
+    [Fact]
+    public async Task Tourist_reads_the_overview_of_the_details_found_in_their_sessions()
+    {
+        var client = Factory.CreateClientFor(WellKnownUsers.Explorer, "explorer");
+        var counted = TourExecutionSeed.ExplorersSuboticaCompletedWithFirstDetailFound;
+        var tour = TourSeed.PublishedSuboticaWithDetails;
+        var detailCount = tour.KeyPoints.Where(keyPoint => counted.HasReached(keyPoint.Id)).Sum(keyPoint => keyPoint.Details.Count);
+        var lastFound = counted.FoundDetails[^1];
+        var lastFoundName = tour.GetKeyPoint(lastFound.KeyPointId).Details.Single(detail => detail.Id == lastFound.DetailId).Name;
+
+        var response = await client.GetAsync("/api/exploration/tour-executions/my-details");
+
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+        var overview = await response.Content.ReadFromJsonAsync<MyDetailsDto>(JsonOptions);
+        overview!.Tours.Should().ContainEquivalentOf(new
+        {
+            TourId = tour.Id,
+            TourName = tour.Name,
+            ExecutionId = counted.Id,
+            FoundCount = counted.FoundDetails.Count,
+            DetailCount = detailCount
+        });
+        overview.LastFind!.DetailName.Should().Be(lastFoundName);
+        overview.LastFind.TourName.Should().Be(tour.Name);
+    }
+
+    [Fact]
+    public async Task Tourist_without_found_details_gets_an_empty_overview_without_the_sessions_of_others()
+    {
+        var client = Factory.CreateClientFor(WellKnownUsers.SecondExplorer, "explorer");
+        var othersExecution = TourExecutionSeed.ExplorersSuboticaCompletedWithFirstDetailFound;
+
+        var response = await client.GetAsync("/api/exploration/tour-executions/my-details");
+
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+        var overview = await response.Content.ReadFromJsonAsync<MyDetailsDto>(JsonOptions);
+        overview!.Tours.Select(tour => tour.ExecutionId).Should().NotContain(othersExecution.Id);
+        overview.FoundCount.Should().Be(0);
+        overview.AverageMinutesToFind.Should().BeNull();
+        overview.LastFind.Should().BeNull();
+    }
+
+    [Fact]
+    public async Task Session_stored_before_details_could_be_found_shows_every_detail_as_not_found()
+    {
+        var client = Factory.CreateClientFor(WellKnownUsers.Explorer, "explorer");
+        var completed = TourExecutionSeed.ExplorersSuboticaCompletedWithFirstDetailFound;
+        RemoveStoredFoundDetailsOfExecution(completed.Id);
+
+        var execution = await client.GetFromJsonAsync<TourExecutionDto>($"/api/exploration/tour-executions/{completed.Id}", JsonOptions);
+
+        var details = execution!.ReachedKeyPoints.SelectMany(keyPoint => keyPoint.Details).ToList();
+        details.Should().NotBeEmpty();
+        details.Should().OnlyContain(detail => !detail.IsFound && detail.Story == null);
+    }
+
+    [Fact]
+    public async Task Session_of_a_tour_whose_key_points_were_stored_before_details_existed_shows_no_details()
+    {
+        var client = Factory.CreateClientFor(WellKnownUsers.SecondExplorer, "explorer");
+        var completed = TourExecutionSeed.SecondExplorersMonasteriesCompleted;
+        RemoveStoredDetailsOfKeyPoints(TourSeed.PublishedMonasteries.Id);
+
+        var execution = await client.GetFromJsonAsync<TourExecutionDto>($"/api/exploration/tour-executions/{completed.Id}", JsonOptions);
+
+        execution!.ReachedKeyPoints.Should().NotBeEmpty();
+        execution.ReachedKeyPoints.Should().OnlyContain(keyPoint => keyPoint.Details.Count == 0);
+    }
+
+    [Fact]
+    public async Task Overview_counts_no_finds_in_a_session_stored_before_details_could_be_found()
+    {
+        var client = Factory.CreateClientFor(WellKnownUsers.Explorer, "explorer");
+        var counted = TourExecutionSeed.ExplorersSuboticaCompletedWithFirstDetailFound;
+        RemoveStoredFoundDetailsOfExecution(counted.Id);
+
+        var response = await client.GetAsync("/api/exploration/tour-executions/my-details");
+
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+        var overview = await response.Content.ReadFromJsonAsync<MyDetailsDto>(JsonOptions);
+        overview!.Tours.Single(tour => tour.ExecutionId == counted.Id).FoundCount.Should().Be(0);
+        overview.FoundCount.Should().Be(0);
+        overview.LastFind.Should().BeNull();
     }
 }

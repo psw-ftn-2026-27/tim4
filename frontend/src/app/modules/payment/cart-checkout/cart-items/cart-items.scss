@@ -47,6 +47,23 @@
   white-space: nowrap;
 }
 
+.line__old {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+  text-decoration: line-through;
+  white-space: nowrap;
+}
+
+// Only a screen reader gets this text: it cannot see that a price is crossed out.
+.visually-hidden {
+  clip-path: inset(50%);
+  height: 1px;
+  overflow: hidden;
+  position: absolute;
+  white-space: nowrap;
+  width: 1px;
+}
+
 .quiet {
   background: none;
   border: none;

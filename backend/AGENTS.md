@@ -286,6 +286,9 @@ through `IJobScheduler` in `Jobs.Contracts`, puts the job's code in an `IJobHand
 the handler check whether its change was already made, because a job may run again. The
 guide, with examples, is `backend/Modules/Jobs/README.md`.
 
+A module sends a mail through `IMailSender` in `Mail.Contracts`, never with its own SMTP code;
+the guide is `backend/Modules/Mail/README.md`.
+
 ## Controllers
 
 Attribute-routed API controllers in `<Name>.Api`, one per use-case group, marked
@@ -365,6 +368,13 @@ A contract with no endpoint is tested in its own module by calling it from a DI 
 Arrange opens `Factory.Services.CreateScope()` in a `using` and resolves `I<Name>Api`
 from it, and Act is one call on the contract.
 
+A command whose consequence is a job scheduled through `IJobScheduler` observes that job the
+same way, through `Factory.CreateContext<JobsDbContext>()`, read-only. This is the one
+context of another module a test may open: `Jobs.Infrastructure` lists the module's test
+project in `InternalsVisibleTo`, added by the platform team on request (today
+`Payment.Tests` and `Mail.Tests`). Observe a job by its kind and key, or by a value read
+from its deserialized payload, never by searching the payload text.
+
 **Seeds.** `Integration/Seeds/` holds one static class of named instances per aggregate
 and a module class gathering them in `All`. Instances are built only through
 constructors and domain methods, as linear statements without branching, helpers, or
@@ -410,7 +420,12 @@ is added.
   value generation; seed data and tests depend on IDs existing before save.
 - Local development configuration (connection string with `postgres`/`admin`, dev JWT
   key) lives in `appsettings.Development.json`. Production values are deliberately blank
-  in `appsettings.json`.
+  in `appsettings.json` and come from environment variables (`ConnectionStrings__Database`,
+  `Jwt__Key`), as `docker-compose.yml` sets them.
+- A module initializer inserts its demo data only when the setting `SeedDemoData` is true
+  and its table is empty. `SeedDemoData` is true in `appsettings.Development.json` (so local
+  runs and the test databases get the demo users) and false in `appsettings.json`; Docker
+  sets it from `.env`. The initializer receives `IConfiguration`, not `IHostEnvironment`.
 - The OpenAPI document is at `/openapi/v1.json`; Scalar's browsable UI is at `/scalar`
   in development.
 - No C# primary constructors. Dependencies are assigned to `readonly` fields in an

@@ -12,8 +12,10 @@ import {
   ActiveTourDto,
   ExecutionNarrationDto,
   NarrationStatus,
+  ReachedKeyPointDetailDto,
   TourExecutionDto,
 } from '../../api/exploration-api-types';
+import { DetailPicture } from '../detail-picture/detail-picture';
 import { NarrationPlayer } from '../narration-player/narration-player';
 import { TourExecutions } from '../tour-executions';
 
@@ -30,9 +32,10 @@ export const NARRATION_STATUS_BADGES: Record<NarrationStatus, { label: string; m
 // the same after a refresh or a return. On a walk the map is the screen, as in navigation apps:
 // it fills the page and the rest floats over it. On top, where to go next and how far along the
 // roads; when a key point is reached, its secret opens over the map; the secrets found so far
-// wait in a drawer; leaving the tour is in the menu.
+// wait in a drawer, each reached key point with its image, where the tourist finds its details;
+// leaving the tour is in the menu.
 @Component({
-  imports: [LocationMap, NarrationPlayer, RouterLink],
+  imports: [DetailPicture, LocationMap, NarrationPlayer, RouterLink],
   selector: 'app-active-tour',
   styleUrl: './active-tour.scss',
   templateUrl: './active-tour.html',
@@ -113,6 +116,8 @@ export class ActiveTour {
   protected readonly positionError = signal<string | null>(null);
   protected readonly checkError = signal<string | null>(null);
   protected readonly abandonError = signal<string | null>(null);
+  // A rejected confirmation of a detail, shown above the image of its key point.
+  protected readonly findError = signal<{ keyPointId: string; message: string } | null>(null);
 
   // True while the section that confirms abandoning the tour is open.
   protected readonly confirmingAbandon = signal(false);
@@ -280,6 +285,30 @@ export class ActiveTour {
       await this.router.navigate(['/exploration/tours', tourId]);
     } catch (failure) {
       this.abandonError.set(serverMessage(failure, 'Turu nije moguće napustiti.'));
+    } finally {
+      this.pending.set(false);
+    }
+  }
+
+  // The tourist confirms a detail of a reached key point; the reloaded tour shows its story.
+  protected async findDetail(
+    executionId: string,
+    keyPointId: string,
+    detail: ReachedKeyPointDetailDto,
+  ): Promise<void> {
+    if (this.pending()) {
+      return;
+    }
+    this.pending.set(true);
+    this.findError.set(null);
+    try {
+      await this.tourExecutions.findDetail(executionId, { keyPointId, detailId: detail.id });
+      this.activeTour.reload();
+    } catch (failure) {
+      this.findError.set({
+        keyPointId,
+        message: serverMessage(failure, 'Detalj nije moguće potvrditi.'),
+      });
     } finally {
       this.pending.set(false);
     }

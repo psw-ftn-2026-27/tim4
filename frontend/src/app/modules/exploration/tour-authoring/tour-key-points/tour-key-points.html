@@ -147,6 +147,22 @@
                     keyPoint.isVisibleWithoutPurchase ? 'Vidljiva i pre kupovine' : 'Posle kupovine'
                   }}
                 </p>
+                @if (keyPoint.challenge; as challenge) {
+                  <p class="challenge">
+                    <span class="badge badge--muted">{{ challengeKindLabels[challenge.kind] }}</span>
+                    @if (challenge.isAvailable) {
+                      {{ challenge.name }}
+                    } @else {
+                      <span class="error"
+                        >⚠ Izazov više nije aktivan ili je dalje od 1 km. Tura se ne može objaviti
+                        dok ga ne zamenite ili uklonite.</span
+                      >
+                    }
+                  </p>
+                }
+                @if (isDraft() && $last) {
+                  <p class="meta">Poslednja tačka ture ne može imati izazov.</p>
+                }
                 @if (editedKeyPoint()?.id === keyPoint.id) {
                   <p class="meta"><strong>✎ Menjate ovu tačku.</strong></p>
                 }
@@ -198,7 +214,12 @@
                       <button
                         class="quiet"
                         type="button"
-                        [disabled]="pending() || formOpen() || removedKeyPoint() !== null"
+                        [disabled]="
+                          pending() ||
+                          formOpen() ||
+                          removedKeyPoint() !== null ||
+                          challengeKeyPoint() !== null
+                        "
                         (click)="startEdit(keyPoint)"
                       >
                         Izmeni
@@ -206,13 +227,104 @@
                       <button
                         class="quiet quiet--danger"
                         type="button"
-                        [disabled]="pending() || formOpen() || removedKeyPoint() !== null"
+                        [disabled]="
+                          pending() ||
+                          formOpen() ||
+                          removedKeyPoint() !== null ||
+                          challengeKeyPoint() !== null
+                        "
                         (click)="startRemove(keyPoint)"
                       >
                         Ukloni…
                       </button>
+                      @if (!$last && challengeKeyPoint()?.id !== keyPoint.id) {
+                        <button
+                          class="quiet"
+                          type="button"
+                          [disabled]="
+                            pending() ||
+                            formOpen() ||
+                            removedKeyPoint() !== null ||
+                            challengeKeyPoint() !== null
+                          "
+                          (click)="openChallenges(keyPoint)"
+                        >
+                          {{ keyPoint.challenge ? 'Zameni izazov' : 'Veži izazov' }}
+                        </button>
+                      }
+                      @if (keyPoint.challenge) {
+                        <button
+                          class="quiet quiet--danger"
+                          type="button"
+                          [disabled]="
+                            pending() ||
+                            formOpen() ||
+                            removedKeyPoint() !== null ||
+                            challengeKeyPoint() !== null
+                          "
+                          (click)="detachChallenge(keyPoint)"
+                        >
+                          Ukloni izazov
+                        </button>
+                      }
                     }
                   </p>
+                  @if (challengeKeyPoint()?.id === keyPoint.id) {
+                    <!-- The suggestions open in the card, next to the button that opened them. -->
+                    <section class="challenges" aria-label="Predlog izazova">
+                      <h4>Izazovi do 1 km od tačke</h4>
+                      @if (suggestions.error()) {
+                        <div class="state state--error" role="alert">
+                          <strong>Predlog izazova nije učitan.</strong>
+                          <button class="button" type="button" (click)="suggestions.reload()">
+                            Pokušaj ponovo
+                          </button>
+                        </div>
+                      } @else if (!suggestions.hasValue()) {
+                        <p class="state" role="status">Učitavanje izazova…</p>
+                      } @else {
+                        <ul class="suggestions">
+                          @for (suggestion of suggestions.value(); track suggestion.challengeId) {
+                            <li class="suggestion">
+                              <span class="suggestion__name">{{ suggestion.name }}</span>
+                              <span class="badge badge--muted">{{
+                                challengeKindLabels[suggestion.kind]
+                              }}</span>
+                              <span class="meta">{{
+                                formatKm(suggestion.distanceInMeters / 1000)
+                              }}</span>
+                              <button
+                                class="button"
+                                type="button"
+                                [disabled]="pending()"
+                                (click)="attachChallenge(suggestion)"
+                              >
+                                Veži
+                              </button>
+                            </li>
+                          } @empty {
+                            <li class="state">
+                              Nema aktivnih izazova do 1 km od ove tačke koji već nisu vezani za
+                              drugu tačku ture.
+                            </li>
+                          }
+                        </ul>
+                      }
+                      @if (challengeError(); as message) {
+                        <p class="error" role="alert">⚠ {{ message }}</p>
+                      }
+                      <div class="form-actions">
+                        <button
+                          class="button"
+                          type="button"
+                          [disabled]="pending()"
+                          (click)="closeChallenges()"
+                        >
+                          Odustani
+                        </button>
+                      </div>
+                    </section>
+                  }
                 }
               </div>
             </li>
