@@ -327,4 +327,82 @@ public class TourExecutionsCommandTests : BaseIntegrationTest
 
         response.StatusCode.Should().Be(HttpStatusCode.Forbidden);
     }
+
+    [Fact]
+    public async Task Tourist_unlocks_the_story_of_a_key_point_whose_challenge_is_no_longer_active_and_it_is_stored_as_unlocked_without_solving()
+    {
+        var client = Factory.CreateClientFor(TourExecutionSeed.TouristAtRetiredQuiz, "explorer");
+        var execution = TourExecutionSeed.OldTownInProgressWithRetiredQuizKeyPointReached;
+        var keyPoint = TourSeed.PublishedOldTownWithFirstKeyPointBoundToRetiredQuiz.KeyPoints[0];
+        var unlockedAfter = DateTime.UtcNow;
+
+        var response = await client.PostAsJsonAsync($"/api/exploration/tour-executions/{execution.Id}/unlocked-key-points",
+            new UnlockStoryDto(keyPoint.Id));
+
+        response.StatusCode.Should().Be(HttpStatusCode.NoContent);
+        using var assertContext = Factory.CreateContext<ExplorationDbContext>();
+        var stored = assertContext.TourExecutions.Single(stored => stored.Id == execution.Id);
+        var unlocked = stored.UnlockedKeyPoints.Should().ContainSingle(unlocked => unlocked.KeyPointId == keyPoint.Id).Which;
+        unlocked.UnlockedBy.Should().Be(StoryUnlockMethod.ChallengeInactive);
+        unlocked.UnlockedAt.Should().BeOnOrAfter(unlockedAfter);
+    }
+
+    [Fact]
+    public async Task Tourist_cannot_unlock_the_story_of_a_key_point_whose_challenge_is_not_solved_and_nothing_is_unlocked()
+    {
+        var client = Factory.CreateClientFor(TourExecutionSeed.TouristAtUnsolvedLocationChallenge, "explorer");
+        var execution = TourExecutionSeed.FutoskiParkInProgressWithUnsolvedChallengeKeyPointReached;
+        var keyPoint = TourSeed.PublishedFutoskiParkWithFirstKeyPointBoundToActiveLocationChallenge.KeyPoints[0];
+
+        var response = await client.PostAsJsonAsync($"/api/exploration/tour-executions/{execution.Id}/unlocked-key-points",
+            new UnlockStoryDto(keyPoint.Id));
+
+        response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        using var assertContext = Factory.CreateContext<ExplorationDbContext>();
+        var stored = assertContext.TourExecutions.Single(stored => stored.Id == execution.Id);
+        stored.UnlockedKeyPoints.Should().HaveCount(execution.UnlockedKeyPoints.Count);
+    }
+
+    [Fact]
+    public async Task Tourist_who_reaches_a_key_point_with_an_active_unsolved_challenge_has_it_stored_as_not_solved_when_reached()
+    {
+        var client = Factory.CreateClientFor(TourExecutionSeed.TouristApproachingUnsolvedLocationChallenge, "explorer");
+        var execution = TourExecutionSeed.FutoskiParkInProgressWithNothingReached;
+        var keyPoint = TourSeed.PublishedFutoskiParkWithFirstKeyPointBoundToActiveLocationChallenge.KeyPoints[0];
+
+        var response = await client.PostAsJsonAsync("/api/exploration/tour-executions/active/position-checks",
+            new CheckPositionDto(keyPoint.Location.Latitude, keyPoint.Location.Longitude));
+
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+        using var assertContext = Factory.CreateContext<ExplorationDbContext>();
+        var stored = assertContext.TourExecutions.Single(stored => stored.Id == execution.Id);
+        stored.ReachedKeyPoints.Should().ContainSingle(reached => reached.KeyPointId == keyPoint.Id)
+            .Which.WasChallengeSolvedWhenReached.Should().BeFalse();
+    }
+
+    [Fact]
+    public async Task Anonymous_user_cannot_unlock_a_story()
+    {
+        var client = Factory.CreateClient();
+        var execution = TourExecutionSeed.ExplorersVineyardsByBicycleWithFirstKeyPointReached;
+        var keyPoint = TourSeed.PublishedVineyardsByBicycleEasy.KeyPoints[0];
+
+        var response = await client.PostAsJsonAsync($"/api/exploration/tour-executions/{execution.Id}/unlocked-key-points",
+            new UnlockStoryDto(keyPoint.Id));
+
+        response.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
+    }
+
+    [Fact]
+    public async Task Administrator_cannot_unlock_a_story()
+    {
+        var client = Factory.CreateClientFor(WellKnownUsers.Administrator, "administrator");
+        var execution = TourExecutionSeed.ExplorersVineyardsByBicycleWithFirstKeyPointReached;
+        var keyPoint = TourSeed.PublishedVineyardsByBicycleEasy.KeyPoints[0];
+
+        var response = await client.PostAsJsonAsync($"/api/exploration/tour-executions/{execution.Id}/unlocked-key-points",
+            new UnlockStoryDto(keyPoint.Id));
+
+        response.StatusCode.Should().Be(HttpStatusCode.Forbidden);
+    }
 }

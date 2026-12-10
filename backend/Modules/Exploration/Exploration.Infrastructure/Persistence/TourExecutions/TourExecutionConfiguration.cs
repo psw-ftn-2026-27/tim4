@@ -33,5 +33,12 @@ internal static class TourExecutionConfiguration
         {
             foundDetails.ToJson();
         });
+
+        // Sessions stored before stories could be unlocked have no value in this column; see TourExecution.
+        builder.OwnsMany(execution => execution.UnlockedKeyPoints, unlockedKeyPoints =>
+        {
+            unlockedKeyPoints.ToJson();
+            unlockedKeyPoints.Property(unlocked => unlocked.UnlockedBy).HasConversion<string>();
+        });
     }
 }

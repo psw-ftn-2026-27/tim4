@@ -131,34 +131,71 @@
       }
     </div>
 
-    <!-- ===== Bottom left: the secrets found so far ===== -->
+    <!-- ===== Bottom left: the story of the tour, chapter by chapter ===== -->
     <section class="drawer">
-      <button class="drawer__handle" type="button" (click)="secretsOpen.set(!secretsOpen())">
-        🔓 Otkrivene tajne ({{ active.reachedKeyPoints.length }})
-        <span aria-hidden="true">{{ secretsOpen() ? '▾' : '▴' }}</span>
+      <button class="drawer__handle" type="button" (click)="storyOpen.set(!storyOpen())">
+        📖 Priča ture ({{ active.reachedKeyPoints.length }} od {{ active.keyPoints.length }})
+        <span aria-hidden="true">{{ storyOpen() ? '▾' : '▴' }}</span>
       </button>
-      @if (secretsOpen()) {
+      @if (storyOpen()) {
+        @if (unlocked()) {
+          <p class="notice notice--success drawer__notice" role="status">
+            ✓ Priča je otključana.
+          </p>
+        }
         <ol class="secret-list drawer__list">
-          @for (keyPoint of active.reachedKeyPoints; track keyPoint.id; let index = $index) {
+          @for (chapter of chapters(); track chapter.keyPoint.id; let index = $index) {
             <li>
-              <strong>{{ index + 1 }}. {{ keyPoint.name }}</strong>
-              @if (keyPoint.secret) {
-                <span>{{ keyPoint.secret }}</span>
-              }
-              @if (findError(); as failure) {
-                @if (failure.keyPointId === keyPoint.id) {
-                  <p class="error" role="alert">⚠ {{ failure.message }}</p>
+              <p class="chapter__title">
+                <strong>{{ index + 1 }}. {{ chapter.keyPoint.name }}</strong>
+                <span [class]="storyStateBadges[chapter.keyPoint.storyState]">{{
+                  storyStateLabels[chapter.keyPoint.storyState]
+                }}</span>
+              </p>
+              @if (chapter.keyPoint.storyState === 'Locked') {
+                @if (chapter.keyPoint.challenge; as challenge) {
+                  @if (challenge.isAvailable) {
+                    <span>Izazov: {{ challenge.name }}</span>
+                  } @else {
+                    <span class="meta">Izazov više nije aktivan</span>
+                  }
+                  <div class="chapter__actions">
+                    @if (challenge.isAvailable) {
+                      <a class="button" [routerLink]="challengeLink(challenge)">Reši izazov</a>
+                    }
+                    <button
+                      class="button button--primary"
+                      type="button"
+                      [disabled]="pending()"
+                      (click)="unlockStory(active.executionId, chapter.keyPoint.id)"
+                    >
+                      Otključaj
+                    </button>
+                  </div>
+                }
+                @if (unlockError(); as failure) {
+                  @if (failure.keyPointId === chapter.keyPoint.id) {
+                    <p class="error" role="alert">⚠ {{ failure.message }}</p>
+                  }
                 }
               }
-              <app-detail-picture
-                [imageAddress]="keyPoint.imageAddress"
-                [details]="keyPoint.details"
-                [pending]="pending()"
-                (found)="findDetail(active.executionId, keyPoint.id, $event)"
-              />
+              @if (chapter.reached; as reached) {
+                @if (reached.secret) {
+                  <span>{{ reached.secret }}</span>
+                }
+                @if (findError(); as failure) {
+                  @if (failure.keyPointId === reached.id) {
+                    <p class="error" role="alert">⚠ {{ failure.message }}</p>
+                  }
+                }
+                <app-detail-picture
+                  [imageAddress]="reached.imageAddress"
+                  [details]="reached.details"
+                  [pending]="pending()"
+                  (found)="findDetail(active.executionId, reached.id, $event)"
+                />
+              }
             </li>
-          } @empty {
-            <li class="meta">Tajna se otkriva kada stignete do tačke.</li>
           }
         </ol>
       }
@@ -173,7 +210,17 @@
             {{ active.keyPoints.length }}
           </p>
           <h2 id="reveal-title">{{ reached.name }}</h2>
-          @if (reached.secret) {
+          @if (reachedChapter()?.storyState === 'Locked') {
+            <p class="reveal__locked">🔒 Priča je zaključana</p>
+            @if (reachedChapter()?.challenge; as challenge) {
+              @if (challenge.isAvailable) {
+                <p>Izazov: {{ challenge.name }}</p>
+                <a class="button" [routerLink]="challengeLink(challenge)">Reši izazov</a>
+              } @else {
+                <p class="meta">Izazov više nije aktivan</p>
+              }
+            }
+          } @else if (reached.secret) {
             <p class="reveal__secret">„{{ reached.secret }}“</p>
           }
           <button class="button button--primary" type="button" (click)="closeReached()">

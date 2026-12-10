@@ -1,6 +1,7 @@
 using Exploration.Application.Tours;
 using Exploration.Domain.TourExecutions;
 using Exploration.Domain.Tours;
+using Games.Contracts;
 using Payment.Contracts;
 using Shared.Domain.Exceptions;
 
@@ -11,21 +12,25 @@ public sealed class TourExecutionsService
     private readonly ITourExecutionRepository _executionRepository;
     private readonly ITourRepository _tourRepository;
     private readonly IPaymentApi _paymentApi;
+    private readonly IGamesApi _gamesApi;
     private readonly TourStarting _tourStarting;
     private readonly TourWalking _tourWalking;
     private readonly DetailFinding _detailFinding;
+    private readonly StoryUnlocking _storyUnlocking;
     private readonly IUnitOfWork _unitOfWork;
 
     public TourExecutionsService(ITourExecutionRepository executionRepository, ITourRepository tourRepository,
-        IPaymentApi paymentApi, TourStarting tourStarting, TourWalking tourWalking, DetailFinding detailFinding,
-        IUnitOfWork unitOfWork)
+        IPaymentApi paymentApi, IGamesApi gamesApi, TourStarting tourStarting, TourWalking tourWalking,
+        DetailFinding detailFinding, StoryUnlocking storyUnlocking, IUnitOfWork unitOfWork)
     {
         _executionRepository = executionRepository;
         _tourRepository = tourRepository;
         _paymentApi = paymentApi;
+        _gamesApi = gamesApi;
         _tourStarting = tourStarting;
         _tourWalking = tourWalking;
         _detailFinding = detailFinding;
+        _storyUnlocking = storyUnlocking;
         _unitOfWork = unitOfWork;
     }
 
@@ -53,8 +58,10 @@ public sealed class TourExecutionsService
         var tour = await _tourRepository.GetByIdAsync(execution.TourId)
             ?? throw new NotFoundException($"Tour {execution.TourId} does not exist.");
         var position = new Location(dto.Latitude, dto.Longitude);
+        var nextKeyPointId = execution.NextKeyPointId(tour.KeyPoints.Select(keyPoint => keyPoint.Id).ToList());
+        var progress = await GetChallengeProgressAsync(tour.GetKeyPoint(nextKeyPointId).Challenge, touristId);
 
-        var outcome = _tourWalking.CheckPosition(tour, execution, position, DateTime.UtcNow);
+        var outcome = _tourWalking.CheckPosition(tour, execution, position, progress.IsCompleted, DateTime.UtcNow);
         await _unitOfWork.SaveChangesAsync();
         return new PositionCheckResultDto(outcome);
     }
@@ -78,5 +85,29 @@ public sealed class TourExecutionsService
 
         _detailFinding.Find(tour, execution, dto.KeyPointId, dto.DetailId, DateTime.UtcNow);
         await _unitOfWork.SaveChangesAsync();
+    }
+
+    // Another tourist's session does not exist for the caller, as in the session query.
+    public async Task UnlockStoryAsync(Guid touristId, Guid executionId, UnlockStoryDto dto)
+    {
+        var execution = await _executionRepository.GetByTouristAsync(touristId, executionId)
+            ?? throw new NotFoundException($"Tour execution {executionId} does not exist.");
+        var tour = await _tourRepository.GetByIdAsync(execution.TourId)
+            ?? throw new NotFoundException($"Tour {execution.TourId} does not exist.");
+        var progress = await GetChallengeProgressAsync(tour.GetKeyPoint(dto.KeyPointId).Challenge, touristId);
+
+        _storyUnlocking.Unlock(tour, execution, dto.KeyPointId, progress.IsActive, progress.IsCompleted, DateTime.UtcNow);
+        await _unitOfWork.SaveChangesAsync();
+    }
+
+    // Games knows nothing about a key point without a challenge, so it is not asked; the domain decides
+    // what such a key point means.
+    private async Task<ChallengeProgress> GetChallengeProgressAsync(KeyPointChallenge? challenge, Guid touristId)
+    {
+        if (challenge is null)
+        {
+            return new ChallengeProgress(false, false);
+        }
+        return await _gamesApi.GetChallengeProgressAsync(GamesChallenges.ToChallengeReference(challenge), touristId);
     }
 }

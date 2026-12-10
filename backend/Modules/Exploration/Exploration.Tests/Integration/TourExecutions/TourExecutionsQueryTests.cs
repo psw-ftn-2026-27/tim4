@@ -110,6 +110,22 @@ public class TourExecutionsQueryTests : BaseIntegrationTest
     }
 
     [Fact]
+    public async Task Session_hides_the_story_of_a_locked_key_point_and_shows_the_story_of_an_unlocked_one()
+    {
+        var client = Factory.CreateClientFor(WellKnownUsers.Explorer, "explorer");
+        var abandoned = TourExecutionSeed.ExplorersCityChallengesAbandonedWithFirstStoryUnlockedAndSecondLocked;
+        var unlockedKeyPoint = TourSeed.PublishedCityChallengesWithTwoBoundKeyPoints.KeyPoints[0];
+        var lockedKeyPoint = TourSeed.PublishedCityChallengesWithTwoBoundKeyPoints.KeyPoints[1];
+
+        var execution = await client.GetFromJsonAsync<TourExecutionDto>($"/api/exploration/tour-executions/{abandoned.Id}", JsonOptions);
+
+        execution!.ReachedKeyPoints.Should().ContainSingle(keyPoint => keyPoint.Id == unlockedKeyPoint.Id)
+            .Which.Secret.Should().Be(unlockedKeyPoint.Secret);
+        execution.ReachedKeyPoints.Should().ContainSingle(keyPoint => keyPoint.Id == lockedKeyPoint.Id)
+            .Which.Secret.Should().BeNull();
+    }
+
+    [Fact]
     public async Task Session_stored_before_details_could_be_found_shows_every_detail_as_not_found()
     {
         var client = Factory.CreateClientFor(WellKnownUsers.Explorer, "explorer");
