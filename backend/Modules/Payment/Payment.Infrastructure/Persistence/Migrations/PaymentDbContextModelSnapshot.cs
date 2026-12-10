@@ -127,9 +127,6 @@ namespace Payment.Infrastructure.Persistence.Migrations
                         .IsRequired()
                         .HasColumnType("text");
 
-                    b.Property<DateOnly?>("OfferedSince")
-                        .HasColumnType("date");
-
                     b.Property<Guid>("OwnerId")
                         .HasColumnType("uuid");
 
