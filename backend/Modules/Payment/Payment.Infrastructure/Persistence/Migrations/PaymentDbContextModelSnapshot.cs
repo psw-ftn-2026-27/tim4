@@ -48,6 +48,32 @@ namespace Payment.Infrastructure.Persistence.Migrations
                     b.ToTable("Coupons", "payment");
                 });
 
+            modelBuilder.Entity("Payment.Domain.Discounts.Discount", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime?>("EndedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("OwnerId")
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("Percent")
+                        .HasColumnType("integer");
+
+                    b.PrimitiveCollection<Guid[]>("_productIds")
+                        .IsRequired()
+                        .HasColumnType("uuid[]")
+                        .HasColumnName("ProductIds");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("OwnerId");
+
+                    b.ToTable("Discounts", "payment");
+                });
+
             modelBuilder.Entity("Payment.Domain.GiftCards.GiftCard", b =>
                 {
                     b.Property<Guid>("Id")
@@ -106,6 +132,10 @@ namespace Payment.Infrastructure.Persistence.Migrations
 
                     b.Property<long>("Price")
                         .HasColumnType("bigint");
+
+                    b.Property<Guid>("Version")
+                        .IsConcurrencyToken()
+                        .HasColumnType("uuid");
 
                     b.HasKey("Id");
 
@@ -321,6 +351,33 @@ namespace Payment.Infrastructure.Persistence.Migrations
                         });
 
                     b.Navigation("Code")
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Payment.Domain.Discounts.Discount", b =>
+                {
+                    b.OwnsOne("Payment.Domain.Discounts.DiscountPeriod", "Period", b1 =>
+                        {
+                            b1.Property<Guid>("DiscountId")
+                                .HasColumnType("uuid");
+
+                            b1.Property<DateOnly>("FirstDay")
+                                .HasColumnType("date")
+                                .HasColumnName("FirstDay");
+
+                            b1.Property<DateOnly>("LastDay")
+                                .HasColumnType("date")
+                                .HasColumnName("LastDay");
+
+                            b1.HasKey("DiscountId");
+
+                            b1.ToTable("Discounts", "payment");
+
+                            b1.WithOwner()
+                                .HasForeignKey("DiscountId");
+                        });
+
+                    b.Navigation("Period")
                         .IsRequired();
                 });
 

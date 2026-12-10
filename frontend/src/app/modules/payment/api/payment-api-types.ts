@@ -143,6 +143,31 @@ export interface CreateCouponDto {
   productId: string | null;
 }
 
+export type DiscountStatus = 'Scheduled' | 'Active' | 'Finished';
+
+export interface OwnerDiscountDto {
+  id: string;
+  products: OwnerProductDto[];
+  percent: number;
+  firstDay: string;
+  lastDay: string;
+  status: DiscountStatus;
+}
+
+export interface CreateDiscountDto {
+  productIds: string[];
+  percent: number;
+  firstDay: string;
+  lastDay: string;
+}
+
+export interface ChangeDiscountDto {
+  productIds: string[];
+  percent: number;
+  firstDay: string;
+  lastDay: string;
+}
+
 export type GiftCardStatus = 'Valid' | 'Redeemed' | 'Expired';
 
 export interface GiftCardDto {
