@@ -56,7 +56,7 @@ public class DetailFindingOverviewTests
         tourWithoutReachedDetails.AddKeyPoint(new KeyPoint("Prva", "Prva tačka.", "/images/prva.jpg", null, new Location(45.25, 19.85), true), 0);
         tourWithoutReachedDetails.AddKeyPoint(new KeyPoint("Druga", "Druga tačka.", "/images/druga.jpg", null, new Location(45.26, 19.86), true), 1);
         tourWithoutReachedDetails.AddKeyPointDetail(tourWithoutReachedDetails.KeyPoints[1].Id, "Zvono", "Zvono je izliveno u Pešti.", new DetailFrame(40, 40, 20, 20));
-        tourWithoutReachedDetails.Publish(new TourPricing(TourPricingType.Free, null));
+        tourWithoutReachedDetails.Publish(new TourPricing(TourPricingType.Free, null), []);
         var withDetails = Begin(tourWithDetails, Start);
         withDetails.ReachKeyPoint(tourWithDetails.KeyPoints[0].Id, false, Start.AddMinutes(10));
         var withoutReachedDetails = Begin(tourWithoutReachedDetails, Start.AddDays(1));
@@ -122,7 +122,7 @@ public class DetailFindingOverviewTests
         tour.AddKeyPointDetail(tour.KeyPoints[0].Id, "Kapija", "Kapija je stara dva veka.", new DetailFrame(10, 10, 20, 20));
         tour.AddKeyPointDetail(tour.KeyPoints[0].Id, "Grb", "Grb je postavljen posle rata.", new DetailFrame(50, 10, 20, 20));
         tour.AddKeyPointDetail(tour.KeyPoints[1].Id, "Zvono", "Zvono je izliveno u Pešti.", new DetailFrame(40, 40, 20, 20));
-        tour.Publish(new TourPricing(TourPricingType.Free, null));
+        tour.Publish(new TourPricing(TourPricingType.Free, null), []);
         return tour;
     }
 }

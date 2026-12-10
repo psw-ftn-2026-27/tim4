@@ -276,6 +276,19 @@ deliberately accepted trade-off: it keeps inter-module calls on the RPC model st
 already know, and the consistency gap is planned course material mid-semester, alongside
 distributed transactions. Do not introduce compensating machinery for it.
 
+## Scheduled jobs
+
+A consequence tied to a moment (a reminder before a gathering, the end of a discount, a
+periodic check) is never built with a timer or a hosted service inside a feature module.
+The platform module `Jobs` runs it: a module schedules, moves and cancels a one-time job
+through `IJobScheduler` in `Jobs.Contracts`, puts the job's code in an `IJobHandler` (or
+`IRecurringJobHandler` for a periodic job) registered in its own `AddXxxModule`, and makes
+the handler check whether its change was already made, because a job may run again. The
+guide, with examples, is `backend/Modules/Jobs/README.md`.
+
+A module sends a mail through `IMailSender` in `Mail.Contracts`, never with its own SMTP code;
+the guide is `backend/Modules/Mail/README.md`.
+
 ## Controllers
 
 Attribute-routed API controllers in `<Name>.Api`, one per use-case group, marked
@@ -354,6 +367,13 @@ another endpoint or by writing through a context.
 A contract with no endpoint is tested in its own module by calling it from a DI scope:
 Arrange opens `Factory.Services.CreateScope()` in a `using` and resolves `I<Name>Api`
 from it, and Act is one call on the contract.
+
+A command whose consequence is a job scheduled through `IJobScheduler` observes that job the
+same way, through `Factory.CreateContext<JobsDbContext>()`, read-only. This is the one
+context of another module a test may open: `Jobs.Infrastructure` lists the module's test
+project in `InternalsVisibleTo`, added by the platform team on request (today
+`Payment.Tests` and `Mail.Tests`). Observe a job by its kind and key, or by a value read
+from its deserialized payload, never by searching the payload text.
 
 **Seeds.** `Integration/Seeds/` holds one static class of named instances per aggregate
 and a module class gathering them in `All`. Instances are built only through

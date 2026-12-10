@@ -2,6 +2,8 @@ using System.Text.Json;
 using System.Text.Json.Serialization;
 using Exploration.Infrastructure.Persistence;
 using Exploration.Tests.Integration.Seeds;
+using Games.Infrastructure.Persistence;
+using Games.Tests.Integration.Seeds;
 using Microsoft.EntityFrameworkCore;
 using Payment.Infrastructure.Persistence;
 using Shared.Tests;
@@ -29,6 +31,7 @@ public abstract class BaseIntegrationTest
         Factory = factory;
         Factory.Reseed<ExplorationDbContext>(ExplorationSeed.All);
         Factory.Reseed<PaymentDbContext>([.. TourProductSeed.All, .. TourPurchaseSeed.All]);
+        Factory.Reseed<GamesDbContext>(GamesSeed.All);
     }
 
     // Key points stored before details existed have no Details in their JSON. The domain

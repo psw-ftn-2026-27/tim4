@@ -12,5 +12,10 @@ internal sealed class ShoppingCartRepository : IShoppingCartRepository
     public Task<ShoppingCart?> GetByUserIdAsync(Guid userId) => _context.ShoppingCarts
         .Include(cart => cart.Items).SingleOrDefaultAsync(cart => cart.UserId == userId);
 
+    public Task<List<ShoppingCart>> GetByProductIdsAsync(IReadOnlyCollection<Guid> productIds) => _context.ShoppingCarts
+        .Include(cart => cart.Items)
+        .Where(cart => cart.Items.Any(item => productIds.Contains(item.ProductId)))
+        .ToListAsync();
+
     public void Add(ShoppingCart cart) => _context.ShoppingCarts.Add(cart);
 }

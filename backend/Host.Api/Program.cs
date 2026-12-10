@@ -7,6 +7,10 @@ using Games.Infrastructure;
 using Host.Api;
 using Identity.Api;
 using Identity.Infrastructure;
+using Jobs.Api;
+using Jobs.Infrastructure;
+using Mail.Api;
+using Mail.Infrastructure;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.Extensions.FileProviders;
 using Microsoft.IdentityModel.Tokens;
@@ -33,7 +37,9 @@ builder.Services.AddControllers()
     .AddGamesControllers()
     .AddSocialControllers()
     .AddPaymentControllers()
-    .AddPositionsControllers();
+    .AddPositionsControllers()
+    .AddJobsControllers()
+    .AddMailControllers();
 
 builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
     .AddJwtBearer(options =>
@@ -54,7 +60,10 @@ builder.Services
     .AddGamesModule(builder.Configuration)
     .AddSocialModule(builder.Configuration)
     .AddPaymentModule(builder.Configuration)
-    .AddPositionsModule(builder.Configuration);
+    .AddPositionsModule(builder.Configuration)
+    .AddMailModule(builder.Configuration)
+    // Last, so every module's migrations have run before the job worker's first tick.
+    .AddJobsModule(builder.Configuration);
 
 var imageFolder = Path.Combine(builder.Environment.ContentRootPath, builder.Configuration["ImageStorage:Folder"]!);
 var imageRequestPath = builder.Configuration["ImageStorage:RequestPath"]!;

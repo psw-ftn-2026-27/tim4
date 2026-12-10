@@ -21,4 +21,7 @@ public sealed record AppliedCoupon
         DiscountPercent = coupon.DiscountPercent;
         Discount = discount;
     }
+
+    internal AppliedCoupon RecalculateFor(long price) =>
+        this with { Discount = Coupon.DiscountFor(DiscountPercent, price) };
 }
