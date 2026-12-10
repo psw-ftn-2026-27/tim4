@@ -219,20 +219,43 @@ public sealed class CartCheckoutCommandTests : BaseIntegrationTest
     }
 
     [Fact]
-    public async Task A_discount_that_ended_is_not_charged_even_before_its_job_reprices_the_cart()
+    public async Task A_discount_that_ended_is_not_charged_and_the_prepared_checkout_gets_the_new_price_without_the_job()
     {
         var client = Factory.CreateClientFor(ShoppingCartSeed.FinishedDiscountBuyer, "explorer");
-        var cart = ShoppingCartSeed.WithFinishedDiscount;
+        var seededCart = ShoppingCartSeed.WithFinishedDiscount;
 
-        var response = await client.PostAsJsonAsync($"/api/payment/cart/checkouts/{cart.CheckoutId}/confirm",
-            new ConfirmCheckoutDto(cart.TotalToPay));
+        var response = await client.PostAsJsonAsync($"/api/payment/cart/checkouts/{seededCart.CheckoutId}/confirm",
+            new ConfirmCheckoutDto(seededCart.TotalToPay));
 
         response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
         using var context = Factory.CreateContext<PaymentDbContext>();
+        var cart = await context.ShoppingCarts.Include(cart => cart.Items).SingleAsync(cart => cart.Id == seededCart.Id);
+        cart.TotalToPay.Should().Be(ProductSeed.CartOffer.Price);
+        cart.CheckoutId.Should().Be(seededCart.CheckoutId);
         (await context.Purchases.AnyAsync(purchase => purchase.UserId == ShoppingCartSeed.FinishedDiscountBuyer))
             .Should().BeFalse();
         var wallet = await context.Wallets.SingleAsync(wallet => wallet.UserId == ShoppingCartSeed.FinishedDiscountBuyer);
         wallet.Balance.Should().Be(WalletSeed.FinishedDiscountBuyerWithFullPrice.Balance);
+    }
+
+    [Fact]
+    public async Task Confirming_the_new_price_after_a_discount_ended_completes_the_purchase_without_the_job()
+    {
+        var client = Factory.CreateClientFor(ShoppingCartSeed.FinishedDiscountBuyer, "explorer");
+        var newPrice = (long)ProductSeed.CartOffer.Price;
+
+        var response = await client.PostAsJsonAsync(
+            $"/api/payment/cart/checkouts/{ShoppingCartSeed.WithFinishedDiscount.CheckoutId}/confirm",
+            new ConfirmCheckoutDto(newPrice));
+
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+        var purchaseId = await response.Content.ReadFromJsonAsync<Guid>(JsonOptions);
+        using var context = Factory.CreateContext<PaymentDbContext>();
+        var purchase = await context.Purchases.Include(purchase => purchase.Items)
+            .SingleAsync(purchase => purchase.Id == purchaseId);
+        purchase.Total.Should().Be(newPrice);
+        var wallet = await context.Wallets.SingleAsync(wallet => wallet.UserId == ShoppingCartSeed.FinishedDiscountBuyer);
+        wallet.Balance.Should().Be(WalletSeed.FinishedDiscountBuyerWithFullPrice.Balance - newPrice);
     }
 
     [Fact]

@@ -115,8 +115,11 @@ public sealed class CartCheckoutService
         var cart = await GetCartAsync(userId);
         var now = DateTime.UtcNow;
         // The job that reprices the carts may be late or fail, so the prices are brought up to date here too.
+        // Saved before the payment on purpose: when the total changed, Complete refuses the payment, and the
+        // buyer must see the new total and be able to confirm it. Without a change there is nothing to save.
         cart.UpdateDiscounts(
             await _discounts.GetByProductIdsAsync(cart.Items.Select(item => item.ProductId).ToList()), now);
+        await _unitOfWork.SaveChangesAsync();
         var wallet = await _wallets.GetByUserIdAsync(userId);
         if (wallet is null)
         {
