@@ -31,7 +31,8 @@ frontend/src/
     core/                    auth (state, interceptor, requireRole, login,
                              register), home (the tourist's start page reads
                              module endpoints, see below), not-found, design-preview
-                             (style guide), app.routes.ts                     [platform]
+                             (style guide), jobs (the administrator's jobs page),
+                             app.routes.ts                                    [platform]
     shared/
       util/                  serverMessage; format: dates, numbers, lengths     [platform]
       image-upload/          image field for a form, see "Image upload" below  [platform]
@@ -205,8 +206,9 @@ global class is added to `_components.scss`, show it on the overview page in the
 change. The sketches never call the server and are never imported by a module. The two
 exceptions are the "Simulator pozicije", "Ruta do sledeće tačke" and "Periodična provera"
 sections on `/design-preview/map`, which read and set the signed-in tourist's position through
-`shared/position`, and the `/design-preview/jobs` page, which schedules, moves and cancels the
-platform's probe jobs through its own service, for the administrator only.
+`shared/position`, the `/design-preview/jobs` page, which schedules, moves and cancels the
+platform's probe jobs through its own service, and the `/design-preview/mail` page, which asks
+for a probe mail through its own service, both for the administrator only.
 
 An entity's state is always shown with a state badge from the style guide (`.badge` with
 the modifier `/design-preview` lists for that state), never as its raw value.

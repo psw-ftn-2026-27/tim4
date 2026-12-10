@@ -3,6 +3,7 @@ import { requireRole } from '../auth/require-role';
 import { AdminChallenges } from './admin-challenges/admin-challenges';
 import { AdminWallet } from './admin-wallet/admin-wallet';
 import { JobsView } from './jobs-view/jobs-view';
+import { MailView } from './mail-view/mail-view';
 import { MapView } from './map-view/map-view';
 import { Overview } from './overview/overview';
 import { TourEditing } from './tour-editing/tour-editing';
@@ -22,6 +23,8 @@ export const designPreviewRoutes: Routes = [
   { path: 'map', component: MapView },
   // The probe page of scheduled jobs calls the server; its endpoints are administrator-only.
   { path: 'jobs', component: JobsView, canActivate: [requireRole('administrator')] },
+  // The probe page of mail calls the server; its endpoint is administrator-only.
+  { path: 'mail', component: MailView, canActivate: [requireRole('administrator')] },
   {
     path: 'prototype',
     loadChildren: () => import('./prototype/prototype.routes').then((m) => m.prototypeRoutes),

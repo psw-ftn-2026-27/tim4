@@ -25,11 +25,22 @@ internal static class ScheduledJobSeed
         ProbeJobHandler.ProbeKind, "interrupted-probe", "{\"shouldFail\":false}",
         new DateTime(2026, 1, 1, 12, 0, 0, DateTimeKind.Utc));
 
+    public static readonly ScheduledJob FailedReminder = new(
+        "tests.failed-reminder", "failed-reminder", string.Empty,
+        new DateTime(2026, 1, 1, 12, 0, 0, DateTimeKind.Utc));
+
     static ScheduledJobSeed()
     {
         CancelledProbe.Cancel();
         InterruptedProbe.Start(new DateTime(2026, 1, 1, 12, 0, 5, DateTimeKind.Utc));
+        FailedReminder.Start(new DateTime(2026, 1, 1, 12, 0, 0, DateTimeKind.Utc));
+        FailedReminder.Fail("Mail server nije dostupan.", new DateTime(2026, 1, 1, 12, 0, 0, DateTimeKind.Utc));
+        FailedReminder.Start(new DateTime(2026, 1, 1, 12, 1, 0, DateTimeKind.Utc));
+        FailedReminder.Fail("Mail server i dalje nije dostupan.", new DateTime(2026, 1, 1, 12, 1, 0, DateTimeKind.Utc));
+        FailedReminder.Start(new DateTime(2026, 1, 1, 12, 3, 0, DateTimeKind.Utc));
+        FailedReminder.Fail("Mail server odbija vezu.", new DateTime(2026, 1, 1, 12, 3, 0, DateTimeKind.Utc));
     }
 
-    public static ScheduledJob[] All => [DueProbe, DueFailingProbe, FutureProbe, CancelledProbe, InterruptedProbe];
+    public static ScheduledJob[] All =>
+        [DueProbe, DueFailingProbe, FutureProbe, CancelledProbe, InterruptedProbe, FailedReminder];
 }

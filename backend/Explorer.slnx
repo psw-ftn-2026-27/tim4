@@ -29,6 +29,14 @@
     <Project Path="Modules/Jobs/Jobs.Infrastructure/Jobs.Infrastructure.csproj" />
     <Project Path="Modules/Jobs/Jobs.Tests/Jobs.Tests.csproj" />
   </Folder>
+  <Folder Name="/Modules/Mail/">
+    <Project Path="Modules/Mail/Mail.Api/Mail.Api.csproj" />
+    <Project Path="Modules/Mail/Mail.Application/Mail.Application.csproj" />
+    <Project Path="Modules/Mail/Mail.Contracts/Mail.Contracts.csproj" />
+    <Project Path="Modules/Mail/Mail.Domain/Mail.Domain.csproj" />
+    <Project Path="Modules/Mail/Mail.Infrastructure/Mail.Infrastructure.csproj" />
+    <Project Path="Modules/Mail/Mail.Tests/Mail.Tests.csproj" />
+  </Folder>
   <Folder Name="/Modules/Payment/">
     <Project Path="Modules/Payment/Payment.Api/Payment.Api.csproj" />
     <Project Path="Modules/Payment/Payment.Application/Payment.Application.csproj" />
