@@ -52,8 +52,30 @@ public class NarrationValuesTests
     [InlineData(double.NaN)]
     public void Speech_speed_must_stay_within_the_allowed_range(double speed)
     {
-        var create = () => new VoiceSettings("sr-RS-Sophie", speed);
+        var create = () => new VoiceSettings("sr-zenski", speed);
 
         create.Should().Throw<DomainException>();
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("sr-RS-Sophie")]
+    [InlineData("SR-ZENSKI")]
+    public void Speech_voice_must_be_one_of_the_platforms_voices(string voice)
+    {
+        var create = () => new VoiceSettings(voice, 1);
+
+        create.Should().Throw<DomainException>();
+    }
+
+    [Theory]
+    [InlineData("sr-zenski", 0.5)]
+    [InlineData("sr-muski", 2)]
+    public void Speech_with_a_platform_voice_may_use_the_edges_of_the_speed_range(string voice, double speed)
+    {
+        var settings = new VoiceSettings(voice, speed);
+
+        settings.Voice.Should().Be(voice);
+        settings.Speed.Should().Be(speed);
     }
 }

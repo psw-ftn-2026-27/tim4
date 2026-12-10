@@ -123,7 +123,7 @@ public class NarrationEditingTests
         var tour = CreateDraftTour();
 
         var add = () => new NarrationEditing().AddTake(tour, tour.KeyPoints[0].Id, Author, null,
-            new NarrationTakeContent(source, Audio, Text, new VoiceSettings("sr-RS-Sophie", 1)), DateTime.UtcNow);
+            new NarrationTakeContent(source, Audio, Text, new VoiceSettings("sr-zenski", 1)), DateTime.UtcNow);
 
         add.Should().Throw<DomainException>();
     }

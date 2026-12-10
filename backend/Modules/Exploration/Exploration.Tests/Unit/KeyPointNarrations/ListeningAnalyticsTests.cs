@@ -196,7 +196,7 @@ public class ListeningAnalyticsTests
     private static KeyPointNarration Story(Tour tour, int keyPointIndex, NarrationSource source = NarrationSource.Recorded)
     {
         var editing = new NarrationEditing();
-        var voice = source == NarrationSource.Generated ? new VoiceSettings("sr-RS-zenski", 1) : null;
+        var voice = source == NarrationSource.Generated ? new VoiceSettings("sr-zenski", 1) : null;
         var narration = editing.AddTake(tour, tour.KeyPoints[keyPointIndex].Id, tour.AuthorId, null,
             new NarrationTakeContent(source, new AudioClip("prica.webm", TakeDuration), new Transcript("Ovde je nekada bila pijaca."), voice), DateTime.UtcNow);
         editing.ChooseActiveTake(tour, tour.AuthorId, narration, narration.Takes[0].Id);
