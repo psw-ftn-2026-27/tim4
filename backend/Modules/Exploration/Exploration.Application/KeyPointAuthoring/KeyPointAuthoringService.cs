@@ -1,5 +1,6 @@
 using Exploration.Application.Tours;
 using Exploration.Domain.Tours;
+using Games.Contracts;
 using Shared.Application;
 using Shared.Domain.Exceptions;
 using Shared.Domain.Images;
@@ -10,12 +11,15 @@ public sealed class KeyPointAuthoringService
 {
     private readonly ITourRepository _tourRepository;
     private readonly IImageStorage _imageStorage;
+    private readonly IGamesApi _gamesApi;
     private readonly IUnitOfWork _unitOfWork;
 
-    public KeyPointAuthoringService(ITourRepository tourRepository, IImageStorage imageStorage, IUnitOfWork unitOfWork)
+    public KeyPointAuthoringService(ITourRepository tourRepository, IImageStorage imageStorage, IGamesApi gamesApi,
+        IUnitOfWork unitOfWork)
     {
         _tourRepository = tourRepository;
         _imageStorage = imageStorage;
+        _gamesApi = gamesApi;
         _unitOfWork = unitOfWork;
     }
 
@@ -80,6 +84,27 @@ public sealed class KeyPointAuthoringService
         var tour = await GetOwnedTourAsync(tourId, authorId);
 
         tour.RemoveKeyPointDetail(keyPointId, detailId);
+        await _unitOfWork.SaveChangesAsync();
+    }
+
+    public async Task AttachChallengeAsync(Guid tourId, Guid keyPointId, Guid authorId, AttachChallengeDto dto)
+    {
+        var tour = await GetOwnedTourAsync(tourId, authorId);
+        var challenge = new KeyPointChallenge(dto.Kind, dto.ChallengeId);
+        var location = tour.GetKeyPoint(keyPointId).Location;
+        var nearby = await _gamesApi.FindActiveChallengesNearAsync(
+            location.Latitude, location.Longitude, KeyPointChallenge.MaximumDistanceInMeters);
+        var isAvailableNearby = nearby.Any(found => GamesChallenges.ToKeyPointChallenge(found.Challenge) == challenge);
+
+        tour.AttachChallenge(keyPointId, challenge, isAvailableNearby);
+        await _unitOfWork.SaveChangesAsync();
+    }
+
+    public async Task DetachChallengeAsync(Guid tourId, Guid keyPointId, Guid authorId)
+    {
+        var tour = await GetOwnedTourAsync(tourId, authorId);
+
+        tour.DetachChallenge(keyPointId);
         await _unitOfWork.SaveChangesAsync();
     }
 

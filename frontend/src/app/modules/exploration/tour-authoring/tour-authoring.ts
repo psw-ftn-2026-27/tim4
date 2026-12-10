@@ -3,6 +3,7 @@ import { Injectable, inject } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import { Analytics } from '../../../shared/analytics/analytics';
 import {
+  AttachChallengeDto,
   CreateTourDto,
   KeyPointDetailsDto,
   PublishTourDto,
@@ -88,6 +89,19 @@ export class TourAuthoring {
         `${BASE_URL}/${tourId}/key-points/${keyPointId}/details/${detailId}`,
         dto,
       ),
+    );
+  }
+
+  // Binds the challenge to the key point, or replaces the one already bound.
+  async attachChallenge(tourId: string, keyPointId: string, dto: AttachChallengeDto): Promise<void> {
+    await firstValueFrom(
+      this.http.put<void>(`${BASE_URL}/${tourId}/key-points/${keyPointId}/challenge`, dto),
+    );
+  }
+
+  async detachChallenge(tourId: string, keyPointId: string): Promise<void> {
+    await firstValueFrom(
+      this.http.delete<void>(`${BASE_URL}/${tourId}/key-points/${keyPointId}/challenge`),
     );
   }
 

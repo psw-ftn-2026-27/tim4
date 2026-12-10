@@ -7,8 +7,18 @@ import { EditorSteps } from '../editor-steps/editor-steps';
 import { LocationMap, MapCoordinates, MapLocation } from '../../../../shared/map/location-map';
 import { formatKm } from '../../../../shared/util/format';
 import { serverMessage } from '../../../../shared/util/server-message';
-import { KeyPointDto, TourDto } from '../../api/exploration-api-types';
+import {
+  ChallengeKind,
+  ChallengeSuggestionDto,
+  KeyPointDto,
+  TourDto,
+} from '../../api/exploration-api-types';
 import { TourAuthoring } from '../tour-authoring';
+
+export const challengeKindLabels: Record<ChallengeKind, string> = {
+  Quiz: 'Kviz',
+  LocationChallenge: 'Lokacijski izazov',
+};
 
 const EMPTY_KEY_POINT = {
   name: '',
@@ -50,6 +60,18 @@ export class TourKeyPoints {
   protected readonly editedKeyPoint = signal<KeyPointDto | null>(null);
   // The key point waiting for the author to confirm its removal.
   protected readonly removedKeyPoint = signal<KeyPointDto | null>(null);
+
+  // The key point whose card shows the challenge suggestions, and the suggestions for it.
+  protected readonly challengeKeyPoint = signal<KeyPointDto | null>(null);
+  protected readonly suggestions = httpResource<ChallengeSuggestionDto[]>(() => {
+    const keyPoint = this.challengeKeyPoint();
+    return keyPoint === null
+      ? undefined
+      : `/api/exploration/tours/mine/${this.id()}/key-points/${keyPoint.id}/challenge-suggestions`;
+  });
+  protected readonly challengeError = signal<string | null>(null);
+  protected readonly challengeKindLabels = challengeKindLabels;
+  protected readonly formatKm = formatKm;
 
   protected readonly image = signal<File | null>(null);
   protected readonly pending = signal(false);
@@ -181,10 +203,62 @@ export class TourKeyPoints {
     }
   }
 
+  protected openChallenges(keyPoint: KeyPointDto): void {
+    this.error.set(null);
+    this.notice.set(null);
+    this.challengeError.set(null);
+    this.challengeKeyPoint.set(keyPoint);
+  }
+
+  protected closeChallenges(): void {
+    this.challengeKeyPoint.set(null);
+    this.challengeError.set(null);
+  }
+
+  // Binds the chosen challenge; on a key point that already has one, it replaces it.
+  protected async attachChallenge(suggestion: ChallengeSuggestionDto): Promise<void> {
+    const keyPoint = this.challengeKeyPoint();
+    if (keyPoint === null) {
+      return;
+    }
+    this.pending.set(true);
+    this.challengeError.set(null);
+    try {
+      await this.tourAuthoring.attachChallenge(this.id(), keyPoint.id, {
+        kind: suggestion.kind,
+        challengeId: suggestion.challengeId,
+      });
+      this.notice.set('Izazov je vezan.');
+      this.closeChallenges();
+      this.keyPoints.reload();
+    } catch (failure) {
+      this.challengeError.set(serverMessage(failure, 'Izazov nije moguće vezati.'));
+    } finally {
+      this.pending.set(false);
+    }
+  }
+
+  // Undone by binding again, so it asks for no confirmation.
+  protected async detachChallenge(keyPoint: KeyPointDto): Promise<void> {
+    this.pending.set(true);
+    this.error.set(null);
+    this.notice.set(null);
+    try {
+      await this.tourAuthoring.detachChallenge(this.id(), keyPoint.id);
+      this.notice.set('Izazov je uklonjen.');
+      this.keyPoints.reload();
+    } catch (failure) {
+      this.error.set(serverMessage(failure, 'Izazov nije moguće ukloniti.'));
+    } finally {
+      this.pending.set(false);
+    }
+  }
+
   private openForm(keyPoint: KeyPointDto | null, values: typeof EMPTY_KEY_POINT): void {
     this.error.set(null);
     this.notice.set(null);
     this.image.set(null);
+    this.closeChallenges();
     this.editedKeyPoint.set(keyPoint);
     this.form().reset(values);
     this.formOpen.set(true);

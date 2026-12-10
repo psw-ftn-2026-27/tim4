@@ -346,6 +346,25 @@ namespace Exploration.Infrastructure.Persistence.Migrations
                                         .HasForeignKey("KeyPointTourId", "KeyPoint__synthesizedOrdinal");
                                 });
 
+                            b1.OwnsOne("Exploration.Domain.Tours.KeyPointChallenge", "Challenge", b2 =>
+                                {
+                                    b2.Property<Guid>("KeyPointTourId");
+
+                                    b2.Property<int>("KeyPoint__synthesizedOrdinal");
+
+                                    b2.Property<Guid>("ChallengeId");
+
+                                    b2.Property<string>("Kind")
+                                        .IsRequired();
+
+                                    b2.HasKey("KeyPointTourId", "KeyPoint__synthesizedOrdinal");
+
+                                    b2.ToTable("Tours", "exploration");
+
+                                    b2.WithOwner()
+                                        .HasForeignKey("KeyPointTourId", "KeyPoint__synthesizedOrdinal");
+                                });
+
                             b1.OwnsMany("Exploration.Domain.Tours.KeyPointDetail", "Details", b2 =>
                                 {
                                     b2.Property<Guid>("KeyPointTourId");
@@ -397,6 +416,8 @@ namespace Exploration.Infrastructure.Persistence.Migrations
                                     b2.Navigation("Frame")
                                         .IsRequired();
                                 });
+
+                            b1.Navigation("Challenge");
 
                             b1.Navigation("Details");
 
