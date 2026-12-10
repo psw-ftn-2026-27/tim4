@@ -21,6 +21,8 @@
     <ProjectReference Include="..\Modules\Payment\Payment.Infrastructure\Payment.Infrastructure.csproj" />
     <ProjectReference Include="..\Modules\Positions\Positions.Api\Positions.Api.csproj" />
     <ProjectReference Include="..\Modules\Positions\Positions.Infrastructure\Positions.Infrastructure.csproj" />
+    <ProjectReference Include="..\Modules\Jobs\Jobs.Api\Jobs.Api.csproj" />
+    <ProjectReference Include="..\Modules\Jobs\Jobs.Infrastructure\Jobs.Infrastructure.csproj" />
   </ItemGroup>
 
 </Project>

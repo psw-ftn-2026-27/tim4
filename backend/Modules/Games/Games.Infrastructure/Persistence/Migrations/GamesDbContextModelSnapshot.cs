@@ -28,14 +28,16 @@ namespace Games.Infrastructure.Persistence.Migrations
                     b.Property<Guid>("Id")
                         .HasColumnType("uuid");
 
-                    b.Property<Guid>("ChallengeId")
-                        .HasColumnType("uuid");
-
-                    b.Property<int>("ChallengeType")
-                        .HasColumnType("integer");
-
                     b.Property<DateTime>("EarnedAt")
                         .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("Source")
+                        .HasColumnType("integer")
+                        .HasColumnName("ChallengeType");
+
+                    b.Property<Guid>("SourceId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("ChallengeId");
 
                     b.Property<Guid>("UserId")
                         .HasColumnType("uuid");
@@ -45,8 +47,11 @@ namespace Games.Infrastructure.Persistence.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("UserId", "ChallengeType", "ChallengeId")
-                        .IsUnique();
+                    b.HasIndex("UserId", "EarnedAt", "Id");
+
+                    b.HasIndex("UserId", "Source", "SourceId")
+                        .IsUnique()
+                        .HasDatabaseName("IX_XpAwards_UserId_ChallengeType_ChallengeId");
 
                     b.ToTable("XpAwards", "games");
                 });
@@ -66,6 +71,9 @@ namespace Games.Infrastructure.Persistence.Migrations
 
                     b.Property<double>("StartLongitude")
                         .HasColumnType("double precision");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("integer");
 
                     b.Property<int>("XpReward")
                         .HasColumnType("integer");
@@ -110,6 +118,52 @@ namespace Games.Infrastructure.Persistence.Migrations
                         .IsUnique();
 
                     b.ToTable("LocationChallengeAttempts", "games");
+                });
+
+            modelBuilder.Entity("Games.Domain.PersonalGoals.PersonalGoal", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<int?>("ActiveSlot")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime>("Deadline")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime?>("FulfilledAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("Progress")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<int>("Target")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Type")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("Version")
+                        .IsConcurrencyToken()
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UserId", "ActiveSlot")
+                        .IsUnique();
+
+                    b.ToTable("PersonalGoals", "games");
                 });
 
             modelBuilder.Entity("Games.Domain.QuizAttempts.QuizAttempt", b =>

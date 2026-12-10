@@ -111,6 +111,11 @@
               @if (editedKeyPoint(); as keyPoint) {
                 <img class="stored-image" [src]="keyPoint.imageAddress" [alt]="keyPoint.name" />
                 <p class="meta">Izaberite novu sliku samo ako želite da zamenite ovu.</p>
+                @if (keyPoint.detailCount > 0) {
+                  <p class="error">
+                    Ova tačka ima {{ keyPoint.detailCount }} detalja. Zamenom slike biće obrisani.
+                  </p>
+                }
               }
               <app-image-upload (imageChange)="image.set($event)" />
             </div>
@@ -165,24 +170,37 @@
                       Odustani
                     </button>
                   </div>
-                } @else if (isDraft()) {
+                } @else {
                   <p class="key-point__actions">
-                    <button
-                      class="quiet"
-                      type="button"
-                      [disabled]="pending() || formOpen() || removedKeyPoint() !== null"
-                      (click)="startEdit(keyPoint)"
+                    <a
+                      class="button"
+                      [routerLink]="[
+                        '/exploration/mine',
+                        tour.id,
+                        'key-points',
+                        keyPoint.id,
+                        'details',
+                      ]"
+                      >Detalji</a
                     >
-                      Izmeni
-                    </button>
-                    <button
-                      class="quiet quiet--danger"
-                      type="button"
-                      [disabled]="pending() || formOpen() || removedKeyPoint() !== null"
-                      (click)="startRemove(keyPoint)"
-                    >
-                      Ukloni…
-                    </button>
+                    @if (isDraft()) {
+                      <button
+                        class="quiet"
+                        type="button"
+                        [disabled]="pending() || formOpen() || removedKeyPoint() !== null"
+                        (click)="startEdit(keyPoint)"
+                      >
+                        Izmeni
+                      </button>
+                      <button
+                        class="quiet quiet--danger"
+                        type="button"
+                        [disabled]="pending() || formOpen() || removedKeyPoint() !== null"
+                        (click)="startRemove(keyPoint)"
+                      >
+                        Ukloni…
+                      </button>
+                    }
                   </p>
                 }
               </div>

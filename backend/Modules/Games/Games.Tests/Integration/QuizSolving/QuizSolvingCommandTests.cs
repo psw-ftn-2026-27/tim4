@@ -106,9 +106,12 @@ public class QuizSolvingCommandTests : BaseIntegrationTest
         attempt.CompletedAt.Should().NotBeNull();
         assertContext.XpAwards.Count().Should().Be(awardCountBefore + 1);
         var award = assertContext.XpAwards.Single(award =>
-            award.UserId == WellKnownUsers.Explorer && award.ChallengeType == ChallengeType.Quiz
-            && award.ChallengeId == seeded.QuizId);
+            award.UserId == WellKnownUsers.Explorer && award.Source == XpSource.Quiz
+            && award.SourceId == seeded.QuizId);
         award.EarnedAt.Should().Be(attempt.CompletedAt!.Value);
+        var goal = assertContext.PersonalGoals.Single(item => item.Id == PersonalGoalSeed.ExplorerQuizGoal.Id);
+        goal.Progress.Should().Be(goal.Target);
+        goal.FulfilledAt.Should().Be(award.EarnedAt);
     }
 
     [Fact]

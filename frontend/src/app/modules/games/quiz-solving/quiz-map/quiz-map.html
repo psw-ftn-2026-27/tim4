@@ -16,7 +16,11 @@
     <section class="split__side" aria-label="Izazovi">
       @if (selected(); as c) {
         <!-- ===== The chosen challenge ===== -->
-        <button class="back" type="button" (click)="select(null)">← Svi izazovi</button>
+        @if (routeSelection()) {
+          <a class="back" routerLink="/games">← Svi izazovi</a>
+        } @else {
+          <button class="back" type="button" (click)="select(null)">← Svi izazovi</button>
+        }
 
         <div class="split__list detail">
           <header class="detail-head">
@@ -108,8 +112,18 @@
                 } @else if (solved()) {
                   <div class="won" role="status">
                     <span class="won__xp">+{{ awardedXp() }} XP</span>
-                    @if (run.hasValue() && run.value().completionMessage; as message) {
-                      <p>{{ message }}</p>
+                    @if (completionMessageParts().length) {
+                      <p>
+                        @for (part of completionMessageParts(); track $index) {
+                          @if (part.quizId) {
+                            <a [routerLink]="['/games/quizzes', part.quizId, 'map']">{{
+                              part.text
+                            }}</a>
+                          } @else {
+                            {{ part.text }}
+                          }
+                        }
+                      </p>
                     }
                   </div>
                 } @else if (checking()) {
@@ -157,8 +171,7 @@
                   <h2>Lokacijski izazov</h2>
                   <p>
                     {{ location.pointCount }} skrivenih mesta oko početne tačke. Posle aktivacije
-                    dobijate fotografiju svakog mesta, a tačka se priznaje kada stanete na samo
-                    mesto (5 m).
+                    dobijate fotografiju svakog mesta. Tačka se priznaje ako ste na najviše 20 m od nje.
                   </p>
                   <a
                     class="button button--primary main"

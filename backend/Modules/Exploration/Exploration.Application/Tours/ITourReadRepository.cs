@@ -28,4 +28,8 @@ public interface ITourReadRepository
 
     // Null when the tour does not exist or belongs to another author.
     Task<List<KeyPointDto>?> GetKeyPointsOfAuthoredTourAsync(Guid tourId, Guid authorId);
+
+    // Null when the tour does not exist, belongs to another author, or has no such key point.
+    // The details are in the order of the key point.
+    Task<KeyPointWithDetailsDto?> GetKeyPointDetailsOfAuthoredTourAsync(Guid tourId, Guid keyPointId, Guid authorId);
 }

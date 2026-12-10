@@ -22,4 +22,9 @@ internal sealed class LocationChallengeRepository : ILocationChallengeRepository
     {
         _context.LocationChallenges.Add(challenge);
     }
+
+    public void Remove(LocationChallenge challenge)
+    {
+        _context.LocationChallenges.Remove(challenge);
+    }
 }

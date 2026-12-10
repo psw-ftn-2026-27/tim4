@@ -12,10 +12,10 @@ public sealed class LocationChallengeBrowsingQueries
         _repository = repository;
     }
 
-    public Task<PageResult<LocationChallengeDto>> GetPageAsync(int page, int pageSize)
+    public Task<PageResult<LocationChallengeDto>> GetPageAsync(Guid userId, bool isAdministrator, int page, int pageSize)
     {
         pageSize = Math.Clamp(pageSize, 1, 100);
         page = Math.Clamp(page, 1, int.MaxValue / pageSize);
-        return _repository.GetPageAsync(page, pageSize);
+        return _repository.GetPageAsync(userId, isAdministrator, page, pageSize);
     }
 }

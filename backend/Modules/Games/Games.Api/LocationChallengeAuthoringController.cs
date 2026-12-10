@@ -45,6 +45,48 @@ public sealed class LocationChallengeAuthoringController : ControllerBase
         return CreatedAtAction(nameof(GetDetails), new { id }, id);
     }
 
+    [HttpPost("{id:guid}/publish")]
+    public async Task<ActionResult<object>> Publish(Guid id)
+    {
+        await _service.PublishAsync(id);
+        return NoContent();
+    }
+
+    [HttpPost("{id:guid}/retire")]
+    public async Task<ActionResult<object>> Retire(Guid id)
+    {
+        await _service.RetireAsync(id);
+        return NoContent();
+    }
+
+    [HttpPost("{id:guid}/return-to-draft")]
+    public async Task<ActionResult<object>> ReturnToDraft(Guid id)
+    {
+        await _service.ReturnToDraftAsync(id);
+        return NoContent();
+    }
+
+    [HttpPost("{id:guid}/unarchive")]
+    public async Task<ActionResult<object>> Unarchive(Guid id)
+    {
+        await _service.UnarchiveAsync(id);
+        return NoContent();
+    }
+
+    [HttpPost("{id:guid}/archive")]
+    public async Task<ActionResult<object>> Archive(Guid id)
+    {
+        await _service.ArchiveAsync(id);
+        return NoContent();
+    }
+
+    [HttpDelete("{id:guid}")]
+    public async Task<ActionResult<object>> Delete(Guid id)
+    {
+        await _service.DeleteAsync(id);
+        return NoContent();
+    }
+
     public sealed record LocationChallengeForm(
         string Name, [BindRequired] double StartLatitude, [BindRequired] double StartLongitude,
         int XpReward, List<HiddenLocationForm>? Points);

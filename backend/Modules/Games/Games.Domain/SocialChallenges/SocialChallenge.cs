@@ -38,9 +38,9 @@ public sealed class SocialChallenge : AggregateRoot
 
     public void Publish()
     {
-        if (Status != SocialChallengeStatus.Draft)
+        if (Status != SocialChallengeStatus.Draft && Status != SocialChallengeStatus.Retired)
         {
-            throw new DomainException("Moguće je objaviti samo nacrt izazova.");
+            throw new DomainException("Možete objaviti samo nacrt ili povučeni izazov.");
         }
 
         _ = new ChallengeLocation(Latitude, Longitude);
@@ -52,6 +52,26 @@ public sealed class SocialChallenge : AggregateRoot
         if (Status != SocialChallengeStatus.Published)
         {
             throw new DomainException("Moguće je povući samo objavljen izazov.");
+        }
+
+        Status = SocialChallengeStatus.Retired;
+    }
+
+    public void ReturnToDraft()
+    {
+        if (Status != SocialChallengeStatus.Published)
+        {
+            throw new DomainException("Samo objavljeni sadržaj možete vratiti u nacrt.");
+        }
+
+        Status = SocialChallengeStatus.Draft;
+    }
+
+    public void Unarchive()
+    {
+        if (Status != SocialChallengeStatus.Archived)
+        {
+            throw new DomainException("Samo arhivirani sadržaj možete vratiti u povučeno stanje.");
         }
 
         Status = SocialChallengeStatus.Retired;

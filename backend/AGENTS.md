@@ -276,6 +276,16 @@ deliberately accepted trade-off: it keeps inter-module calls on the RPC model st
 already know, and the consistency gap is planned course material mid-semester, alongside
 distributed transactions. Do not introduce compensating machinery for it.
 
+## Scheduled jobs
+
+A consequence tied to a moment (a reminder before a gathering, the end of a discount, a
+periodic check) is never built with a timer or a hosted service inside a feature module.
+The platform module `Jobs` runs it: a module schedules, moves and cancels a one-time job
+through `IJobScheduler` in `Jobs.Contracts`, puts the job's code in an `IJobHandler` (or
+`IRecurringJobHandler` for a periodic job) registered in its own `AddXxxModule`, and makes
+the handler check whether its change was already made, because a job may run again. The
+guide, with examples, is `backend/Modules/Jobs/README.md`.
+
 ## Controllers
 
 Attribute-routed API controllers in `<Name>.Api`, one per use-case group, marked
