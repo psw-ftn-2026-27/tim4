@@ -103,6 +103,21 @@ public class KeyPointAuthoringQueryTests : BaseIntegrationTest
     }
 
     [Fact]
+    public async Task Author_sees_the_name_of_the_challenge_bound_to_a_key_point_and_that_it_is_still_available()
+    {
+        var client = Factory.CreateClientFor(WellKnownUsers.Explorer, "explorer");
+        var tour = TourSeed.DraftWithBoundLocationChallenge;
+
+        var response = await client.GetAsync($"/api/exploration/tours/mine/{tour.Id}/key-points");
+
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+        var keyPoints = (await response.Content.ReadFromJsonAsync<List<KeyPointDto>>(JsonOptions))!;
+        keyPoints.Single(point => point.Id == tour.KeyPoints[0].Id).Challenge.Should().Be(new KeyPointChallengeDto(
+            ChallengeKind.LocationChallenge, LocationChallengeSeed.SinglePointChallenge.Id, LocationChallengeSeed.SinglePointChallenge.Name, true));
+        keyPoints.Single(point => point.Id == tour.KeyPoints[1].Id).Challenge.Should().BeNull();
+    }
+
+    [Fact]
     public async Task Challenge_bound_to_another_key_point_of_the_tour_is_not_offered()
     {
         var client = Factory.CreateClientFor(WellKnownUsers.Explorer, "explorer");

@@ -323,6 +323,20 @@ public class KeyPointAuthoringCommandTests : BaseIntegrationTest
     }
 
     [Fact]
+    public async Task Author_removes_the_challenge_bound_to_a_key_point_of_their_draft_tour()
+    {
+        var client = Factory.CreateClientFor(WellKnownUsers.Explorer, "explorer");
+        var tour = TourSeed.DraftWithBoundLocationChallenge;
+        var keyPoint = tour.KeyPoints[0];
+
+        var response = await client.DeleteAsync($"/api/exploration/tours/{tour.Id}/key-points/{keyPoint.Id}/challenge");
+
+        response.StatusCode.Should().Be(HttpStatusCode.NoContent);
+        using var assertContext = Factory.CreateContext<ExplorationDbContext>();
+        assertContext.Tours.Single(t => t.Id == tour.Id).KeyPoints[0].Challenge.Should().BeNull();
+    }
+
+    [Fact]
     public async Task Challenge_that_games_does_not_report_as_active_near_the_key_point_is_not_bound()
     {
         var client = Factory.CreateClientFor(WellKnownUsers.Explorer, "explorer");
