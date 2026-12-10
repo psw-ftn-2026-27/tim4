@@ -9,6 +9,7 @@ internal static class DiscountSeed
     public static readonly Discount ExplorerEndedEarly;
     public static readonly Discount ExplorerActive;
     public static readonly Discount ExplorerScheduled;
+    public static readonly Discount ExplorerScheduledLater;
     public static readonly Discount SecondExplorerScheduled;
     public static readonly Discount[] All;
 
@@ -31,8 +32,11 @@ internal static class DiscountSeed
             [ProductSeed.ExpensiveOffer, ProductSeed.DiscountOffer], [],
             [ProductSeed.ExpensiveOffer.Id, ProductSeed.DiscountOffer.Id], 20,
             new DiscountPeriod(today.AddDays(10), today.AddDays(15)), now);
+        ExplorerScheduledLater = planning.Plan(WellKnownUsers.Explorer, [ProductSeed.DiscountOffer], [],
+            [ProductSeed.DiscountOffer.Id], 35, new DiscountPeriod(today.AddDays(60), today.AddDays(65)), now);
         SecondExplorerScheduled = planning.Plan(WellKnownUsers.SecondExplorer, [ProductSeed.ExistingOffer], [],
             [ProductSeed.ExistingOffer.Id], 50, new DiscountPeriod(today.AddDays(10), today.AddDays(15)), now);
-        All = [ExplorerFinished, ExplorerEndedEarly, ExplorerActive, ExplorerScheduled, SecondExplorerScheduled];
+        All = [ExplorerFinished, ExplorerEndedEarly, ExplorerActive, ExplorerScheduled, ExplorerScheduledLater,
+            SecondExplorerScheduled];
     }
 }

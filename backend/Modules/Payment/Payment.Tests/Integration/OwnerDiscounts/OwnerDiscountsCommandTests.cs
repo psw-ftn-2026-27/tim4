@@ -62,6 +62,45 @@ public sealed class OwnerDiscountsCommandTests : BaseIntegrationTest
         (await context.Discounts.CountAsync()).Should().Be(before);
     }
 
+    [Fact]
+    public async Task Overlapping_discounts_created_at_the_same_moment_are_saved_only_once()
+    {
+        var client = Factory.CreateClientFor(WellKnownUsers.Explorer, "explorer");
+        var dto = new CreateDiscountDto([ProductSeed.ExpensiveOffer.Id], 30, Today.AddDays(16), Today.AddDays(20));
+        int before;
+        using (var arrangeContext = Factory.CreateContext<PaymentDbContext>())
+        {
+            before = await arrangeContext.Discounts.CountAsync();
+        }
+
+        var responses = await Task.WhenAll(Enumerable.Range(0, 10)
+            .Select(_ => client.PostAsJsonAsync("/api/payment/discounts", dto)));
+
+        responses.Should().ContainSingle(response => response.StatusCode == HttpStatusCode.NoContent);
+        responses.Should().OnlyContain(response => response.StatusCode == HttpStatusCode.NoContent
+            || response.StatusCode == HttpStatusCode.BadRequest || response.StatusCode == HttpStatusCode.Conflict);
+        using var context = Factory.CreateContext<PaymentDbContext>();
+        (await context.Discounts.CountAsync()).Should().Be(before + 1);
+    }
+
+    [Fact]
+    public async Task Different_discounts_changed_at_the_same_moment_do_not_end_up_overlapping()
+    {
+        var client = Factory.CreateClientFor(WellKnownUsers.Explorer, "explorer");
+        var firstDay = Today.AddDays(40);
+        var dto = new ChangeDiscountDto([ProductSeed.DiscountOffer.Id], 30, firstDay, firstDay.AddDays(5));
+        Guid[] discountIds = [DiscountSeed.ExplorerScheduled.Id, DiscountSeed.ExplorerScheduledLater.Id];
+
+        var responses = await Task.WhenAll(Enumerable.Range(0, 10)
+            .Select(index => client.PutAsJsonAsync($"/api/payment/discounts/{discountIds[index % 2]}", dto)));
+
+        responses.Should().Contain(response => response.StatusCode == HttpStatusCode.NoContent);
+        responses.Should().OnlyContain(response => response.StatusCode == HttpStatusCode.NoContent
+            || response.StatusCode == HttpStatusCode.BadRequest || response.StatusCode == HttpStatusCode.Conflict);
+        using var context = Factory.CreateContext<PaymentDbContext>();
+        (await context.Discounts.CountAsync(discount => discount.Period.FirstDay == firstDay)).Should().Be(1);
+    }
+
     [Theory]
     [InlineData(false)]
     [InlineData(true)]

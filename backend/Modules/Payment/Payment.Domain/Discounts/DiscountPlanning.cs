@@ -12,7 +12,9 @@ public sealed class DiscountPlanning
         var products = GetDiscountableProducts(ownerId, ownerProducts, productIds);
         EnsureNotDiscounted(products, period, existingDiscounts);
 
-        return new Discount(ownerId, productIds, percent, period, now);
+        var discount = new Discount(ownerId, productIds, percent, period, now);
+        products.ForEach(product => product.MarkDiscountsChanged());
+        return discount;
     }
 
     public void PlanChange(Discount discount, Guid ownerId, IReadOnlyCollection<Product> ownerProducts,
@@ -23,7 +25,10 @@ public sealed class DiscountPlanning
         var products = GetDiscountableProducts(ownerId, ownerProducts, productIds);
         EnsureNotDiscounted(products, period, existingDiscounts.Where(existing => existing.Id != discount.Id));
 
+        var previousProducts = ownerProducts.Where(product => discount.ProductIds.Contains(product.Id));
+        var affectedProducts = products.Union(previousProducts).ToList();
         discount.Change(ownerId, productIds, percent, period, now);
+        affectedProducts.ForEach(product => product.MarkDiscountsChanged());
     }
 
     private static List<Product> GetDiscountableProducts(Guid ownerId, IReadOnlyCollection<Product> ownerProducts,

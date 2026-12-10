@@ -24,6 +24,7 @@ public sealed class OwnerDiscountsService
     public async Task CreateDiscountAsync(Guid ownerId, CreateDiscountDto dto)
     {
         var period = new DiscountPeriod(dto.FirstDay, dto.LastDay);
+        // Products are loaded first: a discount saved after this point changes their version and stops this command.
         var ownerProducts = await _products.GetByOwnerAsync(ownerId);
         var existingDiscounts = await _discounts.GetByOwnerInPeriodAsync(ownerId, period);
         var discount = _discountPlanning.Plan(ownerId, ownerProducts, existingDiscounts, dto.ProductIds,
@@ -34,9 +35,10 @@ public sealed class OwnerDiscountsService
 
     public async Task ChangeDiscountAsync(Guid ownerId, Guid discountId, ChangeDiscountDto dto)
     {
-        var discount = await GetDiscountAsync(discountId);
         var period = new DiscountPeriod(dto.FirstDay, dto.LastDay);
+        // Products are loaded first: a discount saved after this point changes their version and stops this command.
         var ownerProducts = await _products.GetByOwnerAsync(ownerId);
+        var discount = await GetDiscountAsync(discountId);
         var existingDiscounts = await _discounts.GetByOwnerInPeriodAsync(ownerId, period);
         _discountPlanning.PlanChange(discount, ownerId, ownerProducts, existingDiscounts, dto.ProductIds,
             dto.Percent, period, DateTime.UtcNow);
