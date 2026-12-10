@@ -108,6 +108,10 @@
       @if (isFull()) {
         <p class="meta">Tačka već ima {{ maxTakes }} verzija priče.</p>
       } @else {
+        <div class="form-actions">
+          <a class="button" [routerLink]="['studio']">🎙 Snimi u studiju</a>
+        </div>
+
         <form class="card stack add-form" (submit)="add($event)">
           <h2>Nova verzija</h2>
 
