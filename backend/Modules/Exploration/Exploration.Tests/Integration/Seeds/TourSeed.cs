@@ -18,6 +18,7 @@ internal static class TourSeed
     public static readonly Tour ArchivedOldTownWalk;
     public static readonly Tour DraftWithKeyPoints;
     public static readonly Tour DraftWithFullyDetailedKeyPoint;
+    public static readonly Tour PublishableLimanWithUnchosenStory;
 
     static TourSeed()
     {
@@ -32,6 +33,11 @@ internal static class TourSeed
         DraftWithFullyDetailedKeyPoint.AddKeyPointDetail(DraftWithFullyDetailedKeyPoint.KeyPoints[0].Id, "Gradska kuća", "Zgrada je podignuta 1895. godine.", new DetailFrame(60, 20, 30, 40));
         DraftWithFullyDetailedKeyPoint.AddKeyPointDetail(DraftWithFullyDetailedKeyPoint.KeyPoints[0].Id, "Hotel Vojvodina", "Najstariji hotel u gradu.", new DetailFrame(0, 60, 25, 40));
         DraftWithFullyDetailedKeyPoint.AddKeyPointDetail(DraftWithFullyDetailedKeyPoint.KeyPoints[0].Id, "Palata Tanurdžić", "Palata je zatvarala trg sa juga.", new DetailFrame(70, 70, 30, 30));
+
+        PublishableLimanWithUnchosenStory = new(WellKnownUsers.Explorer, "Kroz Liman", "Šetnja kreće od Univerzitetskog kampusa, vodi kroz Limanski park pored jezerceta i završava se na keju kod Štranda, uz priču o tome kako je nastao novi deo grada.", TourDifficulty.Easy, ["grad"], new RecommendedGroupSize(1, 10));
+        PublishableLimanWithUnchosenStory.AddTransportTime(TransportMode.Walking, 40);
+        PublishableLimanWithUnchosenStory.AddKeyPoint(new KeyPoint("Kampus", "Početak šetnje kroz Liman.", "/images/seed-liman-1.jpg", null, new Location(45.246, 19.851), true), 0);
+        PublishableLimanWithUnchosenStory.AddKeyPoint(new KeyPoint("Limanski park", "Kraj šetnje u parku.", "/images/seed-liman-2.jpg", null, new Location(45.241, 19.846), true), 0.8);
 
         PublishableRiverside = new(WellKnownUsers.Explorer, "Staza uz Dunav", "Staza kreće od Ribarskog ostrva, prati obalu Dunava pored gradske plaže Štrand i završava se kod Mosta slobode, uz više mesta za predah.", TourDifficulty.Easy, ["priroda"], new RecommendedGroupSize(1, 10));
         PublishableRiverside.AddTransportTime(TransportMode.Walking, 90);
@@ -82,5 +88,5 @@ internal static class TourSeed
         ArchivedOldTownWalk.Archive();
     }
 
-    public static Tour[] All => [FortressWalk, CityStroll, SecondExplorersTrail, PublishableRiverside, PublishableQuayWithExistingProduct, PublishedVineyards, PublishedMonasteries, PublishedVineyardsByBicycleEasy, PublishedWineAndHeritageWalk, PublishedFortressWithHiddenFirstKeyPoint, ArchivedOldTownWalk, DraftWithKeyPoints, DraftWithFullyDetailedKeyPoint];
+    public static Tour[] All => [FortressWalk, CityStroll, SecondExplorersTrail, PublishableRiverside, PublishableQuayWithExistingProduct, PublishedVineyards, PublishedMonasteries, PublishedVineyardsByBicycleEasy, PublishedWineAndHeritageWalk, PublishedFortressWithHiddenFirstKeyPoint, ArchivedOldTownWalk, DraftWithKeyPoints, DraftWithFullyDetailedKeyPoint, PublishableLimanWithUnchosenStory];
 }

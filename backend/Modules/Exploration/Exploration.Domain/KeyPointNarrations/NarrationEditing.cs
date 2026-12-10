@@ -1,0 +1,61 @@
+using Exploration.Domain.Tours;
+using Shared.Domain.Exceptions;
+
+namespace Exploration.Domain.KeyPointNarrations;
+
+// The story of a key point may change only while its tour is a draft, the same as the key point
+// itself, and only by the tour's author. Those rules need the tour, so they live here and not in
+// the narration.
+public sealed class NarrationEditing
+{
+    // Returns the narration the take was added to: the given one, or a new one the caller adds.
+    public KeyPointNarration AddTake(Tour tour, Guid keyPointId, Guid authorId, KeyPointNarration? narration,
+        NarrationSource source, AudioClip audio, Transcript transcript, VoiceSettings? voice, DateTime now)
+    {
+        EnsureEditable(tour, authorId);
+        var keyPoint = tour.GetKeyPoint(keyPointId);
+
+        narration ??= new KeyPointNarration(tour.Id, keyPoint.Id);
+        EnsureBelongs(tour, keyPoint.Id, narration);
+        narration.AddTake(source, audio, transcript, voice, now);
+        return narration;
+    }
+
+    public void RemoveTake(Tour tour, Guid authorId, KeyPointNarration narration, Guid takeId)
+    {
+        EnsureEditable(tour, authorId);
+        EnsureBelongs(tour, narration.KeyPointId, narration);
+
+        narration.RemoveTake(takeId);
+    }
+
+    public void ChooseActiveTake(Tour tour, Guid authorId, KeyPointNarration narration, Guid takeId)
+    {
+        EnsureEditable(tour, authorId);
+        EnsureBelongs(tour, narration.KeyPointId, narration);
+
+        narration.ChooseActiveTake(takeId);
+    }
+
+    private static void EnsureEditable(Tour tour, Guid authorId)
+    {
+        // Another author's tour is reported as missing, the same as in the rest of tour authoring.
+        if (tour.AuthorId != authorId)
+        {
+            throw new NotFoundException($"Tour {tour.Id} does not exist.");
+        }
+        if (tour.Status != TourStatus.Draft)
+        {
+            throw new DomainException("Priča ključne tačke može da se menja samo dok je tura nacrt.");
+        }
+    }
+
+    private static void EnsureBelongs(Tour tour, Guid keyPointId, KeyPointNarration narration)
+    {
+        if (narration.TourId != tour.Id || narration.KeyPointId != keyPointId)
+        {
+            throw new DomainException("Priča ne pripada ovoj ključnoj tački.");
+        }
+        tour.GetKeyPoint(keyPointId);
+    }
+}
