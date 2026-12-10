@@ -23,6 +23,25 @@
             </li>
           }
         </ol>
+        @if (playing(); as current) {
+          @if (current.story; as story) {
+            <div class="done-player">
+              <app-narration-player
+                [keyPointName]="current.keyPointName"
+                [story]="story"
+                (listened)="recordListening(current.keyPointId, $event)"
+                (closed)="closePlayer()"
+              />
+            </div>
+          }
+        } @else if (lastStory(); as last) {
+          <button class="button" type="button" (click)="listen(last.keyPointId)">
+            🎧 Poslušaj priču poslednje tačke
+          </button>
+        }
+        @if (listenError(); as message) {
+          <p class="error" role="alert">⚠ {{ message }}</p>
+        }
         <div class="form-actions">
           <a class="button button--primary" routerLink="/exploration">Pretraži ture</a>
         </div>
@@ -153,6 +172,59 @@
       }
     </section>
 
+    <!-- ===== Bottom right: the stories of the key points and the mini-player ===== -->
+    <div class="audio">
+      @if (playing(); as current) {
+        @if (current.story; as story) {
+          <div class="audio__player">
+            <app-narration-player
+              [keyPointName]="current.keyPointName"
+              [story]="story"
+              (listened)="recordListening(current.keyPointId, $event)"
+              (closed)="closePlayer()"
+            />
+          </div>
+        }
+      }
+      @if (listenError(); as message) {
+        <p class="error audio__error" role="alert">⚠ {{ message }}</p>
+      }
+      @if (storyCount() > 0) {
+        <section class="stories">
+          <button class="drawer__handle" type="button" (click)="storiesOpen.set(!storiesOpen())">
+            🎧 Priče tačaka ({{ listenedCount() }} od {{ storyCount() }} preslušano)
+            <span aria-hidden="true">{{ storiesOpen() ? '▾' : '▴' }}</span>
+          </button>
+          @if (storiesOpen()) {
+            <ol class="stories__list">
+              @for (
+                narration of narrations.value();
+                track narration.keyPointId;
+                let index = $index
+              ) {
+                <li>
+                  <span class="stories__name">{{ index + 1 }}. {{ narration.keyPointName }}</span>
+                  <span class="badge {{ statusBadges[narration.status].modifier }}">
+                    {{ statusBadges[narration.status].label }}
+                  </span>
+                  @if (narration.story) {
+                    <button
+                      class="button"
+                      type="button"
+                      [disabled]="playing() !== null"
+                      (click)="listen(narration.keyPointId)"
+                    >
+                      Slušaj
+                    </button>
+                  }
+                </li>
+              }
+            </ol>
+          }
+        </section>
+      }
+    </div>
+
     <!-- ===== The moment of the tour: a reached point's secret over the map ===== -->
     @if (reachedKeyPoint(); as reached) {
       <div class="reveal" role="dialog" aria-labelledby="reveal-title">
@@ -165,9 +237,24 @@
           @if (reached.secret) {
             <p class="reveal__secret">„{{ reached.secret }}“</p>
           }
-          <button class="button button--primary" type="button" (click)="closeReached()">
-            Nastavi do sledeće tačke
-          </button>
+          @if (waitingStory(); as story) {
+            <div class="form-actions">
+              <button
+                class="button button--primary"
+                type="button"
+                (click)="listen(story.keyPointId)"
+              >
+                🎧 Poslušaj priču
+              </button>
+              <button class="button" type="button" (click)="closeReached()">
+                Nastavi do sledeće tačke
+              </button>
+            </div>
+          } @else {
+            <button class="button button--primary" type="button" (click)="closeReached()">
+              Nastavi do sledeće tačke
+            </button>
+          }
         </article>
       </div>
     }
