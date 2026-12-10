@@ -97,6 +97,9 @@
               <a class="button" [routerLink]="['/exploration/tours', tour.id]"
                 >Pogledaj kao turista</a
               >
+              <a class="button" [routerLink]="['/exploration/mine', tour.id, 'listening']"
+                >Pogledaj slušanje priča</a
+              >
               @if (archiving() === tour.id) {
                 <div class="confirm">
                   <p>Arhivirana tura nestaje iz pretrage. Kupci je i dalje imaju.</p>
@@ -127,6 +130,9 @@
               >
                 Objavi ponovo
               </button>
+              <a class="button" [routerLink]="['/exploration/mine', tour.id, 'listening']"
+                >Pogledaj slušanje priča</a
+              >
             }
           }
         </div>

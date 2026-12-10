@@ -1,0 +1,91 @@
+<a class="back-link" routerLink="/exploration/mine">← Autorski studio</a>
+
+@if (analytics.error()) {
+  <div class="state state--error" role="alert">
+    <strong>Slušanje priča nije učitano.</strong>
+    <button class="button" type="button" (click)="analytics.reload()">Pokušaj ponovo</button>
+  </div>
+} @else if (!analytics.hasValue()) {
+  <p class="state" role="status">Učitavanje slušanja priča…</p>
+} @else {
+  <div class="stack">
+    <div class="page-header">
+      <h1>Slušanje priča: {{ analytics.value().tourName }}</h1>
+    </div>
+
+    @if (keyPoints().length === 0) {
+      <p class="state">Nijedna tačka ove ture nema izabranu priču.</p>
+    } @else {
+      <!-- The author's own voice (recorded or uploaded) against audio generated from text. -->
+      <section class="compare" aria-label="Poređenje glasa i generisanog zvuka">
+        <div class="card compare__item">
+          <span class="meta">Vaš glas, preslušano do kraja</span>
+          <strong class="compare__value">{{
+            percent(analytics.value().authorVoiceCompletionRate)
+          }}</strong>
+        </div>
+        <div class="card compare__item">
+          <span class="meta">Generisani zvuk, preslušano do kraja</span>
+          <strong class="compare__value">{{
+            percent(analytics.value().generatedCompletionRate)
+          }}</strong>
+        </div>
+      </section>
+
+      <div class="table-wrap">
+        <table class="table">
+          <thead>
+            <tr>
+              <th>Tačka</th>
+              <th class="col-fit">Stiglo izvedbi</th>
+              <th class="col-fit">Puštanja</th>
+              <th class="col-fit">Do kraja</th>
+              <th class="col-fit">Prosečno preslušano</th>
+              <th class="col-fit">Prosečan prekid</th>
+              <th class="col-fit">Ponovna slušanja</th>
+              <th>Gde turisti prekidaju</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (keyPoint of keyPoints(); track keyPoint.keyPointId) {
+              <tr [class.weakest]="isWeakest(keyPoint)">
+                <td>
+                  {{ keyPoint.keyPointName }}
+                  <span class="meta">
+                    · {{ sourceLabels[keyPoint.source] }} ·
+                    {{ formatNumber(keyPoint.durationInSeconds) }} s
+                  </span>
+                  @if (isWeakest(keyPoint)) {
+                    <span class="badge badge--failed">Najslabija priča</span>
+                  }
+                </td>
+                <td class="col-fit">{{ keyPoint.reachedCount }}</td>
+                <td class="col-fit">{{ keyPoint.playCount }}</td>
+                <td class="col-fit">{{ percent(keyPoint.completionRate) }}</td>
+                <td class="col-fit">{{ percent(keyPoint.averageListenedShare) }}</td>
+                <td class="col-fit">{{ seconds(keyPoint.averageStopSecond) }}</td>
+                <td class="col-fit">{{ keyPoint.replayCount }}</td>
+                <td>
+                  <!-- One strip per part of the story; the darker, the more tourists stopped there. -->
+                  <div class="heatmap" role="img" aria-label="Mesta prekida slušanja">
+                    @for (strip of strips(keyPoint); track $index) {
+                      <span
+                        class="heatmap__strip"
+                        [style.opacity]="0.1 + strip.strength * 0.9"
+                        [title]="strip.from + '–' + strip.to + ' s: prekida ' + strip.stops"
+                      ></span>
+                    }
+                  </div>
+                  <span class="meta heatmap__scale">
+                    <span>0 s</span>
+                    <span>{{ formatNumber(keyPoint.durationInSeconds) }} s</span>
+                  </span>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  </div>
+}
