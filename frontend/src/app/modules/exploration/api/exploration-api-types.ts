@@ -205,11 +205,15 @@ export interface StartTourDto {
   longitude: number;
 }
 
+export type StoryState = 'NotReached' | 'NoChallenge' | 'Locked' | 'Unlocked';
+
 export interface ActiveKeyPointDto {
   id: string;
   name: string;
   latitude: number;
   longitude: number;
+  storyState: StoryState;
+  challenge: KeyPointChallengeDto | null;
 }
 
 export interface ActiveTourDto {
@@ -244,6 +248,10 @@ export interface ReachedKeyPointDetailDto {
 export interface FindDetailDto {
   keyPointId: string;
   detailId: string;
+}
+
+export interface UnlockStoryDto {
+  keyPointId: string;
 }
 
 export interface CheckPositionDto {
