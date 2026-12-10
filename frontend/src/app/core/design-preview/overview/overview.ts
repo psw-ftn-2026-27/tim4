@@ -151,6 +151,16 @@ const STATE_GROUPS: StateGroup[] = [
       { label: '✕ Napuštena', modifier: 'badge--muted' },
     ],
   },
+  {
+    entity: 'Zakazani posao',
+    states: [
+      { label: '◷ Zakazan', modifier: 'badge--draft' },
+      { label: '▶ U toku', modifier: 'badge--published' },
+      { label: '✓ Izvršen', modifier: 'badge--success' },
+      { label: '✕ Otkazan', modifier: 'badge--muted' },
+      { label: '✕ Neuspešan', modifier: 'badge--failed' },
+    ],
+  },
 ];
 
 const PROGRESS_SAMPLES: ProgressSample[] = [

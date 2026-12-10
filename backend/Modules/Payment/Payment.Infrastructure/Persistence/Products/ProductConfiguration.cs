@@ -14,6 +14,7 @@ internal static class ProductConfiguration
     private static void ConfigureProduct(EntityTypeBuilder<Product> builder)
     {
         builder.Property(product => product.Id).ValueGeneratedNever();
+        builder.Property(product => product.Version).IsConcurrencyToken();
         builder.HasIndex(product => product.EntityId).IsUnique();
     }
 }

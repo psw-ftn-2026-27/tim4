@@ -30,7 +30,7 @@ public class DetailFindingTests
         tour.AddKeyPoint(new KeyPoint("Druga", "Druga tačka.", "/images/druga.jpg", null, new Location(45.26, 19.86), true), 1);
         tour.AddKeyPointDetail(tour.KeyPoints[0].Id, "Kapija", "Kapija je stara dva veka.", new DetailFrame(10, 10, 20, 20));
         tour.AddKeyPointDetail(tour.KeyPoints[1].Id, "Zvono", "Zvono je izliveno u Pešti.", new DetailFrame(40, 40, 20, 20));
-        tour.Publish(new TourPricing(TourPricingType.Free, null));
+        tour.Publish(new TourPricing(TourPricingType.Free, null), []);
         return tour;
     }
 }

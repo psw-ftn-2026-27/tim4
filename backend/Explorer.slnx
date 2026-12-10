@@ -21,6 +21,14 @@
     <Project Path="Modules/Identity/Identity.Tests/Identity.Tests.csproj" />
     <Project Path="Modules/Identity/Identity/Identity.csproj" />
   </Folder>
+  <Folder Name="/Modules/Jobs/">
+    <Project Path="Modules/Jobs/Jobs.Api/Jobs.Api.csproj" />
+    <Project Path="Modules/Jobs/Jobs.Application/Jobs.Application.csproj" />
+    <Project Path="Modules/Jobs/Jobs.Contracts/Jobs.Contracts.csproj" />
+    <Project Path="Modules/Jobs/Jobs.Domain/Jobs.Domain.csproj" />
+    <Project Path="Modules/Jobs/Jobs.Infrastructure/Jobs.Infrastructure.csproj" />
+    <Project Path="Modules/Jobs/Jobs.Tests/Jobs.Tests.csproj" />
+  </Folder>
   <Folder Name="/Modules/Payment/">
     <Project Path="Modules/Payment/Payment.Api/Payment.Api.csproj" />
     <Project Path="Modules/Payment/Payment.Application/Payment.Application.csproj" />
