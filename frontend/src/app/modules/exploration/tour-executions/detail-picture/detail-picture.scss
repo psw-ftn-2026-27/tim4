@@ -1,0 +1,163 @@
+:host {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+h4,
+p {
+  margin: 0;
+}
+
+// The number and the arrow of a marker together are this wide; the arrow's tip is at their right.
+$marker-lead: calc(var(--space-6) + var(--space-1) + 1.25rem);
+
+// Room above and left of the image, so a marker at the image's edge stays visible.
+.picture {
+  padding: var(--space-6) 0 0 $marker-lead;
+}
+
+// The frames and arrows are placed over the image in percent of this area, which is the image.
+.picture__area {
+  position: relative;
+}
+
+.picture__area img {
+  border-radius: var(--radius);
+  display: block;
+  width: 100%;
+}
+
+// Holds the dimming inside the image, while the arrows may stick out over its edge.
+.picture__clip {
+  border-radius: var(--radius);
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  position: absolute;
+}
+
+.frame {
+  border: 1px solid var(--color-accent-text);
+  box-shadow:
+    0 0 0 1px var(--color-accent),
+    0 0 0 100vmax rgb(0 0 0 / 0.55);
+  position: absolute;
+}
+
+.marker {
+  align-items: center;
+  background: none;
+  border: none;
+  cursor: pointer;
+  display: inline-flex;
+  font: inherit;
+  font-weight: 700;
+  gap: var(--space-1);
+  margin-left: calc(-1 * #{$marker-lead});
+  padding: 0;
+  position: absolute;
+  text-align: left;
+  transform: translateY(-100%);
+}
+
+.marker--dimmed {
+  opacity: 0.45;
+}
+
+.marker__label {
+  background: var(--color-surface);
+  border-radius: var(--radius);
+  font-size: var(--font-size-sm);
+  max-width: 12rem;
+  padding: 0 var(--space-1);
+}
+
+.marker__arrow {
+  color: var(--color-accent);
+  flex-shrink: 0;
+  font-size: var(--font-size-lg);
+  line-height: 1;
+  text-align: right;
+  width: 1.25rem;
+}
+
+.marker__number {
+  align-items: center;
+  background: var(--color-accent);
+  border-radius: 50%;
+  color: var(--color-accent-text);
+  display: inline-flex;
+  flex-shrink: 0;
+  height: var(--space-6);
+  justify-content: center;
+  width: var(--space-6);
+}
+
+.marker--found .marker__number {
+  background: var(--color-success-text);
+}
+
+.marker--selected .marker__label {
+  box-shadow: 0 0 0 1px var(--color-accent);
+}
+
+.chosen {
+  border: 1px solid var(--color-accent);
+  border-radius: var(--radius);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-3);
+}
+
+// The framed part, as wide as it fits and never taller than 16rem.
+.zoom {
+  aspect-ratio: var(--zoom-ratio);
+  background-repeat: no-repeat;
+  border-radius: var(--radius);
+  margin-inline: auto;
+  width: min(100%, calc(16rem * var(--zoom-ratio)));
+}
+
+.story {
+  background: var(--color-ec-bg);
+  border-radius: var(--radius);
+  color: var(--color-ec-text);
+  padding: var(--space-2) var(--space-3);
+}
+
+.details {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.details li {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-2);
+}
+
+.details .story {
+  flex-basis: 100%;
+}
+
+.details__name {
+  background: none;
+  border: none;
+  color: var(--color-accent);
+  cursor: pointer;
+  font: inherit;
+  padding: 0;
+  text-align: left;
+  text-decoration: underline;
+}
+
+.details__name--selected {
+  font-weight: 700;
+}

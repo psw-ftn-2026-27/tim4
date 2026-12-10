@@ -19,6 +19,7 @@ internal static class TourSeed
     public static readonly Tour ArchivedOldTownWalk;
     public static readonly Tour DraftWithKeyPoints;
     public static readonly Tour DraftWithFullyDetailedKeyPoint;
+    public static readonly Tour PublishedSuboticaWithDetails;
     public static readonly Tour DraftNearLocationChallenge;
     public static readonly Tour DraftWithBoundLocationChallenge;
     public static readonly Tour PublishableWithRetiredQuiz;
@@ -102,7 +103,16 @@ internal static class TourSeed
         PublishableWithRetiredQuiz.AddKeyPoint(new KeyPoint("Trg slobode", "Početak šetnje uz kviz.", "/images/seed-kviz-trg.jpg", "Ispod spomenika je stara kapsula.", new Location(45.2551, 19.8452), true), 0);
         PublishableWithRetiredQuiz.AddKeyPoint(new KeyPoint("Dunavski park", "Kraj šetnje u parku.", "/images/seed-kviz-park.jpg", null, new Location(45.2556, 19.8494), true), 0.4);
         PublishableWithRetiredQuiz.AttachChallenge(PublishableWithRetiredQuiz.KeyPoints[0].Id, new KeyPointChallenge(ChallengeKind.Quiz, QuizSeed.RetiredOldTownQuiz.Id), true);
+
+        PublishedSuboticaWithDetails = new(WellKnownUsers.SecondExplorer, "Secesija Subotice", "Šetnja vodi od Gradske kuće do Rajhlove palate, uz traženje secesijskih detalja na fasadama: majolike, kovanih ograda i cvetnih motiva koje su graditelji ostavili pre više od sto godina.", TourDifficulty.Easy, ["istorija", "grad"], new RecommendedGroupSize(1, 10));
+        PublishedSuboticaWithDetails.AddTransportTime(TransportMode.Walking, 45);
+        PublishedSuboticaWithDetails.AddKeyPoint(new KeyPoint("Gradska kuća", "Početak šetnje.", "/images/seed-publishedsuboticawithdetails-1.jpg", "Sa tornja se vidi Palić.", new Location(46.1003, 19.6656), true), 0);
+        PublishedSuboticaWithDetails.AddKeyPoint(new KeyPoint("Rajhlova palata", "Kraj šetnje.", "/images/seed-publishedsuboticawithdetails-2.jpg", null, new Location(46.0991, 19.6612), true), 0.4);
+        PublishedSuboticaWithDetails.AddKeyPointDetail(PublishedSuboticaWithDetails.KeyPoints[0].Id, "Majolika na krovu", "Crep je doneo Žolnai iz Pečuja.", new DetailFrame(10, 5, 30, 20));
+        PublishedSuboticaWithDetails.AddKeyPointDetail(PublishedSuboticaWithDetails.KeyPoints[0].Id, "Vitraž iznad ulaza", "Vitraž prikazuje mađarske vladare.", new DetailFrame(40, 50, 20, 30));
+        PublishedSuboticaWithDetails.AddKeyPointDetail(PublishedSuboticaWithDetails.KeyPoints[1].Id, "Srce na fasadi", "Arhitekta je palatu gradio za svoj dom.", new DetailFrame(30, 20, 25, 25));
+        PublishedSuboticaWithDetails.Publish(new TourPricing(TourPricingType.Free, null), []);
     }
 
-    public static Tour[] All => [FortressWalk, CityStroll, SecondExplorersTrail, PublishableRiverside, PublishableQuayWithExistingProduct, PublishedVineyards, PublishedMonasteries, PublishedVineyardsByBicycleEasy, PublishedWineAndHeritageWalk, PublishedFortressWithHiddenFirstKeyPoint, ArchivedOldTownWalk, DraftWithKeyPoints, DraftWithFullyDetailedKeyPoint, DraftNearLocationChallenge, DraftWithBoundLocationChallenge, PublishableWithRetiredQuiz];
+    public static Tour[] All => [FortressWalk, CityStroll, SecondExplorersTrail, PublishableRiverside, PublishableQuayWithExistingProduct, PublishedVineyards, PublishedMonasteries, PublishedVineyardsByBicycleEasy, PublishedWineAndHeritageWalk, PublishedFortressWithHiddenFirstKeyPoint, ArchivedOldTownWalk, DraftWithKeyPoints, DraftWithFullyDetailedKeyPoint, DraftNearLocationChallenge, DraftWithBoundLocationChallenge, PublishableWithRetiredQuiz, PublishedSuboticaWithDetails];
 }

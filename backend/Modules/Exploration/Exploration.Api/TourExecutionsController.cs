@@ -52,6 +52,13 @@ public sealed class TourExecutionsController : ControllerBase
         return NoContent();
     }
 
+    [HttpPost("{id:guid}/found-details")]
+    public async Task<ActionResult> FindDetail(Guid id, FindDetailDto dto)
+    {
+        await _executionsService.FindDetailAsync(User.GetUserId(), id, dto);
+        return NoContent();
+    }
+
     [HttpGet("{id:guid}")]
     public async Task<ActionResult<TourExecutionDto>> GetExecution(Guid id)
     {

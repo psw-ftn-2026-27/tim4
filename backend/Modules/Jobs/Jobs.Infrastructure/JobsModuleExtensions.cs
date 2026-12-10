@@ -1,5 +1,6 @@
 using Jobs.Application;
 using Jobs.Application.JobExecution;
+using Jobs.Application.JobMonitoring;
 using Jobs.Application.JobPreview;
 using Jobs.Application.JobScheduling;
 using Jobs.Application.RecurringJobs;
@@ -35,6 +36,8 @@ public static class JobsModuleExtensions
         services.AddScoped<JobExecutionQueries>();
         services.AddScoped<JobPreviewService>();
         services.AddScoped<JobPreviewQueries>();
+        services.AddScoped<JobMonitoringService>();
+        services.AddScoped<JobMonitoringQueries>();
 
         // The probe jobs serve /design-preview/jobs only. Jobs:ProbeJobsEnabled is set in
         // appsettings.Development.json and by the integration tests, so the periodic probe does not
