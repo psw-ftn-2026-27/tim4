@@ -17,6 +17,10 @@ export interface WalletTransactionDto {
   purchaseId: string | null;
   entityId: string | null;
   giftCardId: string | null;
+  purchaseItemName: string | null;
+  purchaseItemId: string | null;
+  refundRequestId: string | null;
+  refundUnavailableReason: string | null;
 }
 
 export interface WalletTransactionSearchDto {
@@ -187,4 +191,69 @@ export interface BuyGiftCardDto {
   recipientEmail: string;
   amount: number;
   message: string;
+}
+
+export type RefundReason =
+  'ContentMismatch' | 'TourCannotBeCompleted' | 'TechnicalProblem' | 'PersonalCircumstances';
+export type RefundStatus = 'Pending' | 'Approved' | 'Rejected';
+
+export interface RefundFormDto {
+  purchaseId: string;
+  purchaseItemId: string;
+  entityId: string;
+  name: string;
+  paidAmount: number;
+  purchasedAt: string;
+  requestDeadline: string;
+  canRequest: boolean;
+  unavailableReason: string | null;
+  personalCircumstancesAvailable: boolean;
+  personalCircumstancesUnavailableReason: string | null;
+}
+
+export interface RefundMessageDto {
+  id: string;
+  content: string;
+  senderId: string;
+  sentAt: string;
+}
+
+export interface RefundSummaryDto {
+  id: string;
+  purchaseId: string;
+  purchaseItemId: string;
+  name: string;
+  paidAmount: number;
+  submittedAt: string;
+  reason: RefundReason;
+  status: RefundStatus;
+}
+
+export interface RefundRequestDto {
+  id: string;
+  purchaseId: string;
+  purchaseItemId: string;
+  name: string;
+  paidAmount: number;
+  purchasedAt: string;
+  submittedAt: string;
+  reason: RefundReason;
+  description: string;
+  status: RefundStatus;
+  decidedBy: string | null;
+  decidedAt: string | null;
+  decisionExplanation: string | null;
+  responseDeadline: string;
+  messages: RefundMessageDto[];
+}
+
+export interface RequestRefundDto {
+  purchaseId: string;
+  purchaseItemId: string;
+  reason: RefundReason;
+  description: string;
+}
+
+export interface SendRefundMessageDto {
+  content: string;
 }

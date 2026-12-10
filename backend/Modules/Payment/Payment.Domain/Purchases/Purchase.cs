@@ -20,6 +20,19 @@ public sealed class Purchase : AggregateRoot
 
     private Purchase() { }
 
+    public PurchaseItem GetRefundableItem(Guid buyerId, Guid itemId, DateTime now)
+    {
+        if (buyerId != UserId)
+            throw new NotFoundException("Kupovina ne postoji.");
+        var item = _items.SingleOrDefault(item => item.Id == itemId)
+            ?? throw new NotFoundException("Kupljena stavka ne postoji.");
+        if (now < PurchasedAt || now > PurchasedAt.AddDays(7))
+            throw new DomainException("Rok od sedam dana za podnosenje zahteva je istekao.");
+        if (item.Price == 0)
+            throw new DomainException("Za stavku bez placenih EC nije moguc povracaj.");
+        return item;
+    }
+
     internal Purchase(Guid userId, Guid checkoutId, IReadOnlyCollection<OrderItem> items,
         AppliedCoupon? appliedCoupon, AppliedGiftCard? appliedGiftCard, long giftCardDiscount, DateTime purchasedAt)
         : base(Guid.NewGuid())

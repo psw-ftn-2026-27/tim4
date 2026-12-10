@@ -31,6 +31,11 @@ using Payment.Application.Discounts;
 using Payment.Application.OwnerDiscounts;
 using Payment.Domain.Discounts;
 using Payment.Infrastructure.Persistence.Discounts;
+using Payment.Application.Refund;
+using Payment.Application.Refunds;
+using Payment.Domain.Refunds;
+using Payment.Infrastructure.Persistence.Refunds;
+using Payment.Infrastructure.TourExecutions;
 
 namespace Payment.Infrastructure;
 
@@ -76,6 +81,12 @@ public static class PaymentModuleExtensions
         services.AddScoped<DiscountPlanning>();
         services.AddScoped<OwnerDiscountsService>();
         services.AddScoped<OwnerDiscountsQueries>();
+        services.AddScoped<IRefundRequestRepository, RefundRequestRepository>();
+        services.AddScoped<IRefundRequestReadRepository, RefundRequestReadRepository>();
+        services.AddScoped<ITourExecutionLookup, UnavailableTourExecutionLookup>();
+        services.AddScoped<RefundRequesting>();
+        services.AddScoped<RefundService>();
+        services.AddScoped<RefundQueries>();
 
         return services;
     }

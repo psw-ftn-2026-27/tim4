@@ -19,6 +19,7 @@ const KINDS: Record<TransactionKind, { label: string; mark: string }> = {
 export class WalletTransactions {
   // Newest first, as the server sends them.
   readonly transactions = input.required<WalletTransactionDto[]>();
+  readonly allowRefund = input(false);
 
   protected readonly kinds = KINDS;
 

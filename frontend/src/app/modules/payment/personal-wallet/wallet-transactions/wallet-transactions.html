@@ -10,12 +10,32 @@
           <!-- A purchase's name is the link to its receipt; the rest are plain lines. -->
           @if (t.kind === 'Purchase' && t.purchaseId) {
             <a class="line__name" [routerLink]="['/payment/purchases', t.purchaseId]">{{
-              kinds[t.kind].label
+              t.purchaseItemName ?? kinds[t.kind].label
             }}</a>
           } @else {
             <strong>{{ kinds[t.kind].label }}</strong>
           }
           <span class="meta">{{ time(t.submittedAt) }}</span>
+          @if (allowRefund() && t.kind === 'Purchase' && t.purchaseId && t.purchaseItemId) {
+            <span class="line__refund">
+              @if (t.refundRequestId) {
+                <button class="button" type="button" disabled>Zahtev za povraćaj</button>
+                <span class="meta">Za ovu stavku već postoji aktivan ili odobren zahtev.</span>
+                <a class="button" [routerLink]="['/payment/refunds', t.refundRequestId]"
+                  >Pregledaj zahtev</a
+                >
+              } @else if (t.refundUnavailableReason) {
+                <button class="button" type="button" disabled>Zahtev za povraćaj</button>
+                <span class="meta">{{ t.refundUnavailableReason }}</span>
+              } @else {
+                <a
+                  class="button button--danger"
+                  [routerLink]="['/payment/refunds/new', t.purchaseId, t.purchaseItemId]"
+                  >Zahtev za povraćaj</a
+                >
+              }
+            </span>
+          }
         </span>
         @if (t.status === 'Cancelled') {
           <span class="badge badge--muted">Stornirano</span>

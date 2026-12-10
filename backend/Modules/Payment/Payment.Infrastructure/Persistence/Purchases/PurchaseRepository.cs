@@ -9,6 +9,10 @@ internal sealed class PurchaseRepository : IPurchaseRepository
     private readonly PaymentDbContext _context;
     public PurchaseRepository(PaymentDbContext context) { _context = context; }
 
+    public Task<Purchase?> GetOwnedAsync(Guid userId, Guid purchaseId) => _context.Purchases
+        .Include(purchase => purchase.Items)
+        .SingleOrDefaultAsync(purchase => purchase.UserId == userId && purchase.Id == purchaseId);
+
     public Task<Purchase?> GetByCheckoutAsync(Guid userId, Guid checkoutId) => _context.Purchases
         .SingleOrDefaultAsync(purchase => purchase.UserId == userId && purchase.CheckoutId == checkoutId);
 

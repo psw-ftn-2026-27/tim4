@@ -8,8 +8,18 @@ import { MyCoupons } from './owner-coupons/my-coupons/my-coupons';
 import { MyDiscounts } from './owner-discounts/my-discounts/my-discounts';
 import { MyGiftCards } from './personal-gift-cards/my-gift-cards/my-gift-cards';
 import { requireRole } from '../../core/auth/require-role';
+import { RequestRefund } from './refund/request-refund/request-refund';
+import { MyRefundRequests } from './refund/my-refund-requests/my-refund-requests';
+import { RefundRequestDetail } from './refund/refund-request-detail/refund-request-detail';
 
 export const paymentRoutes: Routes = [
+  {
+    path: 'refunds/new/:purchaseId/:purchaseItemId',
+    component: RequestRefund,
+    canActivate: [requireRole('explorer')],
+  },
+  { path: 'refunds', component: MyRefundRequests, canActivate: [requireRole('explorer')] },
+  { path: 'refunds/:id', component: RefundRequestDetail, canActivate: [requireRole('explorer')] },
   { path: 'cart', component: Cart, canActivate: [requireRole('explorer')] },
   { path: 'checkout/:checkoutId', component: Checkout, canActivate: [requireRole('explorer')] },
   {
