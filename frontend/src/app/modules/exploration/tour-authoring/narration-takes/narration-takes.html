@@ -36,6 +36,11 @@
     @if (takes().length === 0) {
       <p class="state">Tačka još nema priču.</p>
     } @else {
+      @if (takes().length >= 2) {
+        <div class="form-actions">
+          <a class="button" [routerLink]="['compare']">Uporedi verzije</a>
+        </div>
+      }
       <ol class="takes">
         @for (take of takes(); track take.id; let index = $index) {
           <li class="card stack take" [class.take--active]="take.id === narration()?.activeTakeId">
