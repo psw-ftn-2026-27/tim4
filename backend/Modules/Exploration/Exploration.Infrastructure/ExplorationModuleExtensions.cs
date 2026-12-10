@@ -5,6 +5,7 @@ using Exploration.Application.LocationSearchRecords;
 using Exploration.Application.LocationSearches;
 using Exploration.Application.NarrationAudio;
 using Exploration.Application.NarrationAuthoring;
+using Exploration.Application.NarrationPlayback;
 using Exploration.Application.TourAuthoring;
 using Exploration.Application.TourBrowsing;
 using Exploration.Application.TourExecutions;
@@ -48,6 +49,7 @@ public static class ExplorationModuleExtensions
         services.AddScoped<IKeyPointNarrationReadRepository, KeyPointNarrationReadRepository>();
         services.AddScoped<NarrationEditing>();
         services.AddScoped<TourPublishing>();
+        services.AddScoped<NarrationListening>();
         // Outside the build output only when configured; tests point it at a temporary folder.
         var audioFolder = configuration["Exploration:AudioFolder"] ?? Path.Combine(AppContext.BaseDirectory, "audio");
         services.AddSingleton<IAudioStorage>(new DiskAudioStorage(audioFolder));
@@ -66,6 +68,8 @@ public static class ExplorationModuleExtensions
         services.AddScoped<NarrationAuthoringService>();
         services.AddScoped<NarrationAuthoringQueries>();
         services.AddScoped<NarrationAudioQueries>();
+        services.AddScoped<NarrationPlaybackService>();
+        services.AddScoped<NarrationPlaybackQueries>();
 
         return services;
     }

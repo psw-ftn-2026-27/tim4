@@ -334,6 +334,37 @@ namespace Exploration.Infrastructure.Persistence.Migrations
 
             modelBuilder.Entity("Exploration.Domain.TourExecutions.TourExecution", b =>
                 {
+                    b.OwnsMany("Exploration.Domain.TourExecutions.ListenedNarration", "ListenedNarrations", b1 =>
+                        {
+                            b1.Property<Guid>("TourExecutionId");
+
+                            b1.Property<int>("__synthesizedOrdinal")
+                                .ValueGeneratedOnAdd();
+
+                            b1.Property<double>("DurationInSeconds");
+
+                            b1.Property<bool>("IsCompleted");
+
+                            b1.Property<Guid>("KeyPointId");
+
+                            b1.Property<double>("ListenedSeconds");
+
+                            b1.Property<int>("ReplayCount");
+
+                            b1.Property<Guid>("TakeId");
+
+                            b1.HasKey("TourExecutionId", "__synthesizedOrdinal");
+
+                            b1.ToTable("TourExecutions", "exploration");
+
+                            b1
+                                .ToJson("ListenedNarrations")
+                                .HasColumnType("jsonb");
+
+                            b1.WithOwner()
+                                .HasForeignKey("TourExecutionId");
+                        });
+
                     b.OwnsMany("Exploration.Domain.TourExecutions.ReachedKeyPoint", "ReachedKeyPoints", b1 =>
                         {
                             b1.Property<Guid>("TourExecutionId");
@@ -375,6 +406,8 @@ namespace Exploration.Infrastructure.Persistence.Migrations
                             b1.WithOwner()
                                 .HasForeignKey("TourExecutionId");
                         });
+
+                    b.Navigation("ListenedNarrations");
 
                     b.Navigation("ReachedKeyPoints");
 

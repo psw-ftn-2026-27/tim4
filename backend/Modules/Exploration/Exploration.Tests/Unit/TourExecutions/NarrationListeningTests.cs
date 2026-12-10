@@ -1,0 +1,204 @@
+using Exploration.Domain.KeyPointNarrations;
+using Exploration.Domain.TourExecutions;
+using Exploration.Domain.Tours;
+using FluentAssertions;
+using Shared.Domain.Exceptions;
+using Xunit;
+
+namespace Exploration.Tests.Unit.TourExecutions;
+
+public class NarrationListeningTests
+{
+    private const double TakeDuration = 100;
+
+    private readonly NarrationListening _listening = new();
+    private readonly Guid _tourId = Guid.NewGuid();
+    private readonly Guid _firstKeyPointId = Guid.NewGuid();
+    private readonly Guid _lastKeyPointId = Guid.NewGuid();
+
+    [Fact]
+    public void First_playback_of_a_reached_key_points_story_records_the_seconds_heard_and_the_active_take()
+    {
+        var execution = SessionWithFirstKeyPointReached();
+        var narration = StoryWithActiveTake(_firstKeyPointId);
+
+        _listening.Record(execution, narration, _firstKeyPointId, 40, DateTime.UtcNow);
+
+        var listened = execution.GetListening(_firstKeyPointId)!;
+        listened.TakeId.Should().Be(narration.ActiveTakeId!.Value);
+        listened.ListenedSeconds.Should().Be(40);
+        listened.ReplayCount.Should().Be(0);
+    }
+
+    [Fact]
+    public void Later_playback_counts_as_a_replay_and_keeps_the_furthest_second_reached()
+    {
+        var execution = SessionWithFirstKeyPointReached();
+        var narration = StoryWithActiveTake(_firstKeyPointId);
+        _listening.Record(execution, narration, _firstKeyPointId, 60, DateTime.UtcNow);
+
+        _listening.Record(execution, narration, _firstKeyPointId, 20, DateTime.UtcNow);
+
+        var listened = execution.GetListening(_firstKeyPointId)!;
+        listened.ListenedSeconds.Should().Be(60);
+        listened.ReplayCount.Should().Be(1);
+    }
+
+    [Theory]
+    [InlineData(89, false)]
+    [InlineData(90, true)]
+    [InlineData(100, true)]
+    public void Listening_is_complete_once_a_playback_reaches_ninety_percent_of_the_take(double seconds, bool isCompleted)
+    {
+        var execution = SessionWithFirstKeyPointReached();
+
+        _listening.Record(execution, StoryWithActiveTake(_firstKeyPointId), _firstKeyPointId, seconds, DateTime.UtcNow);
+
+        execution.GetListening(_firstKeyPointId)!.IsCompleted.Should().Be(isCompleted);
+    }
+
+    [Theory]
+    [InlineData(100.5)]
+    [InlineData(-1)]
+    public void Seconds_heard_cannot_be_negative_or_longer_than_the_take(double seconds)
+    {
+        var execution = SessionWithFirstKeyPointReached();
+
+        var record = () => _listening.Record(execution, StoryWithActiveTake(_firstKeyPointId), _firstKeyPointId, seconds, DateTime.UtcNow);
+
+        record.Should().Throw<DomainException>();
+        execution.ListenedNarrations.Should().BeEmpty();
+    }
+
+    [Fact]
+    public void Story_of_a_key_point_that_is_not_reached_cannot_be_listened_to()
+    {
+        var execution = SessionWithFirstKeyPointReached();
+
+        var record = () => _listening.Record(execution, StoryWithActiveTake(_lastKeyPointId), _lastKeyPointId, 10, DateTime.UtcNow);
+
+        record.Should().Throw<DomainException>();
+        execution.ListenedNarrations.Should().BeEmpty();
+    }
+
+    [Fact]
+    public void Key_point_without_a_story_cannot_be_listened_to()
+    {
+        var execution = SessionWithFirstKeyPointReached();
+
+        var record = () => _listening.Record(execution, null, _firstKeyPointId, 10, DateTime.UtcNow);
+
+        record.Should().Throw<DomainException>();
+    }
+
+    [Fact]
+    public void Story_of_another_tour_cannot_be_listened_to_in_this_session()
+    {
+        var execution = SessionWithFirstKeyPointReached();
+        var othersStory = new KeyPointNarration(Guid.NewGuid(), _firstKeyPointId);
+
+        var record = () => _listening.Record(execution, othersStory, _firstKeyPointId, 10, DateTime.UtcNow);
+
+        record.Should().Throw<DomainException>();
+    }
+
+    [Fact]
+    public void Abandoned_session_records_no_listening()
+    {
+        var execution = SessionWithFirstKeyPointReached();
+        execution.Abandon(DateTime.UtcNow);
+
+        var record = () => _listening.Record(execution, StoryWithActiveTake(_firstKeyPointId), _firstKeyPointId, 10, DateTime.UtcNow);
+
+        record.Should().Throw<DomainException>();
+        execution.ListenedNarrations.Should().BeEmpty();
+    }
+
+    [Fact]
+    public void Completed_session_records_listening_to_the_story_of_the_key_point_that_completed_it()
+    {
+        var execution = CompletedSession();
+
+        _listening.Record(execution, StoryWithActiveTake(_lastKeyPointId), _lastKeyPointId, 30, DateTime.UtcNow);
+
+        execution.GetListening(_lastKeyPointId)!.ListenedSeconds.Should().Be(30);
+    }
+
+    [Fact]
+    public void Completed_session_records_no_listening_to_the_stories_of_earlier_key_points()
+    {
+        var execution = CompletedSession();
+
+        var record = () => _listening.Record(execution, StoryWithActiveTake(_firstKeyPointId), _firstKeyPointId, 30, DateTime.UtcNow);
+
+        record.Should().Throw<DomainException>();
+        execution.ListenedNarrations.Should().BeEmpty();
+    }
+
+    [Fact]
+    public void Key_point_without_a_story_has_no_story_even_before_it_is_reached()
+    {
+        var execution = SessionWithFirstKeyPointReached();
+
+        var status = _listening.StatusOf(execution, null, _lastKeyPointId);
+
+        status.Should().Be(NarrationStatus.NoStory);
+    }
+
+    [Fact]
+    public void Story_of_a_key_point_that_is_not_reached_is_unreached()
+    {
+        var execution = SessionWithFirstKeyPointReached();
+
+        var status = _listening.StatusOf(execution, StoryWithActiveTake(_lastKeyPointId), _lastKeyPointId);
+
+        status.Should().Be(NarrationStatus.Unreached);
+    }
+
+    [Fact]
+    public void Story_heard_less_than_ninety_percent_is_not_listened()
+    {
+        var execution = SessionWithFirstKeyPointReached();
+        var narration = StoryWithActiveTake(_firstKeyPointId);
+        _listening.Record(execution, narration, _firstKeyPointId, 50, DateTime.UtcNow);
+
+        var status = _listening.StatusOf(execution, narration, _firstKeyPointId);
+
+        status.Should().Be(NarrationStatus.NotListened);
+    }
+
+    [Fact]
+    public void Story_heard_to_the_end_is_listened()
+    {
+        var execution = SessionWithFirstKeyPointReached();
+        var narration = StoryWithActiveTake(_firstKeyPointId);
+        _listening.Record(execution, narration, _firstKeyPointId, TakeDuration, DateTime.UtcNow);
+
+        var status = _listening.StatusOf(execution, narration, _firstKeyPointId);
+
+        status.Should().Be(NarrationStatus.Listened);
+    }
+
+    private TourExecution SessionWithFirstKeyPointReached()
+    {
+        var execution = new TourExecution(_tourId, Guid.NewGuid(), new Location(45.25, 19.85), DateTime.UtcNow);
+        execution.ReachKeyPoint(_firstKeyPointId, false, DateTime.UtcNow);
+        return execution;
+    }
+
+    private TourExecution CompletedSession()
+    {
+        var execution = SessionWithFirstKeyPointReached();
+        execution.ReachKeyPoint(_lastKeyPointId, true, DateTime.UtcNow);
+        return execution;
+    }
+
+    private KeyPointNarration StoryWithActiveTake(Guid keyPointId)
+    {
+        var narration = new KeyPointNarration(_tourId, keyPointId);
+        var take = narration.AddTake(NarrationSource.Recorded, new AudioClip("prica.webm", TakeDuration),
+            new Transcript("Ovde je nekada bila pijaca."), null, DateTime.UtcNow);
+        narration.ChooseActiveTake(take.Id);
+        return narration;
+    }
+}
