@@ -58,7 +58,7 @@ internal sealed class ScheduledJobReadRepository : IScheduledJobReadRepository
             jobs = jobs.Where(job => job.Status == status);
         }
         var totalCount = await jobs.CountAsync();
-        // Module is derived from Kind here the same way ScheduledJob.Module derives it.
+        // The module is the part of Kind before the first dot, which JobKind guarantees exists.
         var items = await jobs.OrderByDescending(job => job.RunAt)
             .ThenBy(job => job.Id)
             .Skip((page - 1) * pageSize).Take(pageSize)

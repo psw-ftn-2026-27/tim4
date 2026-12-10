@@ -1,3 +1,4 @@
+using System.Net;
 using System.Net.Http.Json;
 using FluentAssertions;
 using Jobs.Application.JobMonitoring;
@@ -25,9 +26,19 @@ public sealed class JobMonitoringQueryTests : BaseIntegrationTest
         result!.Items.Select(job => job.Id).Should().BeEquivalentTo(expected.Select(job => job.Id));
         result.TotalCount.Should().Be(expected.Count);
         var failed = result.Items.Single(job => job.Id == ScheduledJobSeed.FailedReminder.Id);
-        failed.Module.Should().Be(ScheduledJobSeed.FailedReminder.Module);
+        failed.Module.Should().Be("tests");
         failed.AttemptCount.Should().Be(ScheduledJobSeed.FailedReminder.Attempts.Count);
         failed.Attempts.Select(attempt => attempt.Error)
             .Should().Equal(ScheduledJobSeed.FailedReminder.Attempts.Select(attempt => attempt.Error));
+    }
+
+    [Fact]
+    public async Task Explorer_cannot_see_the_jobs_of_every_module()
+    {
+        var client = Factory.CreateClientFor(WellKnownUsers.Explorer, "explorer");
+
+        var response = await client.GetAsync("/api/jobs");
+
+        response.StatusCode.Should().Be(HttpStatusCode.Forbidden);
     }
 }

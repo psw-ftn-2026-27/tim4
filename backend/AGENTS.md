@@ -368,6 +368,13 @@ A contract with no endpoint is tested in its own module by calling it from a DI 
 Arrange opens `Factory.Services.CreateScope()` in a `using` and resolves `I<Name>Api`
 from it, and Act is one call on the contract.
 
+A command whose consequence is a job scheduled through `IJobScheduler` observes that job the
+same way, through `Factory.CreateContext<JobsDbContext>()`, read-only. This is the one
+context of another module a test may open: `Jobs.Infrastructure` lists the module's test
+project in `InternalsVisibleTo`, added by the platform team on request (today
+`Payment.Tests` and `Mail.Tests`). Observe a job by its kind and key, or by a value read
+from its deserialized payload, never by searching the payload text.
+
 **Seeds.** `Integration/Seeds/` holds one static class of named instances per aggregate
 and a module class gathering them in `All`. Instances are built only through
 constructors and domain methods, as linear statements without branching, helpers, or

@@ -15,8 +15,6 @@ public sealed class ScheduledJob : AggregateRoot
     private readonly List<JobAttempt> _attempts = [];
 
     public string Kind { get; private set; }
-    // The part of Kind before the first dot: "games" in "games.podsetnik-okupljanje".
-    public string Module => Kind[..Kind.IndexOf('.')];
     public string Key { get; private set; }
     public string Payload { get; private set; }
     public DateTime RunAt { get; private set; }
@@ -38,8 +36,7 @@ public sealed class ScheduledJob : AggregateRoot
         {
             throw new DomainException("Posao mora imati vrstu.");
         }
-        var dot = kind.IndexOf('.');
-        if (dot <= 0 || dot == kind.Length - 1)
+        if (!JobKind.HasModule(kind))
         {
             throw new DomainException("Vrsta posla mora biti u obliku <modul>.<naziv>.");
         }

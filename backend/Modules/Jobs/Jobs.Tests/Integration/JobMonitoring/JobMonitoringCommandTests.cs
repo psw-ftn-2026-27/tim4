@@ -29,6 +29,20 @@ public sealed class JobMonitoringCommandTests : BaseIntegrationTest
     }
 
     [Fact]
+    public async Task Job_that_is_not_failed_cannot_be_retried()
+    {
+        var client = Factory.CreateClientFor(WellKnownUsers.Administrator, "administrator");
+
+        var response = await client.PostAsync($"/api/jobs/{ScheduledJobSeed.FutureProbe.Id}/retry", null);
+
+        response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        using var assertContext = Factory.CreateContext<JobsDbContext>();
+        var stored = assertContext.ScheduledJobs.Single(job => job.Id == ScheduledJobSeed.FutureProbe.Id);
+        stored.Status.Should().Be(ScheduledJobSeed.FutureProbe.Status);
+        stored.RunAt.Should().Be(ScheduledJobSeed.FutureProbe.RunAt);
+    }
+
+    [Fact]
     public async Task Job_that_does_not_exist_cannot_be_retried()
     {
         var client = Factory.CreateClientFor(WellKnownUsers.Administrator, "administrator");

@@ -8,7 +8,7 @@ Modul nikad ne referencira `Mail`, osim projekta `Mail.Contracts`. Referencu na 
 
 - Zahtev za mejl ne čeka mail server: radnja koja ga je zatražila završava se pre slanja.
 - Mejl je poseban posao, pa neuspeh slanja ne poništava promenu koja ga je zatražila, a ponovni pokušaj slanja ne pokreće ponovo radnju modula.
-- Neuspešno slanje se pokuša najviše tri puta (pravila modula `Jobs`, vidi `backend/Modules/Jobs/README.md`). Mejl koji je jednom uspešno poslat ne šalje se ponovo.
+- Neuspešno slanje se pokuša najviše tri puta (pravila modula `Jobs`, vidi `backend/Modules/Jobs/README.md`). Posao mejla koji je jednom uspešno završen ne pokreće se ponovo. Izuzetak je retko: ako se server ugasi posle predaje mejla mail serveru, a pre nego što se upiše uspeh posla, posao se pokreće ponovo i primalac može dobiti isti mejl dvaput.
 - Ako šablon traži podatak koji nije predat, ili je predat prazan, mejl se ne šalje, a greška se beleži uz pokušaj.
 
 ## Šablon

@@ -32,7 +32,7 @@ public sealed class MailSendingContractCommandTests : BaseIntegrationTest
         var stored = assertContext.ScheduledJobs
             .Where(job => job.Kind == SendMailHandler.SendKind)
             .AsEnumerable()
-            .Single(job => job.Payload.Contains(recipient));
+            .Single(job => RecipientOf(job) == recipient);
         stored.Status.Should().Be(ScheduledJobStatus.Scheduled);
         stored.RunAt.Should().BeOnOrAfter(before).And.BeOnOrBefore(DateTime.UtcNow);
     }
@@ -52,5 +52,10 @@ public sealed class MailSendingContractCommandTests : BaseIntegrationTest
 
         Factory.MailTransport.SentMails.Should().ContainSingle(mail => mail.Recipient == recipient)
             .Which.Should().Be(new SentMail(recipient, "Okupljanje ekipe Vukovi", "Ekipa Vukovi se okuplja 01.03.2027. u 18:00."));
+    }
+
+    private static string RecipientOf(ScheduledJob job)
+    {
+        return JsonSerializer.Deserialize<MailPayload>(job.Payload, JsonSerializerOptions.Web)!.Recipient;
     }
 }

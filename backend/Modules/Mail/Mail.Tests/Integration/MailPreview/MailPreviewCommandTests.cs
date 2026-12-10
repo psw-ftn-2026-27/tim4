@@ -1,5 +1,6 @@
 using System.Net;
 using System.Net.Http.Json;
+using System.Text.Json;
 using FluentAssertions;
 using Jobs.Domain.ScheduledJobs;
 using Jobs.Infrastructure.Persistence;
@@ -32,7 +33,7 @@ public sealed class MailPreviewCommandTests : BaseIntegrationTest
         assertContext.ScheduledJobs
             .Where(job => job.Kind == SendMailHandler.SendKind)
             .AsEnumerable()
-            .Should().ContainSingle(job => job.Payload.Contains(recipient) && job.Status == ScheduledJobStatus.Scheduled);
+            .Should().ContainSingle(job => RecipientOf(job) == recipient && job.Status == ScheduledJobStatus.Scheduled);
     }
 
     [Fact]
@@ -53,5 +54,10 @@ public sealed class MailPreviewCommandTests : BaseIntegrationTest
         var response = await client.PostAsJsonAsync("/api/mail/preview", new SendProbeMailDto("ana@example.com", "Vukovi", GatheringAt));
 
         response.StatusCode.Should().Be(HttpStatusCode.Forbidden);
+    }
+
+    private static string RecipientOf(ScheduledJob job)
+    {
+        return JsonSerializer.Deserialize<MailPayload>(job.Payload, JsonSerializerOptions.Web)!.Recipient;
     }
 }
