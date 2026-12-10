@@ -104,6 +104,27 @@ public sealed class Tour : AggregateRoot
         LengthInKm = lengthInKm;
     }
 
+    public void AddKeyPointDetail(Guid keyPointId, string name, string story, DetailFrame frame)
+    {
+        EnsureDetailsCanChange();
+
+        GetKeyPoint(keyPointId).AddDetail(name, story, frame);
+    }
+
+    public void ChangeKeyPointDetail(Guid keyPointId, Guid detailId, string name, string story, DetailFrame frame)
+    {
+        EnsureDetailsCanChange();
+
+        GetKeyPoint(keyPointId).ChangeDetail(detailId, name, story, frame);
+    }
+
+    public void RemoveKeyPointDetail(Guid keyPointId, Guid detailId)
+    {
+        EnsureDetailsCanChange();
+
+        GetKeyPoint(keyPointId).RemoveDetail(detailId);
+    }
+
     public void Publish(TourPricing pricing)
     {
         if (pricing is null)
@@ -162,6 +183,16 @@ public sealed class Tour : AggregateRoot
         if (!double.IsFinite(lengthInKm) || lengthInKm < 0)
         {
             throw new DomainException("A tour length must be a finite number that is not negative.");
+        }
+    }
+
+    // A change after publishing would alter content buyers paid for and the finds of tourists who
+    // already confirmed a detail.
+    private void EnsureDetailsCanChange()
+    {
+        if (Status != TourStatus.Draft)
+        {
+            throw new DomainException("Key point details can be changed only while the tour is a draft.");
         }
     }
 

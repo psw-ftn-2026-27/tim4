@@ -59,6 +59,33 @@ public sealed class KeyPointAuthoringService
         await _imageStorage.DeleteAsync(imageAddress);
     }
 
+    public async Task AddDetailAsync(Guid tourId, Guid keyPointId, Guid authorId, SaveKeyPointDetailDto dto)
+    {
+        var tour = await GetOwnedTourAsync(tourId, authorId);
+
+        tour.AddKeyPointDetail(keyPointId, dto.Name, dto.Story, CreateFrame(dto));
+        await _unitOfWork.SaveChangesAsync();
+    }
+
+    public async Task ChangeDetailAsync(Guid tourId, Guid keyPointId, Guid detailId, Guid authorId, SaveKeyPointDetailDto dto)
+    {
+        var tour = await GetOwnedTourAsync(tourId, authorId);
+
+        tour.ChangeKeyPointDetail(keyPointId, detailId, dto.Name, dto.Story, CreateFrame(dto));
+        await _unitOfWork.SaveChangesAsync();
+    }
+
+    public async Task RemoveDetailAsync(Guid tourId, Guid keyPointId, Guid detailId, Guid authorId)
+    {
+        var tour = await GetOwnedTourAsync(tourId, authorId);
+
+        tour.RemoveKeyPointDetail(keyPointId, detailId);
+        await _unitOfWork.SaveChangesAsync();
+    }
+
+    private static DetailFrame CreateFrame(SaveKeyPointDetailDto dto) =>
+        new(dto.Left, dto.Top, dto.Width, dto.Height);
+
     private static KeyPoint CreateKeyPoint(KeyPointDetailsDto dto, string imageAddress) =>
         new(dto.Name, dto.Description, imageAddress, dto.Secret, new Location(dto.Latitude, dto.Longitude), dto.IsVisibleWithoutPurchase);
 

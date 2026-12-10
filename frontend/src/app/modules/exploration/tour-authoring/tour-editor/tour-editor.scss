@@ -5,9 +5,10 @@
   grid-template-columns: minmax(0, 2fr) minmax(18rem, 1fr);
 }
 
-h2,
-p {
-  margin: 0;
+// The cards are a .stack, which spaces their children; only the heading's own bottom margin
+// is removed, so the stack's spacing is the only space between the parts of a card.
+h2 {
+  margin-bottom: 0;
 }
 
 .facts,
@@ -49,6 +50,8 @@ p {
 }
 
 .button {
+  // A link is inline by default and ignores the stack's top margin, so it would overlap the text above.
+  display: block;
   text-align: center;
   text-decoration: none;
 }

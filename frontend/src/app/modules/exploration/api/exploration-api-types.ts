@@ -34,6 +34,33 @@ export interface KeyPointDto {
   latitude: number;
   longitude: number;
   isVisibleWithoutPurchase: boolean;
+  detailCount: number;
+}
+
+export interface KeyPointDetailDto {
+  id: string;
+  name: string;
+  story: string;
+  left: number;
+  top: number;
+  width: number;
+  height: number;
+}
+
+export interface KeyPointWithDetailsDto {
+  keyPointName: string;
+  imageAddress: string;
+  tourStatus: TourStatus;
+  details: KeyPointDetailDto[];
+}
+
+export interface SaveKeyPointDetailDto {
+  name: string;
+  story: string;
+  left: number;
+  top: number;
+  width: number;
+  height: number;
 }
 
 export interface TourKeyPointDto {

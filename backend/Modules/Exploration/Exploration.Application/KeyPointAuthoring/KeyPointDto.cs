@@ -8,4 +8,5 @@ public sealed record KeyPointDto(
     string? Secret,
     double Latitude,
     double Longitude,
-    bool IsVisibleWithoutPurchase);
+    bool IsVisibleWithoutPurchase,
+    int DetailCount);
