@@ -118,6 +118,21 @@ public sealed class CartCheckoutCommandTests : BaseIntegrationTest
     }
 
     [Fact]
+    public async Task A_product_added_during_its_discount_has_the_discounted_price_right_away()
+    {
+        var client = Factory.CreateClientFor(ShoppingCartSeed.MultiBuyer, "explorer");
+
+        var response = await client.PostAsJsonAsync("/api/payment/cart/items", new AddToCartDto(ProductSeed.ExpensiveOffer.EntityId));
+
+        response.StatusCode.Should().Be(HttpStatusCode.NoContent);
+        using var context = Factory.CreateContext<PaymentDbContext>();
+        var cart = await context.ShoppingCarts.Include(cart => cart.Items)
+            .SingleAsync(cart => cart.UserId == ShoppingCartSeed.MultiBuyer);
+        cart.Items.Single(item => item.ProductId == ProductSeed.ExpensiveOffer.Id).Price.Should().Be(900);
+        cart.Total.Should().Be(ShoppingCartSeed.MultipleItems.Total + 900);
+    }
+
+    [Fact]
     public async Task Removing_a_cart_item_persists_the_empty_cart_without_a_checkout()
     {
         var client = Factory.CreateClientFor(WellKnownUsers.Explorer, "explorer");
@@ -149,6 +164,22 @@ public sealed class CartCheckoutCommandTests : BaseIntegrationTest
         cart.CheckoutId.Should().Be(checkoutId);
         checkoutId.Should().NotBe(ShoppingCartSeed.Ready.CheckoutId!.Value);
         cart.Items.Single().Price.Should().Be((long)ProductSeed.CartOffer.Price);
+    }
+
+    [Fact]
+    public async Task Preparing_checkout_keeps_the_discounted_price()
+    {
+        var client = Factory.CreateClientFor(ShoppingCartSeed.DiscountBuyer, "explorer");
+
+        var response = await client.PostAsync("/api/payment/cart/checkouts", null);
+
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+        var checkoutId = await response.Content.ReadFromJsonAsync<Guid>(JsonOptions);
+        using var context = Factory.CreateContext<PaymentDbContext>();
+        var cart = await context.ShoppingCarts.Include(cart => cart.Items)
+            .SingleAsync(cart => cart.UserId == ShoppingCartSeed.DiscountBuyer);
+        cart.CheckoutId.Should().Be(checkoutId);
+        cart.Items.Single().Price.Should().Be(900);
     }
 
     [Fact]

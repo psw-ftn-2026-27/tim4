@@ -41,6 +41,10 @@ public sealed class Discount : AggregateRoot
             : DiscountStatus.Active;
     }
 
+    // The discount amount is rounded down to a whole EC.
+    public long CalculateDiscountedPrice(long regularPrice) =>
+        regularPrice - (long)((decimal)regularPrice * Percent / 100);
+
     // A discount that ended early keeps its products taken through the day it ended.
     public DiscountPeriod GetOccupiedPeriod() => EndedAt is null
         ? Period

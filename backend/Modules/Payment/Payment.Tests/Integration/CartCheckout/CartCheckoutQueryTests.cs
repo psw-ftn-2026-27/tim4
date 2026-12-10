@@ -25,6 +25,19 @@ public sealed class CartCheckoutQueryTests : BaseIntegrationTest
     }
 
     [Fact]
+    public async Task Cart_display_shows_the_regular_and_the_discounted_price_of_a_discounted_product()
+    {
+        var client = Factory.CreateClientFor(ShoppingCartSeed.DiscountBuyer, "explorer");
+
+        var cart = await client.GetFromJsonAsync<CartDto>("/api/payment/cart", JsonOptions);
+
+        var item = cart!.Items.Single();
+        item.RegularPrice.Should().Be(ProductSeed.ExpensiveOffer.Price);
+        item.Price.Should().Be(900);
+        cart.Total.Should().Be(900);
+    }
+
+    [Fact]
     public async Task Prepared_checkout_can_be_reloaded_with_its_saved_prices_and_current_balance()
     {
         var client = Factory.CreateClientFor(WellKnownUsers.Explorer, "explorer");
