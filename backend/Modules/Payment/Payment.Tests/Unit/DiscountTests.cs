@@ -135,11 +135,21 @@ public sealed class DiscountTests
         review.Should().Throw<DomainException>();
     }
 
+    [Fact]
+    public void The_discount_amount_is_rounded_down_to_a_whole_ec()
+    {
+        var discount = Plan(OwnerId, 33);
+
+        var price = discount.CalculateDiscountedPrice(250);
+
+        price.Should().Be(168);
+    }
+
     // Planned the day before it starts, lasting from today through the next four days.
-    private static Discount Plan(Guid ownerId)
+    private static Discount Plan(Guid ownerId, int percent = 10)
     {
         var product = new Product(Guid.NewGuid(), "Resource", ownerId, 10);
-        return new DiscountPlanning().Plan(ownerId, [product], [], [product.Id], 10,
+        return new DiscountPlanning().Plan(ownerId, [product], [], [product.Id], percent,
             new DiscountPeriod(Today, Today.AddDays(4)), Now.AddDays(-1));
     }
 }

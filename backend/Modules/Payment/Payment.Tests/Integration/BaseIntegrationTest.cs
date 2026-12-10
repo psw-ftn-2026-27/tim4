@@ -1,5 +1,6 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using Jobs.Infrastructure.Persistence;
 using Payment.Infrastructure.Persistence;
 using Payment.Tests.Integration.Seeds;
 using Shared.Tests;
@@ -26,5 +27,6 @@ public abstract class BaseIntegrationTest
     {
         Factory = factory;
         Factory.Reseed<PaymentDbContext>(PaymentSeed.All);
+        Factory.Reseed<JobsDbContext>(ScheduledJobSeed.All);
     }
 }

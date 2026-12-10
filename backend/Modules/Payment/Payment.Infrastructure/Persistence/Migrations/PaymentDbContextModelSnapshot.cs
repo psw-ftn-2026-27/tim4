@@ -209,6 +209,9 @@ namespace Payment.Infrastructure.Persistence.Migrations
                     b.Property<Guid>("Id")
                         .HasColumnType("uuid");
 
+                    b.Property<long>("DiscountAmount")
+                        .HasColumnType("bigint");
+
                     b.Property<Guid>("EntityId")
                         .HasColumnType("uuid");
 

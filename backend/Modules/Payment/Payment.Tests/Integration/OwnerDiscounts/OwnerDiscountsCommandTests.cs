@@ -1,7 +1,10 @@
 using System.Net;
 using System.Net.Http.Json;
 using FluentAssertions;
+using Jobs.Domain.ScheduledJobs;
+using Jobs.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
+using Payment.Application.CartRepricing;
 using Payment.Application.OwnerDiscounts;
 using Payment.Domain.Discounts;
 using Payment.Infrastructure.Persistence;
@@ -41,6 +44,25 @@ public sealed class OwnerDiscountsCommandTests : BaseIntegrationTest
         discount.Percent.Should().Be(30);
         discount.Period.Should().Be(new DiscountPeriod(dto.FirstDay, dto.LastDay));
         discount.EndedAt.Should().BeNull();
+    }
+
+    [Fact]
+    public async Task A_new_discount_schedules_its_start_for_the_first_day_and_its_end_for_the_midnight_after_the_last_day()
+    {
+        var client = Factory.CreateClientFor(WellKnownUsers.Explorer, "explorer");
+        var dto = new CreateDiscountDto([ProductSeed.ExpensiveOffer.Id], 30, Today.AddDays(16), Today.AddDays(29));
+
+        var response = await client.PostAsJsonAsync("/api/payment/discounts", dto);
+
+        response.StatusCode.Should().Be(HttpStatusCode.NoContent);
+        using var context = Factory.CreateContext<PaymentDbContext>();
+        var seededIds = DiscountSeed.All.Select(discount => discount.Id).ToList();
+        var discount = await context.Discounts.SingleAsync(discount => !seededIds.Contains(discount.Id));
+        using var jobsContext = Factory.CreateContext<JobsDbContext>();
+        var jobs = await jobsContext.ScheduledJobs.Where(job => job.Key == discount.Id.ToString()).ToListAsync();
+        jobs.Should().HaveCount(2).And.OnlyContain(job => job.Status == ScheduledJobStatus.Scheduled);
+        jobs.Single(job => job.Kind == DiscountStartHandler.StartKind).RunAt.Should().Be(Midnight(dto.FirstDay));
+        jobs.Single(job => job.Kind == DiscountEndHandler.EndKind).RunAt.Should().Be(Midnight(dto.LastDay.AddDays(1)));
     }
 
     [Fact]
@@ -132,6 +154,22 @@ public sealed class OwnerDiscountsCommandTests : BaseIntegrationTest
     }
 
     [Fact]
+    public async Task Changing_a_discount_moves_its_start_and_end_to_the_new_period()
+    {
+        var client = Factory.CreateClientFor(WellKnownUsers.Explorer, "explorer");
+        var dto = new ChangeDiscountDto([ProductSeed.DiscountOffer.Id], 45, Today.AddDays(12), Today.AddDays(18));
+
+        var response = await client.PutAsJsonAsync($"/api/payment/discounts/{DiscountSeed.ExplorerScheduled.Id}", dto);
+
+        response.StatusCode.Should().Be(HttpStatusCode.NoContent);
+        using var context = Factory.CreateContext<JobsDbContext>();
+        (await context.ScheduledJobs.SingleAsync(job => job.Id == ScheduledJobSeed.ExplorerScheduledStart.Id))
+            .RunAt.Should().Be(Midnight(dto.FirstDay));
+        (await context.ScheduledJobs.SingleAsync(job => job.Id == ScheduledJobSeed.ExplorerScheduledEnd.Id))
+            .RunAt.Should().Be(Midnight(dto.LastDay.AddDays(1)));
+    }
+
+    [Fact]
     public async Task A_discount_that_has_started_is_not_changed()
     {
         var client = Factory.CreateClientFor(WellKnownUsers.Explorer, "explorer");
@@ -185,6 +223,21 @@ public sealed class OwnerDiscountsCommandTests : BaseIntegrationTest
         response.StatusCode.Should().Be(HttpStatusCode.NoContent);
         using var context = Factory.CreateContext<PaymentDbContext>();
         (await context.Discounts.AnyAsync(discount => discount.Id == discountId)).Should().BeFalse();
+    }
+
+    [Fact]
+    public async Task Deleting_a_discount_cancels_its_start_and_end()
+    {
+        var client = Factory.CreateClientFor(WellKnownUsers.Explorer, "explorer");
+
+        var response = await client.DeleteAsync($"/api/payment/discounts/{DiscountSeed.ExplorerScheduled.Id}");
+
+        response.StatusCode.Should().Be(HttpStatusCode.NoContent);
+        using var context = Factory.CreateContext<JobsDbContext>();
+        (await context.ScheduledJobs.SingleAsync(job => job.Id == ScheduledJobSeed.ExplorerScheduledStart.Id))
+            .Status.Should().Be(ScheduledJobStatus.Cancelled);
+        (await context.ScheduledJobs.SingleAsync(job => job.Id == ScheduledJobSeed.ExplorerScheduledEnd.Id))
+            .Status.Should().Be(ScheduledJobStatus.Cancelled);
     }
 
     [Fact]
@@ -245,6 +298,20 @@ public sealed class OwnerDiscountsCommandTests : BaseIntegrationTest
     }
 
     [Fact]
+    public async Task Ending_a_discount_early_moves_its_end_to_the_present_moment()
+    {
+        var client = Factory.CreateClientFor(WellKnownUsers.Explorer, "explorer");
+
+        var response = await client.PostAsync($"/api/payment/discounts/{DiscountSeed.ExplorerActive.Id}/end", null);
+
+        response.StatusCode.Should().Be(HttpStatusCode.NoContent);
+        using var context = Factory.CreateContext<JobsDbContext>();
+        var job = await context.ScheduledJobs.SingleAsync(job => job.Id == ScheduledJobSeed.ExplorerActiveEnd.Id);
+        job.Status.Should().Be(ScheduledJobStatus.Scheduled);
+        job.RunAt.Should().BeCloseTo(DateTime.UtcNow, TimeSpan.FromMinutes(1));
+    }
+
+    [Fact]
     public async Task A_scheduled_discount_is_not_ended_early()
     {
         var client = Factory.CreateClientFor(WellKnownUsers.Explorer, "explorer");
@@ -285,6 +352,8 @@ public sealed class OwnerDiscountsCommandTests : BaseIntegrationTest
 
         response.StatusCode.Should().Be(administrator ? HttpStatusCode.Forbidden : HttpStatusCode.Unauthorized);
     }
+
+    private static DateTime Midnight(DateOnly day) => day.ToDateTime(TimeOnly.MinValue, DateTimeKind.Utc);
 
     private HttpClient CreateClientWithoutAccess(bool administrator) => administrator
         ? Factory.CreateClientFor(WellKnownUsers.Administrator, "administrator")

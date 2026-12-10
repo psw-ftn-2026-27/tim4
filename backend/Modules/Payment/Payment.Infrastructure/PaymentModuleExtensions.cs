@@ -1,3 +1,4 @@
+using Jobs.Contracts;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Payment.Application;
@@ -15,6 +16,7 @@ using Shared.Infrastructure;
 using Payment.Application.Purchases;
 using Payment.Application.PurchaseAccess;
 using Payment.Application.CartCheckout;
+using Payment.Application.CartRepricing;
 using Payment.Application.ShoppingCarts;
 using Payment.Domain.Purchases;
 using Payment.Infrastructure.Persistence.Purchases;
@@ -77,6 +79,9 @@ public static class PaymentModuleExtensions
         services.AddScoped<SalesComparing>();
         services.AddScoped<OwnerDiscountsService>();
         services.AddScoped<OwnerDiscountsQueries>();
+        services.AddScoped<CartRepricingService>();
+        services.AddScoped<IJobHandler, DiscountStartHandler>();
+        services.AddScoped<IJobHandler, DiscountEndHandler>();
 
         return services;
     }
