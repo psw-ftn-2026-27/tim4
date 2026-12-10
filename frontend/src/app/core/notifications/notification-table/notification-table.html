@@ -1,0 +1,78 @@
+<div class="table-wrap">
+  <table class="table table--cards">
+    <thead>
+      <tr>
+        <th scope="col" class="col-fit">Tip</th>
+        <th scope="col">Notifikacija</th>
+        <th scope="col" class="col-fit">Vreme</th>
+        <th scope="col" class="col-fit">Pročitanost</th>
+        <th scope="col" class="col-actions" colspan="2">Radnje</th>
+      </tr>
+    </thead>
+    <tbody>
+      @for (notification of notifications(); track notification.id) {
+        <tr>
+          <td class="col-fit" data-label="Tip">{{ typeLabels[notification.type] }}</td>
+          <td data-label="Notifikacija">
+            <!-- The page marks it as read first, then opens the link (P6). -->
+            @if (notification.link; as link) {
+              <a
+                class="title"
+                [href]="link"
+                (click)="$event.preventDefault(); open.emit(notification)"
+                >{{ notification.title }}</a
+              >
+            } @else {
+              <span class="title">{{ notification.title }}</span>
+            }
+            <p class="text">{{ notification.text }}</p>
+          </td>
+          <td class="col-fit" data-label="Vreme">{{ formatDateTime(notification.createdAt) }}</td>
+          <td class="col-fit" data-label="Pročitanost">
+            @if (!notification.isRead) {
+              <span class="badge badge--published">● Nova</span>
+            }
+          </td>
+          <td class="col-actions">
+            @if (!notification.isRead) {
+              <button
+                class="button"
+                type="button"
+                [disabled]="pending()"
+                (click)="markAsRead.emit(notification.id)"
+              >
+                Označi kao pročitanu
+              </button>
+              @if (rowError()?.id === notification.id && rowError()?.command === 'read') {
+                <p class="error" role="alert">⚠ {{ rowError()?.message }}</p>
+              }
+            }
+          </td>
+          <td class="col-actions">
+            @if (deleting() === notification.id) {
+              <div class="confirm">
+                <p>Obrisana notifikacija se ne može vratiti.</p>
+                <button
+                  class="button button--danger"
+                  type="button"
+                  [disabled]="pending()"
+                  (click)="delete.emit(notification.id)"
+                >
+                  Obriši
+                </button>
+                <button class="button" type="button" (click)="deleting.set(null)">Odustani</button>
+              </div>
+            } @else {
+              <button class="button" type="button" (click)="deleting.set(notification.id)">
+                Obriši
+              </button>
+            }
+            @if (rowError()?.id === notification.id && rowError()?.command === 'delete') {
+              <p class="error" role="alert">⚠ {{ rowError()?.message }}</p>
+            }
+          </td>
+        </tr>
+      }
+    </tbody>
+  </table>
+</div>

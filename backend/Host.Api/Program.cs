@@ -14,6 +14,8 @@ using Mail.Infrastructure;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.Extensions.FileProviders;
 using Microsoft.IdentityModel.Tokens;
+using Notifications.Api;
+using Notifications.Infrastructure;
 using Payment.Api;
 using Payment.Infrastructure;
 using Positions.Api;
@@ -39,7 +41,8 @@ builder.Services.AddControllers()
     .AddPaymentControllers()
     .AddPositionsControllers()
     .AddJobsControllers()
-    .AddMailControllers();
+    .AddMailControllers()
+    .AddNotificationsControllers();
 
 builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
     .AddJwtBearer(options =>
@@ -62,6 +65,7 @@ builder.Services
     .AddPaymentModule(builder.Configuration)
     .AddPositionsModule(builder.Configuration)
     .AddMailModule(builder.Configuration)
+    .AddNotificationsModule(builder.Configuration)
     // Last, so every module's migrations have run before the job worker's first tick.
     .AddJobsModule(builder.Configuration);
 

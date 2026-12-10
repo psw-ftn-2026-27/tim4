@@ -42,12 +42,34 @@
       }
     </div>
 
-    <!-- What is the user's own: the cart and the balance, then the menu with the rest. -->
+    <!-- What is the user's own: the notifications, the cart and the balance, then the menu
+         with the rest. -->
     <div class="mine">
       @if (role() === 'guest') {
         <a class="mine__link" routerLink="/login" routerLinkActive="active">Prijava</a>
         <a class="button button--primary" routerLink="/register">Registruj se</a>
       } @else {
+        <a
+          class="icon-link"
+          routerLink="/notifications"
+          routerLinkActive="active"
+          [attr.aria-label]="'Notifikacije, nepročitanih: ' + unreadCount()"
+        >
+          <svg
+            aria-hidden="true"
+            focusable="false"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+          >
+            <path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4z" />
+            <path d="M10 21h4" />
+          </svg>
+          @if (unreadCount() > 0) {
+            <span class="count">{{ unreadCount() }}</span>
+          }
+        </a>
         @if (role() === 'explorer') {
           <a
             class="icon-link"
