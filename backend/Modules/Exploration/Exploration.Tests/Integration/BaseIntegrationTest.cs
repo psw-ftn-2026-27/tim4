@@ -68,4 +68,15 @@ public abstract class BaseIntegrationTest
             SET ""FoundDetails"" = NULL
             WHERE ""Id"" = {executionId}");
     }
+
+    // Sessions stored before stories could be heard have no ListenedNarrations column value. The
+    // domain always writes the list, so such a session can only be made by changing the stored row.
+    protected void RemoveStoredListenedNarrationsOfExecution(Guid executionId)
+    {
+        using var context = Factory.CreateContext<ExplorationDbContext>();
+        context.Database.ExecuteSql($@"
+            UPDATE exploration.""TourExecutions""
+            SET ""ListenedNarrations"" = NULL
+            WHERE ""Id"" = {executionId}");
+    }
 }

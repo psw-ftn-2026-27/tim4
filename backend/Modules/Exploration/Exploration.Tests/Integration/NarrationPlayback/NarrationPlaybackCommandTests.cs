@@ -32,6 +32,22 @@ public class NarrationPlaybackCommandTests : BaseIntegrationTest
     }
 
     [Fact]
+    public async Task Tourist_listening_in_a_session_stored_before_stories_could_be_heard_stores_the_listening()
+    {
+        var client = Factory.CreateClientFor(WellKnownUsers.Explorer, "explorer");
+        var execution = TourExecutionSeed.ExplorersVineyardsByBicycleWithFirstKeyPointReached;
+        var narration = TourSeed.VineyardsStartStoryWithActiveTake;
+        RemoveStoredListenedNarrationsOfExecution(execution.Id);
+
+        var response = await client.PostAsJsonAsync(ListeningsUrl(execution.Id), new RecordListeningDto(narration.KeyPointId, 30));
+
+        response.StatusCode.Should().Be(HttpStatusCode.NoContent);
+        using var assertContext = Factory.CreateContext<ExplorationDbContext>();
+        var stored = assertContext.TourExecutions.Single(session => session.Id == execution.Id);
+        stored.ListenedNarrations.Should().ContainSingle().Which.KeyPointId.Should().Be(narration.KeyPointId);
+    }
+
+    [Fact]
     public async Task Listening_cannot_be_recorded_without_signing_in()
     {
         var client = Factory.CreateClient();
