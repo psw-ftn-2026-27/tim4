@@ -2,6 +2,43 @@
 
 Explorer je nastavni projekat: platforma za istraživanje turističkih sadržaja koju jedan tim studenata razvija kao modularni monolit (ASP.NET Core, Angular, PostgreSQL). Pre prvog rada pratite protokol [Podešavanje radne stanice](docs/protocols/podesavanje-radne-stanice.md). Gradivo koje pokriva predmet i koje razvijamo kroz rad na projektu je u [bazi znanja](docs/knowledge-base).
 
+## Pokretanje u Docker-u
+
+Za svakodnevni razvoj i dalje važi protokol [Podešavanje radne stanice](docs/protocols/podesavanje-radne-stanice.md): server i klijent pokrećete sami, nad lokalnim PostgreSQL-om. Ako želite samo da pokrenete celu aplikaciju, bez instaliranja .NET-a, Node.js-a i PostgreSQL-a, dovoljan je [Docker Desktop](https://www.docker.com/products/docker-desktop/) (ili Docker Engine sa dodatkom Compose).
+
+1. Iz korena repozitorijuma napravite datoteku `.env` od šablona i u njoj promenite lozinku baze i JWT ključ (bar 32 znaka):
+   ```
+   cp .env.example .env
+   ```
+   Datoteka `.env` se ne commit-uje. Šablon `.env.example` se commit-uje i nikada ne sadrži pravu tajnu.
+2. Podignite aplikaciju:
+   ```
+   docker compose up --build
+   ```
+   Prvo pokretanje traje nekoliko minuta, jer se slike servera i klijenta grade od nule.
+3. Otvorite `http://localhost:8080` (port je `FRONTEND_PORT` iz `.env`). Kada je `SEED_DEMO_DATA=true`, prazna baza pri prvom pokretanju dobija demo podatke, pa možete da se prijavite kao `explorer1@explorer.dev` ili `admin1@explorer.dev` sa lozinkom `Password1!`.
+
+Docker Compose podiže tri kontejnera:
+
+| Kontejner | Šta radi | Port na vašem računaru |
+|---|---|---|
+| `db` | PostgreSQL 17; podaci su u volumenu `db-data` | `DB_PORT` (5433), za pgAdmin |
+| `backend` | Server (ASP.NET Core); pri pokretanju primenjuje migracije i unosi demo podatke; otpremljene slike su u volumenu `images` | `BACKEND_PORT` (5080) |
+| `frontend` | nginx sa izgrađenim klijentom; zahteve ka `/api` i `/images` prosleđuje serveru | `FRONTEND_PORT` (8080) |
+
+Konfiguracija (lozinka baze, JWT ključ, portovi) čita se iz promenljivih okruženja koje Compose puni iz `.env`, pa se nijedna od tih vrednosti ne nalazi u kodu. Server ih prima pod imenima `ConnectionStrings__Database` i `Jwt__Key`, a ASP.NET Core ih čita kao da su ključevi `ConnectionStrings:Database` i `Jwt:Key` iz `appsettings.json`.
+
+Korisne komande:
+
+| Komanda | Šta radi |
+|---|---|
+| `docker compose up --build` | Gradi slike i podiže aplikaciju (posle izmene koda ponovo gradi samo ono što se promenilo) |
+| `docker compose down` | Zaustavlja i uklanja kontejnere; podaci u volumenima ostaju |
+| `docker compose down -v` | Uklanja i volumene: sledeće pokretanje počinje od prazne baze i ponovo unosi demo podatke |
+| `docker compose logs -f backend` | Prati ispis servera |
+
+Posle povlačenja tuđih izmena uvek pokrenite `docker compose up --build`, jer kontejner radi iz izgrađene slike i bez ponovne izgradnje ne vidi novi kod. Server pri pokretanju sam primenjuje nove migracije, a postojeći podaci ostaju. Demo podaci se unose samo u praznu tabelu, pa novi demo podaci iz tuđe izmene stižu tek posle `docker compose down -v`. Ista komanda pomaže i kada server ne može da se pokrene zbog migracije koju kod ne poznaje (na primer posle prelaska na drugu granu). Ona briše sve podatke u Docker bazi, uključujući one koje ste sami uneli.
+
 ## Moduli
 
 Platforma ima četiri funkcionalna modula. `Exploration` i `Games` su osnovni moduli, jer nude iskustva zbog kojih korisnici dolaze na platformu. `Social` i `Payment` su pomoćni moduli, koji ta iskustva šire i naplaćuju. Svaki zahtev treba da služi cilju svog modula, pa ciljeve opisane u nastavku koristite kao oslonac kada razmatrate zahteve.
