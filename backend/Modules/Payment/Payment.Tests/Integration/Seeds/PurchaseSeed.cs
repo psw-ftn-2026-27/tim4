@@ -24,8 +24,8 @@ internal static class PurchaseSeed
     public static readonly ShoppingCart GiftCardCart;
     public static readonly Wallet GiftCardWallet;
     public static readonly Purchase CompletedWithGiftCard;
-    public static readonly Guid ReviewedOfferBuyer = Guid.Parse("20000000-0000-0000-0000-000000000017");
-    public static readonly Guid ReviewedOffersBuyer = Guid.Parse("20000000-0000-0000-0000-000000000018");
+    public static readonly Guid ReviewedOfferBuyer = Guid.Parse("20000000-0000-0000-0000-000000000020");
+    public static readonly Guid ReviewedOffersBuyer = Guid.Parse("20000000-0000-0000-0000-000000000021");
     public static readonly ShoppingCart ReviewedOfferCart;
     public static readonly Wallet ReviewedOfferWallet;
     public static readonly Purchase CompletedBeforeDiscount;
