@@ -8,5 +8,7 @@ public interface ITourExecutionRepository
     Task<TourExecution?> GetInProgressByTouristAsync(Guid touristId);
     // Null when the session does not exist or belongs to another tourist.
     Task<TourExecution?> GetByTouristAsync(Guid touristId, Guid executionId);
+    // Every session of the tourist, in any status.
+    Task<List<TourExecution>> GetAllByTouristAsync(Guid touristId);
     void Add(TourExecution execution);
 }

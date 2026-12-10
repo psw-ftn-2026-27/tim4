@@ -265,3 +265,36 @@ export interface TourExecutionDto {
   status: TourExecutionStatus;
   reachedKeyPoints: ReachedKeyPointDto[];
 }
+
+export interface TourFindingDto {
+  tourId: string;
+  tourName: string;
+  executionId: string;
+  foundCount: number;
+  detailCount: number;
+  foundPercent: number;
+}
+
+export interface MostMissedTourDto {
+  tourId: string;
+  tourName: string;
+  executionId: string;
+  missedCount: number;
+}
+
+export interface LastFindDto {
+  detailName: string;
+  tourName: string;
+  foundAt: string;
+}
+
+export interface MyDetailsDto {
+  visitedTourCount: number;
+  foundCount: number;
+  detailCount: number;
+  foundPercent: number;
+  tours: TourFindingDto[];
+  averageMinutesToFind: number | null;
+  mostMissedTour: MostMissedTourDto | null;
+  lastFind: LastFindDto | null;
+}
