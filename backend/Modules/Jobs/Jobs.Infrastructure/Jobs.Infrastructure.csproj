@@ -8,7 +8,8 @@
 
   <ItemGroup>
     <InternalsVisibleTo Include="Jobs.Tests" />
-    <!-- Mail.Tests observes the mail.send jobs a mail request schedules. -->
+    <!-- Modules that schedule jobs observe them in their integration tests (backend/AGENTS.md, Testing). -->
+    <InternalsVisibleTo Include="Payment.Tests" />
     <InternalsVisibleTo Include="Mail.Tests" />
   </ItemGroup>
 

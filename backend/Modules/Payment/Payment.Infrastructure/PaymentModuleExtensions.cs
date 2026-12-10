@@ -1,3 +1,4 @@
+using Jobs.Contracts;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Payment.Application;
@@ -15,6 +16,7 @@ using Shared.Infrastructure;
 using Payment.Application.Purchases;
 using Payment.Application.PurchaseAccess;
 using Payment.Application.CartCheckout;
+using Payment.Application.CartRepricing;
 using Payment.Application.ShoppingCarts;
 using Payment.Domain.Purchases;
 using Payment.Infrastructure.Persistence.Purchases;
@@ -27,6 +29,10 @@ using Payment.Application.GiftCards;
 using Payment.Application.PersonalGiftCards;
 using Payment.Domain.GiftCards;
 using Payment.Infrastructure.Persistence.GiftCards;
+using Payment.Application.Discounts;
+using Payment.Application.OwnerDiscounts;
+using Payment.Domain.Discounts;
+using Payment.Infrastructure.Persistence.Discounts;
 
 namespace Payment.Infrastructure;
 
@@ -67,6 +73,14 @@ public static class PaymentModuleExtensions
         services.AddScoped<GiftCardGiving>();
         services.AddScoped<PersonalGiftCardsService>();
         services.AddScoped<PersonalGiftCardsQueries>();
+        services.AddScoped<IDiscountRepository, DiscountRepository>();
+        services.AddScoped<IDiscountReadRepository, DiscountReadRepository>();
+        services.AddScoped<DiscountPlanning>();
+        services.AddScoped<OwnerDiscountsService>();
+        services.AddScoped<OwnerDiscountsQueries>();
+        services.AddScoped<CartRepricingService>();
+        services.AddScoped<IJobHandler, DiscountStartHandler>();
+        services.AddScoped<IJobHandler, DiscountEndHandler>();
 
         return services;
     }

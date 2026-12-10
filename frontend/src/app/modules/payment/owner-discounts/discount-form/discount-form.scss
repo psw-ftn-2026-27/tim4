@@ -1,0 +1,32 @@
+// The tours on top, the three fields in one row under them, then the buttons.
+.discount-form {
+  align-items: start;
+  display: grid;
+  gap: var(--space-3) var(--space-4);
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.discount-form h2 {
+  font-size: var(--font-size-lg);
+  margin: 0;
+}
+
+.discount-form h2,
+.discount-form__products,
+.discount-form__server-message,
+.discount-form__actions {
+  grid-column: 1 / -1;
+}
+
+.discount-form__products {
+  grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr));
+}
+
+.discount-form__products > p {
+  grid-column: 1 / -1;
+}
+
+// One line is always kept for a message, so the form does not grow when it appears.
+.discount-form__message {
+  min-height: 1lh;
+}

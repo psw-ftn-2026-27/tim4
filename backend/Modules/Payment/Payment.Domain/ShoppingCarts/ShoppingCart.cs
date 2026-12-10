@@ -1,4 +1,5 @@
 using Payment.Domain.Coupons;
+using Payment.Domain.Discounts;
 using Payment.Domain.GiftCards;
 using Payment.Domain.Products;
 using Shared.Domain;
@@ -29,13 +30,13 @@ public sealed class ShoppingCart : AggregateRoot
         Version = Guid.NewGuid();
     }
 
-    public void Add(Product product)
+    public void Add(Product product, IReadOnlyCollection<Discount> discounts, DateTime now)
     {
         if (product.OwnerId == UserId)
             throw new DomainException("Ne možeš da kupiš sopstveni proizvod.");
         if (_items.Any(item => item.ProductId == product.Id))
             throw new DomainException("Proizvod je već u korpi.");
-        var item = new OrderItem(product.Id, product.EntityId, product.OwnerId, product.Name, product.Price);
+        var item = CreateItem(product, discounts, now);
         EnsureTotalWithinRange(_items.Append(item));
         _items.Add(item);
         InvalidateCheckout();
@@ -49,12 +50,13 @@ public sealed class ShoppingCart : AggregateRoot
         InvalidateCheckout();
     }
 
-    public Guid PrepareCheckout(IReadOnlyCollection<Product> products)
+    public Guid PrepareCheckout(IReadOnlyCollection<Product> products, IReadOnlyCollection<Discount> discounts,
+        DateTime now)
     {
         if (_items.Count == 0) throw new DomainException("Nije moguće kupiti praznu korpu.");
         var refreshed = _items.Select(item => products.SingleOrDefault(product => product.Id == item.ProductId)
             ?? throw new NotFoundException("Proizvod u korpi više ne postoji."))
-            .Select(product => new OrderItem(product.Id, product.EntityId, product.OwnerId, product.Name, product.Price)).ToList();
+            .Select(product => CreateItem(product, discounts, now)).ToList();
         EnsureTotalWithinRange(refreshed);
         _items.Clear();
         _items.AddRange(refreshed);
@@ -63,6 +65,20 @@ public sealed class ShoppingCart : AggregateRoot
         AppliedGiftCard = null;
         Version = Guid.NewGuid();
         return CheckoutId.Value;
+    }
+
+    // The prepared checkout stays: a buyer who saw the old price is stopped by EnsureTotalToPay.
+    public void UpdateDiscounts(IReadOnlyCollection<Discount> discounts, DateTime now)
+    {
+        var previousPrices = _items.Select(item => item.Price).ToList();
+        foreach (var item in _items) item.UpdateDiscount(FindActiveDiscount(item.ProductId, discounts, now));
+        if (_items.Select(item => item.Price).SequenceEqual(previousPrices)) return;
+        if (AppliedCoupon is not null)
+        {
+            var couponItem = _items.Single(item => item.ProductId == AppliedCoupon.ProductId);
+            AppliedCoupon = AppliedCoupon.RecalculateFor(couponItem.Price);
+        }
+        Version = Guid.NewGuid();
     }
 
     internal void ApplyCoupon(Guid checkoutId, AppliedCoupon appliedCoupon)
@@ -96,7 +112,7 @@ public sealed class ShoppingCart : AggregateRoot
     public void EnsureTotalToPay(long seenTotal)
     {
         if (seenTotal != TotalToPay)
-            throw new DomainException("Cena za plaćanje se promenila. Osvežite prikaz i proverite novu cenu.");
+            throw new DomainException("Cena za plaćanje se promenila. Proverite novu cenu.");
     }
 
     public void EnsureCheckout(Guid checkoutId)
@@ -120,9 +136,21 @@ public sealed class ShoppingCart : AggregateRoot
         Version = Guid.NewGuid();
     }
 
+    private static OrderItem CreateItem(Product product, IReadOnlyCollection<Discount> discounts, DateTime now)
+    {
+        var item = new OrderItem(product.Id, product.EntityId, product.OwnerId, product.Name, product.Price);
+        item.UpdateDiscount(FindActiveDiscount(product.Id, discounts, now));
+        return item;
+    }
+
+    private static Discount? FindActiveDiscount(Guid productId, IReadOnlyCollection<Discount> discounts, DateTime now) =>
+        discounts.FirstOrDefault(discount => discount.ProductIds.Contains(productId)
+            && discount.StatusAt(now) == DiscountStatus.Active);
+
+    // Checks regular prices, so the total stays within range when the discounts end.
     private static void EnsureTotalWithinRange(IEnumerable<OrderItem> items)
     {
-        if (items.Sum(item => (decimal)item.Price) > long.MaxValue)
+        if (items.Sum(item => (decimal)item.RegularPrice) > long.MaxValue)
             throw new DomainException("Ukupan iznos korpe premašuje dozvoljenu vrednost.");
     }
 }

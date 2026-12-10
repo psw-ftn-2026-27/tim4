@@ -104,7 +104,64 @@ public sealed class Tour : AggregateRoot
         LengthInKm = lengthInKm;
     }
 
-    public void Publish(TourPricing pricing)
+    public void AddKeyPointDetail(Guid keyPointId, string name, string story, DetailFrame frame)
+    {
+        EnsureDetailsCanChange();
+
+        GetKeyPoint(keyPointId).AddDetail(name, story, frame);
+    }
+
+    public void ChangeKeyPointDetail(Guid keyPointId, Guid detailId, string name, string story, DetailFrame frame)
+    {
+        EnsureDetailsCanChange();
+
+        GetKeyPoint(keyPointId).ChangeDetail(detailId, name, story, frame);
+    }
+
+    public void RemoveKeyPointDetail(Guid keyPointId, Guid detailId)
+    {
+        EnsureDetailsCanChange();
+
+        GetKeyPoint(keyPointId).RemoveDetail(detailId);
+    }
+
+    // isAvailableNearby tells whether Games reports the challenge as active and at most
+    // KeyPointChallenge.MaximumDistanceInMeters from the key point.
+    public void AttachChallenge(Guid keyPointId, KeyPointChallenge challenge, bool isAvailableNearby)
+    {
+        EnsureChallengesCanChange();
+        if (challenge is null)
+        {
+            throw new DomainException("Izazov je obavezan.");
+        }
+
+        var keyPoint = GetKeyPoint(keyPointId);
+        if (keyPoint == _keyPoints[^1])
+        {
+            throw new DomainException("Poslednja tačka ture ne može imati izazov.");
+        }
+        if (!isAvailableNearby)
+        {
+            throw new DomainException($"Može se vezati samo aktivan izazov udaljen najviše {KeyPointChallenge.MaximumDistanceInMeters} m od tačke.");
+        }
+        if (_keyPoints.Any(other => other != keyPoint && other.Challenge == challenge))
+        {
+            throw new DomainException("Izazov je već vezan za drugu tačku ove ture.");
+        }
+
+        keyPoint.AttachChallenge(challenge);
+    }
+
+    public void DetachChallenge(Guid keyPointId)
+    {
+        EnsureChallengesCanChange();
+
+        GetKeyPoint(keyPointId).DetachChallenge();
+    }
+
+    // availableChallenges holds the bound challenges that Games reports as active and at most
+    // KeyPointChallenge.MaximumDistanceInMeters from their own key point.
+    public void Publish(TourPricing pricing, IReadOnlyCollection<KeyPointChallenge> availableChallenges)
     {
         if (pricing is null)
         {
@@ -125,6 +182,17 @@ public sealed class Tour : AggregateRoot
         if (_keyPoints.Count < MinimumKeyPointsForPublishing)
         {
             throw new DomainException($"A tour can be published only with at least {MinimumKeyPointsForPublishing} key points.");
+        }
+        // Removing the last key point can leave a challenge on the new last one.
+        if (_keyPoints[^1].Challenge is not null)
+        {
+            throw new DomainException($"Tačka „{_keyPoints[^1].Name}”: poslednja tačka ture ne može imati izazov.");
+        }
+        var unavailable = _keyPoints.FirstOrDefault(keyPoint =>
+            keyPoint.Challenge is not null && !availableChallenges.Contains(keyPoint.Challenge));
+        if (unavailable is not null)
+        {
+            throw new DomainException($"Tačka „{unavailable.Name}”: vezani izazov više nije aktivan ili je udaljen više od {KeyPointChallenge.MaximumDistanceInMeters} m.");
         }
 
         Status = TourStatus.Published;
@@ -162,6 +230,24 @@ public sealed class Tour : AggregateRoot
         if (!double.IsFinite(lengthInKm) || lengthInKm < 0)
         {
             throw new DomainException("A tour length must be a finite number that is not negative.");
+        }
+    }
+
+    // A change after publishing would alter content buyers paid for and the finds of tourists who
+    // already confirmed a detail.
+    private void EnsureDetailsCanChange()
+    {
+        if (Status != TourStatus.Draft)
+        {
+            throw new DomainException("Key point details can be changed only while the tour is a draft.");
+        }
+    }
+
+    private void EnsureChallengesCanChange()
+    {
+        if (Status != TourStatus.Draft)
+        {
+            throw new DomainException("Izazovi tačaka mogu se menjati samo dok je tura u pripremi.");
         }
     }
 

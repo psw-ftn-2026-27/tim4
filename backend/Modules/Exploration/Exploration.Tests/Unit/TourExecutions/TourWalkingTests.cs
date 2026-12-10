@@ -99,7 +99,7 @@ public class TourWalkingTests
         tour.AddKeyPoint(new KeyPoint("Prva", "Prva tačka.", "/images/prva.jpg", "Prva tajna.", new Location(45.25, 19.85), true), 0);
         tour.AddKeyPoint(new KeyPoint("Druga", "Druga tačka.", "/images/druga.jpg", "Druga tajna.", new Location(45.26, 19.86), true), 1);
         tour.AddKeyPoint(new KeyPoint("Treća", "Treća tačka.", "/images/treca.jpg", null, new Location(45.27, 19.87), true), 2);
-        tour.Publish(new TourPricing(TourPricingType.Free, null));
+        tour.Publish(new TourPricing(TourPricingType.Free, null), []);
         return tour;
     }
 }

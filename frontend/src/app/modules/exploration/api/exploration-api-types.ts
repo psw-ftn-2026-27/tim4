@@ -34,6 +34,55 @@ export interface KeyPointDto {
   latitude: number;
   longitude: number;
   isVisibleWithoutPurchase: boolean;
+  detailCount: number;
+  challenge: KeyPointChallengeDto | null;
+}
+
+export type ChallengeKind = 'Quiz' | 'LocationChallenge';
+
+export interface KeyPointChallengeDto {
+  kind: ChallengeKind;
+  challengeId: string;
+  name: string | null;
+  isAvailable: boolean;
+}
+
+export interface ChallengeSuggestionDto {
+  kind: ChallengeKind;
+  challengeId: string;
+  name: string;
+  distanceInMeters: number;
+}
+
+export interface AttachChallengeDto {
+  kind: ChallengeKind;
+  challengeId: string;
+}
+
+export interface KeyPointDetailDto {
+  id: string;
+  name: string;
+  story: string;
+  left: number;
+  top: number;
+  width: number;
+  height: number;
+}
+
+export interface KeyPointWithDetailsDto {
+  keyPointName: string;
+  imageAddress: string;
+  tourStatus: TourStatus;
+  details: KeyPointDetailDto[];
+}
+
+export interface SaveKeyPointDetailDto {
+  name: string;
+  story: string;
+  left: number;
+  top: number;
+  width: number;
+  height: number;
 }
 
 export interface TourKeyPointDto {
