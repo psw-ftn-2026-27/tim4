@@ -63,6 +63,7 @@ internal static class ShoppingCartSeed
             [GiftCardSeed.ExpiredYesterday], today.AddDays(-1));
         All = [Ready, TooExpensive, Free, MultipleItems, Unprepared, WithCoupon, WithCouponExpiredAfterApplying,
             WithUsableGiftCard, WithGiftCard, WithGiftCardExpiredAfterApplying,
-            PurchaseSeed.CompletedCart, PurchaseSeed.CouponCart, PurchaseSeed.GiftCardCart];
+            PurchaseSeed.CompletedCart, PurchaseSeed.CouponCart, PurchaseSeed.GiftCardCart,
+            PurchaseSeed.ReviewedOfferCart, PurchaseSeed.ReviewedOffersCart];
     }
 }

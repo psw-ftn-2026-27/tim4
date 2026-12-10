@@ -168,6 +168,25 @@ export interface ChangeDiscountDto {
   lastDay: string;
 }
 
+export interface DiscountSuccessDto {
+  discountId: string;
+  products: ProductSuccessDto[];
+}
+
+export interface ProductSuccessDto {
+  productId: string;
+  productName: string;
+  during: PeriodSalesDto;
+  before: PeriodSalesDto | null;
+  averageChange: number | null;
+}
+
+export interface PeriodSalesDto {
+  saleCount: number;
+  dayCount: number;
+  averagePerDay: number;
+}
+
 export type GiftCardStatus = 'Valid' | 'Redeemed' | 'Expired';
 
 export interface GiftCardDto {

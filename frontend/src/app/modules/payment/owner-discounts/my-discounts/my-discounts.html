@@ -71,27 +71,51 @@
                   statusLabels[discount.status].label
                 }}</span>
               </td>
+              <!-- One main action per state, always in the same place; only a scheduled one has a second. -->
               <td class="col-actions">
-                @if (discount.status === 'Scheduled') {
-                  <button
-                    class="button"
-                    type="button"
-                    [disabled]="pending()"
-                    (click)="openEdit(discount)"
-                  >
-                    Izmeni
-                  </button>
+                @switch (discount.status) {
+                  @case ('Scheduled') {
+                    <button
+                      class="button"
+                      type="button"
+                      [disabled]="pending()"
+                      (click)="openEdit(discount)"
+                    >
+                      Izmeni
+                    </button>
+                  }
+                  @case ('Active') {
+                    <button
+                      class="button button--danger"
+                      type="button"
+                      [disabled]="pending()"
+                      (click)="askToConfirm(discount)"
+                    >
+                      Završi ranije
+                    </button>
+                  }
+                  @case ('Finished') {
+                    <button
+                      class="button"
+                      type="button"
+                      [attr.aria-expanded]="isSuccessOpen(discount)"
+                      (click)="toggleSuccess(discount)"
+                    >
+                      {{ isSuccessOpen(discount) ? 'Sakrij uspeh' : 'Prikaži uspeh' }}
+                      <span aria-hidden="true">{{ isSuccessOpen(discount) ? '▴' : '▾' }}</span>
+                    </button>
+                  }
                 }
               </td>
               <td class="col-actions">
-                @if (discount.status !== 'Finished') {
+                @if (discount.status === 'Scheduled') {
                   <button
-                    class="button"
+                    class="button button--danger"
                     type="button"
                     [disabled]="pending()"
                     (click)="askToConfirm(discount)"
                   >
-                    {{ discount.status === 'Scheduled' ? 'Obriši' : 'Završi ranije' }}
+                    Obriši
                   </button>
                 }
               </td>
@@ -139,6 +163,18 @@
                     (changed)="formError.set(null)"
                     (save)="save()"
                     (cancelled)="closeForm()"
+                  />
+                </td>
+              </tr>
+            }
+            @if (isSuccessOpen(discount)) {
+              <tr>
+                <td colspan="6">
+                  <app-discount-success
+                    [products]="successOf(discount)"
+                    [loading]="success.isLoading()"
+                    [error]="successError()"
+                    (retry)="success.reload()"
                   />
                 </td>
               </tr>

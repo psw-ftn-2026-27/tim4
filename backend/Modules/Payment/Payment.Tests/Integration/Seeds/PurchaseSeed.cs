@@ -24,6 +24,15 @@ internal static class PurchaseSeed
     public static readonly ShoppingCart GiftCardCart;
     public static readonly Wallet GiftCardWallet;
     public static readonly Purchase CompletedWithGiftCard;
+    public static readonly Guid ReviewedOfferBuyer = Guid.Parse("20000000-0000-0000-0000-000000000017");
+    public static readonly Guid ReviewedOffersBuyer = Guid.Parse("20000000-0000-0000-0000-000000000018");
+    public static readonly ShoppingCart ReviewedOfferCart;
+    public static readonly Wallet ReviewedOfferWallet;
+    public static readonly Purchase CompletedBeforeDiscount;
+    public static readonly Purchase CompletedDuringDiscountWithCoupon;
+    public static readonly ShoppingCart ReviewedOffersCart;
+    public static readonly Wallet ReviewedOffersWallet;
+    public static readonly Purchase CompletedDuringDiscount;
     public static readonly Purchase[] All;
 
     static PurchaseSeed()
@@ -66,6 +75,30 @@ internal static class PurchaseSeed
         GiftCardWallet.Credit(100, WellKnownUsers.Administrator, now.AddHours(-1));
         CompletedWithGiftCard = new Purchasing().Complete(GiftCardCart, GiftCardWallet, giftCardCheckout, null,
             RedeemedGiftCard, GiftCardCart.TotalToPay, [], now);
-        All = [Completed, CompletedFree, CompletedWithCoupon, CompletedWithGiftCard];
+        ReviewedOfferCart = new ShoppingCart(ReviewedOfferBuyer);
+        ReviewedOfferCart.Add(ProductSeed.ReviewedOfferWithShortHistory);
+        var checkoutBefore = ReviewedOfferCart.PrepareCheckout([ProductSeed.ReviewedOfferWithShortHistory]);
+        ReviewedOfferWallet = new Wallet(ReviewedOfferBuyer);
+        ReviewedOfferWallet.Credit(100, WellKnownUsers.Administrator, now.AddDays(-22));
+        CompletedBeforeDiscount = new Purchasing().Complete(ReviewedOfferCart, ReviewedOfferWallet, checkoutBefore,
+            null, null, ReviewedOfferCart.TotalToPay, [], now.AddDays(-21));
+        ReviewedOfferCart.Add(ProductSeed.ReviewedOffer);
+        var checkoutWithCoupon = ReviewedOfferCart.PrepareCheckout([ProductSeed.ReviewedOffer]);
+        new Purchasing().ApplyCoupon(ReviewedOfferCart, checkoutWithCoupon, CouponSeed.ExplorerExpiringToday,
+            [CompletedBeforeDiscount], today.AddDays(-19));
+        CompletedDuringDiscountWithCoupon = new Purchasing().Complete(ReviewedOfferCart, ReviewedOfferWallet,
+            checkoutWithCoupon, CouponSeed.ExplorerExpiringToday, null, ReviewedOfferCart.TotalToPay,
+            [CompletedBeforeDiscount], now.AddDays(-19));
+        ReviewedOffersCart = new ShoppingCart(ReviewedOffersBuyer);
+        ReviewedOffersCart.Add(ProductSeed.ReviewedOffer);
+        ReviewedOffersCart.Add(ProductSeed.ReviewedOfferWithShortHistory);
+        var checkoutDuring = ReviewedOffersCart.PrepareCheckout(
+            [ProductSeed.ReviewedOffer, ProductSeed.ReviewedOfferWithShortHistory]);
+        ReviewedOffersWallet = new Wallet(ReviewedOffersBuyer);
+        ReviewedOffersWallet.Credit(100, WellKnownUsers.Administrator, now.AddDays(-22));
+        CompletedDuringDiscount = new Purchasing().Complete(ReviewedOffersCart, ReviewedOffersWallet, checkoutDuring,
+            null, null, ReviewedOffersCart.TotalToPay, [], now.AddDays(-18));
+        All = [Completed, CompletedFree, CompletedWithCoupon, CompletedWithGiftCard, CompletedBeforeDiscount,
+            CompletedDuringDiscountWithCoupon, CompletedDuringDiscount];
     }
 }

@@ -80,6 +80,13 @@ public sealed class Discount : AggregateRoot
         EndedAt = now;
     }
 
+    public void EnsureCanBeReviewed(Guid ownerId, DateTime now)
+    {
+        EnsureOwnedBy(ownerId);
+        if (StatusAt(now) != DiscountStatus.Finished)
+            throw new DomainException("Uspeh može da se vidi samo za završen popust.");
+    }
+
     private void EnsureOwnedBy(Guid ownerId)
     {
         if (ownerId != OwnerId)

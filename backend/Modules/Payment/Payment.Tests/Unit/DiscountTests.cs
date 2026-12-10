@@ -91,6 +91,50 @@ public sealed class DiscountTests
         end.Should().Throw<DomainException>();
     }
 
+    [Theory]
+    [InlineData(-1)]
+    [InlineData(0)]
+    [InlineData(4)]
+    public void The_success_of_a_scheduled_or_active_discount_cannot_be_reviewed(int daysAfterStart)
+    {
+        var discount = Plan(OwnerId);
+
+        var review = () => discount.EnsureCanBeReviewed(OwnerId, Now.AddDays(daysAfterStart));
+
+        review.Should().Throw<DomainException>();
+    }
+
+    [Fact]
+    public void The_success_of_an_expired_discount_can_be_reviewed()
+    {
+        var discount = Plan(OwnerId);
+
+        var review = () => discount.EnsureCanBeReviewed(OwnerId, Now.AddDays(5));
+
+        review.Should().NotThrow();
+    }
+
+    [Fact]
+    public void The_success_of_a_discount_that_was_ended_early_can_be_reviewed()
+    {
+        var discount = Plan(OwnerId);
+        discount.EndEarly(OwnerId, Now);
+
+        var review = () => discount.EnsureCanBeReviewed(OwnerId, Now.AddMinutes(1));
+
+        review.Should().NotThrow();
+    }
+
+    [Fact]
+    public void Another_owner_cannot_review_the_success_of_a_discount()
+    {
+        var discount = Plan(OwnerId);
+
+        var review = () => discount.EnsureCanBeReviewed(Guid.NewGuid(), Now.AddDays(5));
+
+        review.Should().Throw<DomainException>();
+    }
+
     // Planned the day before it starts, lasting from today through the next four days.
     private static Discount Plan(Guid ownerId)
     {
