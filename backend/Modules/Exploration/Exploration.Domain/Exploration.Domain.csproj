@@ -4,10 +4,4 @@
     <ProjectReference Include="..\..\..\Shared\Shared.Domain\Shared.Domain.csproj" />
   </ItemGroup>
 
-  <!-- Seeds build a story of a published tour through the narration's internal methods, which
-       NarrationEditing guards in production. -->
-  <ItemGroup>
-    <InternalsVisibleTo Include="Exploration.Tests" />
-  </ItemGroup>
-
 </Project>

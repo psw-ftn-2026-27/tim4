@@ -17,8 +17,9 @@ public class ListeningAnalyticsTests
     [Fact]
     public void Analytics_cover_only_the_key_points_with_a_story_in_tour_order()
     {
-        var tour = CreatePublishedTour();
+        var tour = CreateDraftTour();
         var narrations = new List<KeyPointNarration> { Story(tour, 2), Story(tour, 0) };
+        Publish(tour, narrations);
 
         var stats = _analytics.Analyze(tour, narrations, []);
 
@@ -28,8 +29,9 @@ public class ListeningAnalyticsTests
     [Fact]
     public void Key_point_counts_the_sessions_that_reached_it_and_every_playback_with_replays()
     {
-        var tour = CreatePublishedTour();
+        var tour = CreateDraftTour();
         var story = Story(tour, 0);
+        Publish(tour, [story]);
         var listenedTwice = Session(tour, 1);
         _listening.Record(listenedTwice, story, story.KeyPointId, 30, DateTime.UtcNow);
         _listening.Record(listenedTwice, story, story.KeyPointId, 40, DateTime.UtcNow);
@@ -45,8 +47,9 @@ public class ListeningAnalyticsTests
     [Fact]
     public void Completion_rate_and_average_share_are_out_of_the_sessions_that_played_the_story()
     {
-        var tour = CreatePublishedTour();
+        var tour = CreateDraftTour();
         var story = Story(tour, 0);
+        Publish(tour, [story]);
         var heardToTheEnd = Listened(tour, story, 100);
         var stoppedHalfway = Listened(tour, story, 50);
         var notListened = Session(tour, 1);
@@ -60,8 +63,9 @@ public class ListeningAnalyticsTests
     [Fact]
     public void Average_stop_second_and_heatmap_count_only_the_listenings_stopped_before_the_end()
     {
-        var tour = CreatePublishedTour();
+        var tour = CreateDraftTour();
         var story = Story(tour, 0);
+        Publish(tour, [story]);
         var sessions = new List<TourExecution>
         {
             Listened(tour, story, 12),
@@ -83,8 +87,9 @@ public class ListeningAnalyticsTests
     [Fact]
     public void Story_nobody_played_has_no_rates_or_averages()
     {
-        var tour = CreatePublishedTour();
+        var tour = CreateDraftTour();
         var story = Story(tour, 0);
+        Publish(tour, [story]);
 
         var stats = _analytics.Analyze(tour, [story], [Session(tour, 1)]).KeyPoints.Single();
 
@@ -97,10 +102,11 @@ public class ListeningAnalyticsTests
     [Fact]
     public void Authors_voice_is_compared_with_generated_audio_by_completion_rate()
     {
-        var tour = CreatePublishedTour();
+        var tour = CreateDraftTour();
         var recorded = Story(tour, 0);
         var uploaded = Story(tour, 1, NarrationSource.Uploaded);
         var generated = Story(tour, 2, NarrationSource.Generated);
+        Publish(tour, [recorded, uploaded, generated]);
         var session = Session(tour, 3);
         _listening.Record(session, recorded, recorded.KeyPointId, 100, DateTime.UtcNow);
         _listening.Record(session, uploaded, uploaded.KeyPointId, 10, DateTime.UtcNow);
@@ -115,9 +121,10 @@ public class ListeningAnalyticsTests
     [Fact]
     public void Weakest_key_point_is_the_one_with_the_lowest_completion_rate()
     {
-        var tour = CreatePublishedTour();
+        var tour = CreateDraftTour();
         var first = Story(tour, 0);
         var second = Story(tour, 1);
+        Publish(tour, [first, second]);
         var session = Session(tour, 2);
         _listening.Record(session, first, first.KeyPointId, 100, DateTime.UtcNow);
         _listening.Record(session, second, second.KeyPointId, 10, DateTime.UtcNow);
@@ -130,9 +137,10 @@ public class ListeningAnalyticsTests
     [Fact]
     public void Of_equally_weak_key_points_the_earliest_in_tour_order_is_the_weakest()
     {
-        var tour = CreatePublishedTour();
+        var tour = CreateDraftTour();
         var first = Story(tour, 0);
         var second = Story(tour, 1);
+        Publish(tour, [first, second]);
         var session = Session(tour, 2);
         _listening.Record(session, first, first.KeyPointId, 10, DateTime.UtcNow);
         _listening.Record(session, second, second.KeyPointId, 10, DateTime.UtcNow);
@@ -145,9 +153,11 @@ public class ListeningAnalyticsTests
     [Fact]
     public void Tour_whose_stories_nobody_played_has_no_weakest_key_point_and_no_comparison()
     {
-        var tour = CreatePublishedTour();
+        var tour = CreateDraftTour();
+        var story = Story(tour, 0);
+        Publish(tour, [story]);
 
-        var stats = _analytics.Analyze(tour, [Story(tour, 0)], []);
+        var stats = _analytics.Analyze(tour, [story], []);
 
         stats.WeakestKeyPointId.Should().BeNull();
         stats.AuthorVoiceCompletionRate.Should().BeNull();
@@ -182,21 +192,20 @@ public class ListeningAnalyticsTests
         return session;
     }
 
+    // Stories change only while the tour is a draft, so they are added before the tour is published.
     private static KeyPointNarration Story(Tour tour, int keyPointIndex, NarrationSource source = NarrationSource.Recorded)
     {
-        var narration = new KeyPointNarration(tour.Id, tour.KeyPoints[keyPointIndex].Id);
+        var editing = new NarrationEditing();
         var voice = source == NarrationSource.Generated ? new VoiceSettings("sr-RS-zenski", 1) : null;
-        var take = narration.AddTake(source, new AudioClip("prica.webm", TakeDuration),
-            new Transcript("Ovde je nekada bila pijaca."), voice, DateTime.UtcNow);
-        narration.ChooseActiveTake(take.Id);
+        var narration = editing.AddTake(tour, tour.KeyPoints[keyPointIndex].Id, tour.AuthorId, null, source,
+            new AudioClip("prica.webm", TakeDuration), new Transcript("Ovde je nekada bila pijaca."), voice, DateTime.UtcNow);
+        editing.ChooseActiveTake(tour, tour.AuthorId, narration, narration.Takes[0].Id);
         return narration;
     }
 
-    private static Tour CreatePublishedTour()
+    private static void Publish(Tour tour, List<KeyPointNarration> narrations)
     {
-        var tour = CreateDraftTour();
-        tour.Publish(new TourPricing(TourPricingType.Free, null));
-        return tour;
+        new TourPublishing().Publish(tour, narrations, new TourPricing(TourPricingType.Free, null));
     }
 
     private static Tour CreateDraftTour()

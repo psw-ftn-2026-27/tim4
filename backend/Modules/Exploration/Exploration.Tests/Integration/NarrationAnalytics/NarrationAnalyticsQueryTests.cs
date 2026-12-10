@@ -18,8 +18,8 @@ public class NarrationAnalyticsQueryTests : BaseIntegrationTest
     {
         var client = Factory.CreateClientFor(WellKnownUsers.SecondExplorer, "explorer");
         var tour = TourSeed.PublishedVineyardsByBicycleEasy;
-        var start = KeyPointNarrationSeed.VineyardsStartStoryWithActiveTake;
-        var cellar = KeyPointNarrationSeed.VineyardsCellarStoryWithActiveGeneratedTake;
+        var start = TourSeed.VineyardsStartStoryWithActiveTake;
+        var cellar = TourSeed.VineyardsCellarStoryWithActiveGeneratedTake;
 
         var response = await client.GetAsync(AnalyticsUrl(tour.Id));
 

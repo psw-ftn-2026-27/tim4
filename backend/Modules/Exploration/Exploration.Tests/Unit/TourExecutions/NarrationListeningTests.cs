@@ -12,9 +12,14 @@ public class NarrationListeningTests
     private const double TakeDuration = 100;
 
     private readonly NarrationListening _listening = new();
-    private readonly Guid _tourId = Guid.NewGuid();
-    private readonly Guid _firstKeyPointId = Guid.NewGuid();
-    private readonly Guid _lastKeyPointId = Guid.NewGuid();
+    private static readonly Guid Author = Guid.NewGuid();
+
+    // Stories change only while their tour is a draft; whether the tour is published does not
+    // matter for listening, so the tour stays a draft here.
+    private readonly Tour _tour = CreateDraftTour();
+
+    private Guid _firstKeyPointId => _tour.KeyPoints[0].Id;
+    private Guid _lastKeyPointId => _tour.KeyPoints[1].Id;
 
     [Fact]
     public void First_playback_of_a_reached_key_points_story_records_the_seconds_heard_and_the_active_take()
@@ -95,9 +100,10 @@ public class NarrationListeningTests
     public void Story_of_another_tour_cannot_be_listened_to_in_this_session()
     {
         var execution = SessionWithFirstKeyPointReached();
-        var othersStory = new KeyPointNarration(Guid.NewGuid(), _firstKeyPointId);
+        var otherTour = CreateDraftTour();
+        var othersStory = StoryWithActiveTake(otherTour, otherTour.KeyPoints[0].Id);
 
-        var record = () => _listening.Record(execution, othersStory, _firstKeyPointId, 10, DateTime.UtcNow);
+        var record = () => _listening.Record(execution, othersStory, othersStory.KeyPointId, 10, DateTime.UtcNow);
 
         record.Should().Throw<DomainException>();
     }
@@ -181,7 +187,7 @@ public class NarrationListeningTests
 
     private TourExecution SessionWithFirstKeyPointReached()
     {
-        var execution = new TourExecution(_tourId, Guid.NewGuid(), new Location(45.25, 19.85), DateTime.UtcNow);
+        var execution = new TourExecution(_tour.Id, Guid.NewGuid(), new Location(45.25, 19.85), DateTime.UtcNow);
         execution.ReachKeyPoint(_firstKeyPointId, false, DateTime.UtcNow);
         return execution;
     }
@@ -193,12 +199,23 @@ public class NarrationListeningTests
         return execution;
     }
 
-    private KeyPointNarration StoryWithActiveTake(Guid keyPointId)
+    private KeyPointNarration StoryWithActiveTake(Guid keyPointId) => StoryWithActiveTake(_tour, keyPointId);
+
+    private static KeyPointNarration StoryWithActiveTake(Tour tour, Guid keyPointId)
     {
-        var narration = new KeyPointNarration(_tourId, keyPointId);
-        var take = narration.AddTake(NarrationSource.Recorded, new AudioClip("prica.webm", TakeDuration),
-            new Transcript("Ovde je nekada bila pijaca."), null, DateTime.UtcNow);
-        narration.ChooseActiveTake(take.Id);
+        var editing = new NarrationEditing();
+        var narration = editing.AddTake(tour, keyPointId, Author, null, NarrationSource.Recorded,
+            new AudioClip("prica.webm", TakeDuration), new Transcript("Ovde je nekada bila pijaca."), null, DateTime.UtcNow);
+        editing.ChooseActiveTake(tour, Author, narration, narration.Takes[0].Id);
         return narration;
+    }
+
+    private static Tour CreateDraftTour()
+    {
+        var tour = new Tour(Author, "Šetnja", new string('a', 100), TourDifficulty.Easy, ["grad"], new RecommendedGroupSize(1, 10));
+        tour.AddTransportTime(TransportMode.Walking, 60);
+        tour.AddKeyPoint(new KeyPoint("Prva", "Prva tačka.", "/images/prva.jpg", null, new Location(45.25, 19.85), true), 0);
+        tour.AddKeyPoint(new KeyPoint("Druga", "Druga tačka.", "/images/druga.jpg", null, new Location(45.26, 19.86), true), 1);
+        return tour;
     }
 }

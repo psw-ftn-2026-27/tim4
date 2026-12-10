@@ -1,3 +1,4 @@
+using Exploration.Domain.KeyPointNarrations;
 using Exploration.Domain.Tours;
 using Shared.Tests;
 
@@ -19,6 +20,10 @@ internal static class TourSeed
     public static readonly Tour DraftWithKeyPoints;
     public static readonly Tour DraftWithFullyDetailedKeyPoint;
     public static readonly Tour PublishableLimanWithUnchosenStory;
+    // A story changes only while its tour is a draft, so the stories of a published tour are built
+    // here, before the tour is published. KeyPointNarrationSeed lists them with the other stories.
+    public static readonly KeyPointNarration VineyardsStartStoryWithActiveTake;
+    public static readonly KeyPointNarration VineyardsCellarStoryWithActiveGeneratedTake;
 
     static TourSeed()
     {
@@ -66,7 +71,16 @@ internal static class TourSeed
         PublishedVineyardsByBicycleEasy.AddKeyPoint(new KeyPoint("Polazna tačka", "Početak vožnje kroz vinograde.", "/images/seed-publishedvineyardsbybicycleeasy-1.jpg", "Prva loza je zasađena pre sto godina.", new Location(45.199, 19.93), true), 0);
         PublishedVineyardsByBicycleEasy.AddKeyPoint(new KeyPoint("Stari podrum", "Kratak predah kod starog podruma.", "/images/seed-publishedvineyardsbybicycleeasy-2.jpg", "Ključ podruma visi iza vrata.", new Location(45.195, 19.925), true), 0.7);
         PublishedVineyardsByBicycleEasy.AddKeyPoint(new KeyPoint("Vidikovac", "Kratko zadržavanje kod vidikovca.", "/images/seed-publishedvineyardsbybicycleeasy-3.jpg", "Sa vidikovca se po vedrom danu vidi Beograd.", new Location(45.19, 19.92), true), 1.3);
-        PublishedVineyardsByBicycleEasy.Publish(new TourPricing(TourPricingType.Paid, 60));
+        // The last key point of the tour has no story.
+        var editing = new NarrationEditing();
+        var recorded = new DateTime(2026, 12, 1, 10, 0, 0, DateTimeKind.Utc);
+        VineyardsStartStoryWithActiveTake = editing.AddTake(PublishedVineyardsByBicycleEasy, PublishedVineyardsByBicycleEasy.KeyPoints[0].Id, WellKnownUsers.SecondExplorer, null,
+            NarrationSource.Recorded, new AudioClip("seed-vinogradi-1.webm", 80), new Transcript("Prvu lozu ovde je zasadio deda današnjeg vlasnika."), null, recorded);
+        editing.ChooseActiveTake(PublishedVineyardsByBicycleEasy, WellKnownUsers.SecondExplorer, VineyardsStartStoryWithActiveTake, VineyardsStartStoryWithActiveTake.Takes[0].Id);
+        VineyardsCellarStoryWithActiveGeneratedTake = editing.AddTake(PublishedVineyardsByBicycleEasy, PublishedVineyardsByBicycleEasy.KeyPoints[1].Id, WellKnownUsers.SecondExplorer, null,
+            NarrationSource.Generated, new AudioClip("seed-vinogradi-2.mp3", 45), new Transcript("Podrum je iskopan u lesu i leti i zimi ima istu temperaturu."), new VoiceSettings("sr-RS-zenski", 1), recorded);
+        editing.ChooseActiveTake(PublishedVineyardsByBicycleEasy, WellKnownUsers.SecondExplorer, VineyardsCellarStoryWithActiveGeneratedTake, VineyardsCellarStoryWithActiveGeneratedTake.Takes[0].Id);
+        new TourPublishing().Publish(PublishedVineyardsByBicycleEasy, [VineyardsStartStoryWithActiveTake, VineyardsCellarStoryWithActiveGeneratedTake], new TourPricing(TourPricingType.Paid, 60));
 
         PublishedWineAndHeritageWalk = new(WellKnownUsers.SecondExplorer, "Vino i nasleđe Karlovaca", "Šetnja vodi od Saborne crkve i Patrijaršijskog dvora do Stražilova, uz obilazak starog podruma i priču o istoriji vinarstva u Sremskim Karlovcima.", TourDifficulty.Moderate, ["vino", "istorija"], new RecommendedGroupSize(1, 10));
         PublishedWineAndHeritageWalk.AddTransportTime(TransportMode.Walking, 120);
