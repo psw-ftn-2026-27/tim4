@@ -21,6 +21,10 @@ internal sealed class DiscountRepository : IDiscountRepository
             && discount.Period.FirstDay <= period.LastDay && discount.Period.LastDay >= period.FirstDay)
         .ToListAsync();
 
+    public Task<List<Discount>> GetByProductIdsAsync(IReadOnlyCollection<Guid> productIds) => _context.Discounts
+        .Where(discount => EF.Property<Guid[]>(discount, "_productIds").Any(id => productIds.Contains(id)))
+        .ToListAsync();
+
     public void Add(Discount discount) => _context.Discounts.Add(discount);
 
     public void Remove(Discount discount) => _context.Discounts.Remove(discount);

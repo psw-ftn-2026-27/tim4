@@ -43,6 +43,7 @@ export interface CartItemDto {
   entityId: string;
   name: string;
   price: number;
+  regularPrice: number;
 }
 
 export interface CartDto {

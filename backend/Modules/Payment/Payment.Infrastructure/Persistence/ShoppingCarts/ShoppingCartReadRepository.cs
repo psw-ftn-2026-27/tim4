@@ -13,14 +13,16 @@ internal sealed class ShoppingCartReadRepository : IShoppingCartReadRepository
         .Where(cart => cart.UserId == userId)
         .Select(cart => new CartDto(cart.Id,
             cart.Items.OrderBy(item => item.Id).Select(item => new CartItemDto(
-                item.Id, item.ProductId, item.EntityId, item.Name, item.Price)).ToList(),
+                item.Id, item.ProductId, item.EntityId, item.Name, item.Price,
+                item.Price + item.DiscountAmount)).ToList(),
             cart.Items.Sum(item => item.Price))).SingleOrDefaultAsync();
 
     public Task<CartCheckoutDto?> GetCheckoutAsync(Guid userId, Guid checkoutId) => _context.ShoppingCarts
         .Where(cart => cart.UserId == userId && cart.CheckoutId == checkoutId)
         .Select(cart => new CartCheckoutDto(checkoutId,
             cart.Items.OrderBy(item => item.Id).Select(item => new CartItemDto(
-                item.Id, item.ProductId, item.EntityId, item.Name, item.Price)).ToList(),
+                item.Id, item.ProductId, item.EntityId, item.Name, item.Price,
+                item.Price + item.DiscountAmount)).ToList(),
             cart.Items.Sum(item => item.Price),
             _context.Wallets.Where(wallet => wallet.UserId == userId)
                 .Select(wallet => (long?)wallet.Balance).SingleOrDefault() ?? 0,

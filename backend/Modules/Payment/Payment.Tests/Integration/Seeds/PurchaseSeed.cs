@@ -30,27 +30,27 @@ internal static class PurchaseSeed
     {
         var now = DateTimeOffset.FromUnixTimeSeconds(DateTimeOffset.UtcNow.ToUnixTimeSeconds()).UtcDateTime;
         CompletedCart = new ShoppingCart(Buyer);
-        CompletedCart.Add(ProductSeed.ExistingOffer);
-        var checkout = CompletedCart.PrepareCheckout([ProductSeed.ExistingOffer]);
+        CompletedCart.Add(ProductSeed.ExistingOffer, [], now);
+        var checkout = CompletedCart.PrepareCheckout([ProductSeed.ExistingOffer], [], now);
         CompletedWallet = new Wallet(Buyer);
         CompletedWallet.Credit(100, WellKnownUsers.Administrator, now.AddHours(-1));
         Completed = new Purchasing().Complete(CompletedCart, CompletedWallet, checkout, null, null, CompletedCart.TotalToPay, [], now);
-        CompletedCart.Add(ProductSeed.FreeOffer);
-        var freeCheckout = CompletedCart.PrepareCheckout([ProductSeed.FreeOffer]);
+        CompletedCart.Add(ProductSeed.FreeOffer, [], now);
+        var freeCheckout = CompletedCart.PrepareCheckout([ProductSeed.FreeOffer], [], now);
         CompletedFree = new Purchasing().Complete(CompletedCart, CompletedWallet, freeCheckout, null, null, CompletedCart.TotalToPay,
             [Completed], now);
         var today = DateOnly.FromDateTime(now);
         CouponCart = new ShoppingCart(CouponBuyer);
-        CouponCart.Add(ProductSeed.CartOffer);
-        var couponCheckout = CouponCart.PrepareCheckout([ProductSeed.CartOffer]);
+        CouponCart.Add(ProductSeed.CartOffer, [], now);
+        var couponCheckout = CouponCart.PrepareCheckout([ProductSeed.CartOffer], [], now);
         new Purchasing().ApplyCoupon(CouponCart, couponCheckout, CouponSeed.SecondExplorerForAllProducts, [], today);
         CouponWallet = new Wallet(CouponBuyer);
         CouponWallet.Credit(100, WellKnownUsers.Administrator, now.AddHours(-1));
         CompletedWithCoupon = new Purchasing().Complete(CouponCart, CouponWallet, couponCheckout,
             CouponSeed.SecondExplorerForAllProducts, null, CouponCart.TotalToPay, [], now);
-        CouponCart.Add(ProductSeed.ExistingOffer);
-        CouponCart.Add(ProductSeed.ExpensiveOffer);
-        var nextCheckout = CouponCart.PrepareCheckout([ProductSeed.ExistingOffer, ProductSeed.ExpensiveOffer]);
+        CouponCart.Add(ProductSeed.ExistingOffer, [], now);
+        CouponCart.Add(ProductSeed.ExpensiveOffer, [], now);
+        var nextCheckout = CouponCart.PrepareCheckout([ProductSeed.ExistingOffer, ProductSeed.ExpensiveOffer], [], now);
         new Purchasing().ApplyCoupon(CouponCart, nextCheckout, CouponSeed.ExplorerForExpensiveOffer,
             [CompletedWithCoupon], today);
         GiftCardGiverWallet = new Wallet(GiftCardGiver);
@@ -58,9 +58,9 @@ internal static class PurchaseSeed
         RedeemedGiftCard = new GiftCardGiving().Give(GiftCardGiverWallet, GiftCardBuyer, 40, "Iskoristi me.",
             now.AddHours(-1));
         GiftCardCart = new ShoppingCart(GiftCardBuyer);
-        GiftCardCart.Add(ProductSeed.ExistingOffer);
-        GiftCardCart.Add(ProductSeed.CartOffer);
-        var giftCardCheckout = GiftCardCart.PrepareCheckout([ProductSeed.ExistingOffer, ProductSeed.CartOffer]);
+        GiftCardCart.Add(ProductSeed.ExistingOffer, [], now);
+        GiftCardCart.Add(ProductSeed.CartOffer, [], now);
+        var giftCardCheckout = GiftCardCart.PrepareCheckout([ProductSeed.ExistingOffer, ProductSeed.CartOffer], [], now);
         new Purchasing().UseGiftCard(GiftCardCart, giftCardCheckout, [RedeemedGiftCard], today);
         GiftCardWallet = new Wallet(GiftCardBuyer);
         GiftCardWallet.Credit(100, WellKnownUsers.Administrator, now.AddHours(-1));
