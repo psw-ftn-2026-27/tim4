@@ -10,6 +10,9 @@ namespace Exploration.Domain.TourExecutions;
 public sealed class TourExecution : AggregateRoot
 {
     private readonly List<ReachedKeyPoint> _reachedKeyPoints = [];
+    // Sessions stored before details could be found have no found details in their row, and loading
+    // such a session leaves this field null. Every member below treats null as an empty list.
+    private List<FoundDetail>? _foundDetails = [];
 
     public Guid TourId { get; private set; }
     public Guid TouristId { get; private set; }
@@ -22,6 +25,8 @@ public sealed class TourExecution : AggregateRoot
     // In the order they were reached.
     public IReadOnlyList<ReachedKeyPoint> ReachedKeyPoints => _reachedKeyPoints;
     public int ReachedKeyPointCount => _reachedKeyPoints.Count;
+    // In the order they were found.
+    public IReadOnlyList<FoundDetail> FoundDetails => _foundDetails ?? [];
 
     private TourExecution()
     {
@@ -87,8 +92,33 @@ public sealed class TourExecution : AggregateRoot
         AbandonedAt = now;
     }
 
+    // The tourist states that they found a detail of a reached key point. A completed session still
+    // accepts it, because reaching the last key point completes the session at once; an abandoned
+    // one does not. Whether the detail belongs to the key point is checked by DetailFinding.
+    public void FindDetail(Guid keyPointId, Guid detailId, DateTime now)
+    {
+        if (Status == TourExecutionStatus.Abandoned)
+        {
+            throw new DomainException("U napuštenoj turi detalji ne mogu da se potvrde.");
+        }
+        if (!HasReached(keyPointId))
+        {
+            throw new DomainException("Detalj može da se potvrdi tek kada stignete do njegove tačke.");
+        }
+        if (HasFound(detailId))
+        {
+            throw new DomainException("Ovaj detalj ste već pronašli.");
+        }
+
+        _foundDetails ??= [];
+        _foundDetails.Add(new FoundDetail(keyPointId, detailId, now));
+    }
+
     public bool HasReached(Guid keyPointId) =>
         _reachedKeyPoints.Any(reached => reached.KeyPointId == keyPointId);
+
+    public bool HasFound(Guid detailId) =>
+        FoundDetails.Any(found => found.DetailId == detailId);
 
     // The first key point of the tour, in tour order, that this session has not reached yet.
     public Guid NextKeyPointId(IReadOnlyList<Guid> keyPointIds)

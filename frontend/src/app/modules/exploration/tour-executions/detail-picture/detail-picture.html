@@ -1,0 +1,100 @@
+@if (details().length > 0) {
+  <p class="progress">
+    <span class="progress__bar" aria-hidden="true"
+      ><span class="progress__fill" [style.width]="progress()"></span
+    ></span>
+    Pronađeno: {{ foundCount() }} od {{ details().length }}
+  </p>
+}
+
+<div class="picture">
+  <div class="picture__area">
+    <img [src]="imageAddress()" alt="Slika tačke" (load)="measure($event)" />
+    @if (selected(); as detail) {
+      <!-- Everything outside the chosen frame is dimmed by the frame's wide shadow. -->
+      <div class="picture__clip" aria-hidden="true">
+        <div
+          class="frame"
+          [style.left.%]="detail.left"
+          [style.top.%]="detail.top"
+          [style.width.%]="detail.width"
+          [style.height.%]="detail.height"
+        ></div>
+      </div>
+    }
+    @for (detail of details(); track detail.id; let index = $index) {
+      <!-- The number and the arrow sit above and left of the frame's top left corner, and the
+           name reads to the right of them, over the image, so a frame at the image's left edge
+           does not push its name out of view. -->
+      <button
+        class="marker"
+        type="button"
+        [class.marker--selected]="detail.id === selectedId()"
+        [class.marker--found]="detail.isFound"
+        [class.marker--dimmed]="selectedId() !== null && detail.id !== selectedId()"
+        [style.left.%]="detail.left"
+        [style.top.%]="detail.top"
+        [attr.aria-pressed]="detail.id === selectedId()"
+        (click)="select(detail)"
+      >
+        <span class="marker__number">{{ detail.isFound ? '✓' : index + 1 }}</span>
+        <span class="marker__arrow" aria-hidden="true">↘</span>
+        <span class="marker__label">{{ detail.name }}</span>
+      </button>
+    }
+  </div>
+</div>
+
+@if (selected(); as detail) {
+  <section class="chosen" aria-live="polite">
+    <h4>{{ selectedNumber() }}. {{ detail.name }}</h4>
+    @if (zoom(); as zoomed) {
+      <div
+        class="zoom"
+        role="img"
+        [attr.aria-label]="'Uvećan deo slike: ' + detail.name"
+        [style.--zoom-ratio]="zoomed.ratio"
+        [style.background-image]="'url(' + imageAddress() + ')'"
+        [style.background-size]="zoomed.size"
+        [style.background-position]="zoomed.position"
+      ></div>
+    }
+    @if (detail.isFound) {
+      <p><span class="badge badge--success">✓ Pronađeno</span></p>
+      <p class="story">{{ detail.story }}</p>
+    } @else {
+      <div class="form-actions">
+        <button
+          class="button button--primary"
+          type="button"
+          [disabled]="pending()"
+          (click)="found.emit(detail)"
+        >
+          Pronašao sam
+        </button>
+        <button class="button" type="button" (click)="selectedId.set(null)">Zatvori</button>
+      </div>
+    }
+  </section>
+}
+
+@if (details().length > 0) {
+  <ol class="details">
+    @for (detail of details(); track detail.id; let index = $index) {
+      <li>
+        <button
+          class="details__name"
+          type="button"
+          [class.details__name--selected]="detail.id === selectedId()"
+          (click)="select(detail)"
+        >
+          {{ index + 1 }}. {{ detail.name }}
+        </button>
+        @if (detail.isFound) {
+          <span class="badge badge--success">✓ Pronađeno</span>
+          <p class="story">{{ detail.story }}</p>
+        }
+      </li>
+    }
+  </ol>
+}

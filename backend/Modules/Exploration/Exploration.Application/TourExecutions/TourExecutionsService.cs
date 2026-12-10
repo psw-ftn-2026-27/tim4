@@ -13,16 +13,19 @@ public sealed class TourExecutionsService
     private readonly IPaymentApi _paymentApi;
     private readonly TourStarting _tourStarting;
     private readonly TourWalking _tourWalking;
+    private readonly DetailFinding _detailFinding;
     private readonly IUnitOfWork _unitOfWork;
 
     public TourExecutionsService(ITourExecutionRepository executionRepository, ITourRepository tourRepository,
-        IPaymentApi paymentApi, TourStarting tourStarting, TourWalking tourWalking, IUnitOfWork unitOfWork)
+        IPaymentApi paymentApi, TourStarting tourStarting, TourWalking tourWalking, DetailFinding detailFinding,
+        IUnitOfWork unitOfWork)
     {
         _executionRepository = executionRepository;
         _tourRepository = tourRepository;
         _paymentApi = paymentApi;
         _tourStarting = tourStarting;
         _tourWalking = tourWalking;
+        _detailFinding = detailFinding;
         _unitOfWork = unitOfWork;
     }
 
@@ -62,6 +65,18 @@ public sealed class TourExecutionsService
             ?? throw new NotFoundException("Nemate turu u toku.");
 
         execution.Abandon(DateTime.UtcNow);
+        await _unitOfWork.SaveChangesAsync();
+    }
+
+    // Another tourist's session does not exist for the caller, as in the session query.
+    public async Task FindDetailAsync(Guid touristId, Guid executionId, FindDetailDto dto)
+    {
+        var execution = await _executionRepository.GetByTouristAsync(touristId, executionId)
+            ?? throw new NotFoundException($"Tour execution {executionId} does not exist.");
+        var tour = await _tourRepository.GetByIdAsync(execution.TourId)
+            ?? throw new NotFoundException($"Tour {execution.TourId} does not exist.");
+
+        _detailFinding.Find(tour, execution, dto.KeyPointId, dto.DetailId, DateTime.UtcNow);
         await _unitOfWork.SaveChangesAsync();
     }
 }

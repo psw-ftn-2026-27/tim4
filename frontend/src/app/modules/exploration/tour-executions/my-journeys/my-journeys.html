@@ -90,6 +90,11 @@
                   <button class="journey__map-link" type="button" (click)="chosen.set(item.tour.id)">
                     ⌖ Na mapi
                   </button>
+                  @if (item.lastCompletedExecutionId; as executionId) {
+                    <a class="button" [routerLink]="['/exploration/journeys', executionId]"
+                      >Pregled obilaska</a
+                    >
+                  }
                 </article>
               </li>
             }

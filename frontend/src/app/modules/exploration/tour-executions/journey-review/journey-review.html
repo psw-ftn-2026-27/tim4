@@ -1,0 +1,43 @@
+<a class="back-link" routerLink="/exploration/journeys">← Moja putovanja</a>
+
+@if (execution.error()) {
+  <div class="state state--error" role="alert">
+    <strong>Obilazak nije učitan.</strong>
+    <button class="button" type="button" (click)="execution.reload()">Pokušaj ponovo</button>
+  </div>
+} @else if (!execution.hasValue()) {
+  <p class="state" role="status">Učitavanje obilaska…</p>
+} @else {
+  <div class="page-header">
+    <h1>Pregled obilaska: {{ execution.value().tourName }}</h1>
+  </div>
+  <p>
+    <span [class]="statusBadges[execution.value().status]">{{
+      statusLabels[execution.value().status]
+    }}</span>
+  </p>
+
+  <ol class="key-points">
+    @for (keyPoint of execution.value().reachedKeyPoints; track keyPoint.id; let index = $index) {
+      <li class="card key-point">
+        <h2>{{ index + 1 }}. {{ keyPoint.name }}</h2>
+        @if (keyPoint.secret) {
+          <p class="secret">🔓 {{ keyPoint.secret }}</p>
+        }
+        @if (findError(); as failure) {
+          @if (failure.keyPointId === keyPoint.id) {
+            <p class="error" role="alert">⚠ {{ failure.message }}</p>
+          }
+        }
+        <app-detail-picture
+          [imageAddress]="keyPoint.imageAddress"
+          [details]="keyPoint.details"
+          [pending]="pending()"
+          (found)="findDetail(keyPoint.id, $event)"
+        />
+      </li>
+    } @empty {
+      <li class="state">U ovom obilasku nije dostignuta nijedna tačka.</li>
+    }
+  </ol>
+}

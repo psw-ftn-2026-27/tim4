@@ -98,6 +98,9 @@ public sealed class KeyPoint : Entity
         _details?.Remove(GetDetail(detailId));
     }
 
+    public bool HasDetail(Guid detailId) =>
+        Details.Any(detail => detail.Id == detailId);
+
     internal void AttachChallenge(KeyPointChallenge challenge)
     {
         Challenge = challenge;

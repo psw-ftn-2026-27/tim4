@@ -53,7 +53,23 @@ public sealed class TourExecutionsQueries
     {
         return tour.KeyPoints
             .Where(keyPoint => execution.HasReached(keyPoint.Id))
-            .Select(keyPoint => new ReachedKeyPointDto(keyPoint.Id, keyPoint.Name, keyPoint.Secret))
+            .Select(keyPoint => new ReachedKeyPointDto(
+                keyPoint.Id,
+                keyPoint.Name,
+                keyPoint.Secret,
+                keyPoint.ImageAddress,
+                keyPoint.Details
+                    .Select(detail => new ReachedKeyPointDetailDto(
+                        detail.Id,
+                        detail.Name,
+                        detail.Left,
+                        detail.Top,
+                        detail.Width,
+                        detail.Height,
+                        execution.HasFound(detail.Id),
+                        // The story is revealed only once the tourist has found the detail.
+                        execution.HasFound(detail.Id) ? detail.Story : null))
+                    .ToList()))
             .ToList();
     }
 }
