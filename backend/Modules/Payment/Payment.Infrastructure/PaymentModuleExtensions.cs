@@ -27,6 +27,10 @@ using Payment.Application.GiftCards;
 using Payment.Application.PersonalGiftCards;
 using Payment.Domain.GiftCards;
 using Payment.Infrastructure.Persistence.GiftCards;
+using Payment.Application.Discounts;
+using Payment.Application.OwnerDiscounts;
+using Payment.Domain.Discounts;
+using Payment.Infrastructure.Persistence.Discounts;
 
 namespace Payment.Infrastructure;
 
@@ -67,6 +71,11 @@ public static class PaymentModuleExtensions
         services.AddScoped<GiftCardGiving>();
         services.AddScoped<PersonalGiftCardsService>();
         services.AddScoped<PersonalGiftCardsQueries>();
+        services.AddScoped<IDiscountRepository, DiscountRepository>();
+        services.AddScoped<IDiscountReadRepository, DiscountReadRepository>();
+        services.AddScoped<DiscountPlanning>();
+        services.AddScoped<OwnerDiscountsService>();
+        services.AddScoped<OwnerDiscountsQueries>();
 
         return services;
     }

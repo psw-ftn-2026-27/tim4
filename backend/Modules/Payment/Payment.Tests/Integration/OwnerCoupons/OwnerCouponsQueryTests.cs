@@ -1,6 +1,7 @@
 using System.Net.Http.Json;
 using FluentAssertions;
 using Payment.Application.OwnerCoupons;
+using Payment.Application.Products;
 using Payment.Tests.Integration.Seeds;
 using Shared.Domain;
 using Shared.Tests;

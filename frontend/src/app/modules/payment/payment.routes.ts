@@ -5,6 +5,7 @@ import { Cart } from './cart-checkout/cart/cart';
 import { Checkout } from './cart-checkout/checkout/checkout';
 import { CompletedPurchase } from './cart-checkout/completed-purchase/completed-purchase';
 import { MyCoupons } from './owner-coupons/my-coupons/my-coupons';
+import { MyDiscounts } from './owner-discounts/my-discounts/my-discounts';
 import { MyGiftCards } from './personal-gift-cards/my-gift-cards/my-gift-cards';
 import { requireRole } from '../../core/auth/require-role';
 
@@ -22,6 +23,7 @@ export const paymentRoutes: Routes = [
     canActivate: [requireRole('administrator')],
   },
   { path: 'coupons', component: MyCoupons, canActivate: [requireRole('explorer')] },
+  { path: 'discounts', component: MyDiscounts, canActivate: [requireRole('explorer')] },
   { path: 'gift-cards', component: MyGiftCards, canActivate: [requireRole('explorer')] },
   { path: '', component: PersonalWallet, canActivate: [requireRole()] },
 ];
