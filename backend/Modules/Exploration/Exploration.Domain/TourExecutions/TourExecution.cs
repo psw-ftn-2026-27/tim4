@@ -32,6 +32,9 @@ public sealed class TourExecution : AggregateRoot
     public IReadOnlyList<FoundDetail> FoundDetails => _foundDetails ?? [];
     // In the order they were unlocked.
     public IReadOnlyList<UnlockedKeyPoint> UnlockedKeyPoints => _unlockedKeyPoints ?? [];
+    // Changes with every change of the session, so that of two requests that loaded the same session,
+    // the second save fails instead of overwriting the first one's change.
+    public Guid Version { get; private set; }
 
     private TourExecution()
     {
@@ -52,6 +55,7 @@ public sealed class TourExecution : AggregateRoot
         StartedAt = now;
         StartLocation = startLocation;
         LastActivityAt = now;
+        Version = Guid.NewGuid();
     }
 
     public void Continue(DateTime now)
@@ -62,6 +66,7 @@ public sealed class TourExecution : AggregateRoot
         }
 
         LastActivityAt = now;
+        Version = Guid.NewGuid();
     }
 
     public void RecordActivity(DateTime now)
@@ -69,6 +74,7 @@ public sealed class TourExecution : AggregateRoot
         EnsureInProgress();
 
         LastActivityAt = now;
+        Version = Guid.NewGuid();
     }
 
     // Reaching the last key point of the tour completes the session. wasChallengeSolvedWhenReached is
@@ -87,6 +93,7 @@ public sealed class TourExecution : AggregateRoot
             Status = TourExecutionStatus.Completed;
             CompletedAt = now;
         }
+        Version = Guid.NewGuid();
     }
 
     // The key points reached so far stay recorded in the abandoned session.
@@ -96,6 +103,7 @@ public sealed class TourExecution : AggregateRoot
 
         Status = TourExecutionStatus.Abandoned;
         AbandonedAt = now;
+        Version = Guid.NewGuid();
     }
 
     // The tourist states that they found a detail of a reached key point. A completed session still
@@ -118,6 +126,7 @@ public sealed class TourExecution : AggregateRoot
 
         _foundDetails ??= [];
         _foundDetails.Add(new FoundDetail(keyPointId, detailId, now));
+        Version = Guid.NewGuid();
     }
 
     // The tourist unlocks the story of a reached key point. Whether the key point has a challenge, and
@@ -136,6 +145,7 @@ public sealed class TourExecution : AggregateRoot
 
         _unlockedKeyPoints ??= [];
         _unlockedKeyPoints.Add(new UnlockedKeyPoint(keyPointId, now, by));
+        Version = Guid.NewGuid();
     }
 
     public bool HasReached(Guid keyPointId) =>

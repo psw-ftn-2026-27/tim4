@@ -155,7 +155,7 @@
               @if (chapter.keyPoint.storyState === 'Locked') {
                 @if (chapter.keyPoint.challenge; as challenge) {
                   @if (challenge.isAvailable) {
-                    <span>Izazov: {{ challenge.name }}</span>
+                    <span>Izazov: {{ challenge.name ?? 'bez naziva' }}</span>
                   } @else {
                     <span class="meta">Izazov više nije aktivan</span>
                   }
@@ -214,7 +214,7 @@
             <p class="reveal__locked">🔒 Priča je zaključana</p>
             @if (reachedChapter()?.challenge; as challenge) {
               @if (challenge.isAvailable) {
-                <p>Izazov: {{ challenge.name }}</p>
+                <p>Izazov: {{ challenge.name ?? 'bez naziva' }}</p>
                 <a class="button" [routerLink]="challengeLink(challenge)">Reši izazov</a>
               } @else {
                 <p class="meta">Izazov više nije aktivan</p>

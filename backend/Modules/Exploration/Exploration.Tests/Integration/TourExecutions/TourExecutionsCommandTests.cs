@@ -348,6 +348,45 @@ public class TourExecutionsCommandTests : BaseIntegrationTest
     }
 
     [Fact]
+    public async Task Tourist_who_solved_the_active_challenge_before_the_tour_unlocks_the_story_and_it_is_stored_as_unlocked_by_solving()
+    {
+        var client = Factory.CreateClientFor(TourExecutionSeed.TouristWhoSolvedLocationChallengeBeforeTour, "explorer");
+        var execution = TourExecutionSeed.FutoskiParkInProgressWithChallengeSolvedBeforeTourKeyPointReached;
+        var keyPoint = TourSeed.PublishedFutoskiParkWithFirstKeyPointBoundToActiveLocationChallenge.KeyPoints[0];
+        var unlockedAfter = DateTime.UtcNow;
+
+        var response = await client.PostAsJsonAsync($"/api/exploration/tour-executions/{execution.Id}/unlocked-key-points",
+            new UnlockStoryDto(keyPoint.Id));
+
+        response.StatusCode.Should().Be(HttpStatusCode.NoContent);
+        using var assertContext = Factory.CreateContext<ExplorationDbContext>();
+        var stored = assertContext.TourExecutions.Single(stored => stored.Id == execution.Id);
+        var unlocked = stored.UnlockedKeyPoints.Should().ContainSingle(unlocked => unlocked.KeyPointId == keyPoint.Id).Which;
+        unlocked.UnlockedBy.Should().Be(StoryUnlockMethod.Solving);
+        unlocked.UnlockedAt.Should().BeOnOrAfter(unlockedAfter);
+    }
+
+    [Fact]
+    public async Task Two_simultaneous_unlocks_of_the_same_story_store_it_only_once()
+    {
+        var first = Factory.CreateClientFor(TourExecutionSeed.TouristWhoSolvedLocationChallengeBeforeTour, "explorer");
+        var second = Factory.CreateClientFor(TourExecutionSeed.TouristWhoSolvedLocationChallengeBeforeTour, "explorer");
+        var execution = TourExecutionSeed.FutoskiParkInProgressWithChallengeSolvedBeforeTourKeyPointReached;
+        var keyPoint = TourSeed.PublishedFutoskiParkWithFirstKeyPointBoundToActiveLocationChallenge.KeyPoints[0];
+        var path = $"/api/exploration/tour-executions/{execution.Id}/unlocked-key-points";
+
+        var responses = await Task.WhenAll(first.PostAsJsonAsync(path, new UnlockStoryDto(keyPoint.Id)),
+            second.PostAsJsonAsync(path, new UnlockStoryDto(keyPoint.Id)));
+
+        responses.Should().ContainSingle(response => response.StatusCode == HttpStatusCode.NoContent);
+        responses.Should().OnlyContain(response => response.StatusCode == HttpStatusCode.NoContent
+            || response.StatusCode == HttpStatusCode.BadRequest || response.StatusCode == HttpStatusCode.Conflict);
+        using var assertContext = Factory.CreateContext<ExplorationDbContext>();
+        var stored = assertContext.TourExecutions.Single(stored => stored.Id == execution.Id);
+        stored.UnlockedKeyPoints.Should().ContainSingle(unlocked => unlocked.KeyPointId == keyPoint.Id);
+    }
+
+    [Fact]
     public async Task Tourist_cannot_unlock_the_story_of_a_key_point_whose_challenge_is_not_solved_and_nothing_is_unlocked()
     {
         var client = Factory.CreateClientFor(TourExecutionSeed.TouristAtUnsolvedLocationChallenge, "explorer");

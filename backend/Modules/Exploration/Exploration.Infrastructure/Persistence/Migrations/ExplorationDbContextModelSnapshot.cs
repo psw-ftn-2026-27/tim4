@@ -76,6 +76,10 @@ namespace Exploration.Infrastructure.Persistence.Migrations
                     b.Property<Guid>("TouristId")
                         .HasColumnType("uuid");
 
+                    b.Property<Guid>("Version")
+                        .IsConcurrencyToken()
+                        .HasColumnType("uuid");
+
                     b.HasKey("Id");
 
                     b.HasIndex("TouristId")

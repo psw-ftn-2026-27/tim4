@@ -7,10 +7,12 @@ namespace Exploration.Tests.Integration.Seeds;
 internal static class TourExecutionSeed
 {
     // Tourists known only to this module, because a tourist has at most one session in progress and
-    // the well-known explorers' sessions are used by other tests. None of them has solved a challenge in Games.
+    // the well-known explorers' sessions are used by other tests. Only the last one has solved a challenge
+    // in Games, in KeyPointChallengeAttemptSeed.
     public static readonly Guid TouristAtRetiredQuiz = Guid.Parse("20000000-0000-0000-0000-000000000021");
     public static readonly Guid TouristAtUnsolvedLocationChallenge = Guid.Parse("20000000-0000-0000-0000-000000000022");
     public static readonly Guid TouristApproachingUnsolvedLocationChallenge = Guid.Parse("20000000-0000-0000-0000-000000000023");
+    public static readonly Guid TouristWhoSolvedLocationChallengeBeforeTour = Guid.Parse("20000000-0000-0000-0000-000000000024");
 
     public static readonly TourExecution ExplorersVineyardsByBicycleWithFirstKeyPointReached;
     public static readonly TourExecution SecondExplorersMonasteriesCompleted;
@@ -20,6 +22,7 @@ internal static class TourExecutionSeed
     public static readonly TourExecution FutoskiParkInProgressWithUnsolvedChallengeKeyPointReached;
     public static readonly TourExecution FutoskiParkInProgressWithNothingReached;
     public static readonly TourExecution ExplorersCityChallengesAbandonedWithFirstStoryUnlockedAndSecondLocked;
+    public static readonly TourExecution FutoskiParkInProgressWithChallengeSolvedBeforeTourKeyPointReached;
 
     static TourExecutionSeed()
     {
@@ -53,7 +56,10 @@ internal static class TourExecutionSeed
         ExplorersCityChallengesAbandonedWithFirstStoryUnlockedAndSecondLocked.UnlockStory(TourSeed.PublishedCityChallengesWithTwoBoundKeyPoints.KeyPoints[0].Id, StoryUnlockMethod.ChallengeInactive, DateTime.UtcNow.AddDays(-4).AddMinutes(15));
         ExplorersCityChallengesAbandonedWithFirstStoryUnlockedAndSecondLocked.ReachKeyPoint(TourSeed.PublishedCityChallengesWithTwoBoundKeyPoints.KeyPoints[1].Id, false, false, DateTime.UtcNow.AddDays(-4).AddMinutes(30));
         ExplorersCityChallengesAbandonedWithFirstStoryUnlockedAndSecondLocked.Abandon(DateTime.UtcNow.AddDays(-4).AddMinutes(40));
+
+        FutoskiParkInProgressWithChallengeSolvedBeforeTourKeyPointReached = new(TourSeed.PublishedFutoskiParkWithFirstKeyPointBoundToActiveLocationChallenge.Id, TouristWhoSolvedLocationChallengeBeforeTour, new Location(45.25, 19.85), DateTime.UtcNow.AddMinutes(-30));
+        FutoskiParkInProgressWithChallengeSolvedBeforeTourKeyPointReached.ReachKeyPoint(TourSeed.PublishedFutoskiParkWithFirstKeyPointBoundToActiveLocationChallenge.KeyPoints[0].Id, true, false, DateTime.UtcNow.AddMinutes(-20));
     }
 
-    public static TourExecution[] All => [ExplorersVineyardsByBicycleWithFirstKeyPointReached, SecondExplorersMonasteriesCompleted, ExplorersSuboticaCompletedWithFirstDetailFound, ExplorersSuboticaAbandonedAfterFirstKeyPoint, OldTownInProgressWithRetiredQuizKeyPointReached, FutoskiParkInProgressWithUnsolvedChallengeKeyPointReached, FutoskiParkInProgressWithNothingReached, ExplorersCityChallengesAbandonedWithFirstStoryUnlockedAndSecondLocked];
+    public static TourExecution[] All => [ExplorersVineyardsByBicycleWithFirstKeyPointReached, SecondExplorersMonasteriesCompleted, ExplorersSuboticaCompletedWithFirstDetailFound, ExplorersSuboticaAbandonedAfterFirstKeyPoint, OldTownInProgressWithRetiredQuizKeyPointReached, FutoskiParkInProgressWithUnsolvedChallengeKeyPointReached, FutoskiParkInProgressWithNothingReached, ExplorersCityChallengesAbandonedWithFirstStoryUnlockedAndSecondLocked, FutoskiParkInProgressWithChallengeSolvedBeforeTourKeyPointReached];
 }

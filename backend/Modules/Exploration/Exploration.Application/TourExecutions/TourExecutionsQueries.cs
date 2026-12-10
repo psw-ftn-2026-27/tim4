@@ -104,16 +104,18 @@ public sealed class TourExecutionsQueries
         return execution.HasUnlocked(keyPoint.Id) ? StoryState.Unlocked : StoryState.Locked;
     }
 
-    // The name comes from the same search as when the challenge was bound, so the contract with Games
-    // stays as it is. A challenge Games no longer reports near the key point keeps no name.
+    // Availability is asked by ID, as when the story is unlocked, so the screen and the unlocking never
+    // disagree. The name comes from the same search as when the challenge was bound, so the contract
+    // with Games stays as it is; an active challenge moved away from the key point keeps no name.
     private async Task<KeyPointChallengeDto> DescribeAsync(ExecutedKeyPointDto keyPoint)
     {
         var bound = keyPoint.Challenge!;
         var challenge = new KeyPointChallenge(bound.Kind, bound.ChallengeId);
+        var isActive = await _gamesApi.IsChallengeActiveAsync(GamesChallenges.ToChallengeReference(challenge));
         var nearby = await _gamesApi.FindActiveChallengesNearAsync(
             keyPoint.Latitude, keyPoint.Longitude, KeyPointChallenge.MaximumDistanceInMeters);
         var found = nearby.FirstOrDefault(near => GamesChallenges.ToKeyPointChallenge(near.Challenge) == challenge);
-        return bound with { Name = found?.Name, IsAvailable = found is not null };
+        return bound with { Name = found?.Name, IsAvailable = isActive };
     }
 
     // Key points are reached in tour order, so tour order is also the order they were reached in.
