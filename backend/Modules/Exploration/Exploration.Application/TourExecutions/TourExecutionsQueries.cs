@@ -10,13 +10,18 @@ public sealed class TourExecutionsQueries
 {
     private readonly ITourExecutionRepository _executionRepository;
     private readonly ITourExecutionReadRepository _executionReadRepository;
+    private readonly ITourRepository _tourRepository;
+    private readonly DetailFindingOverview _detailFindingOverview;
     private readonly IGamesApi _gamesApi;
 
     public TourExecutionsQueries(ITourExecutionRepository executionRepository,
-        ITourExecutionReadRepository executionReadRepository, IGamesApi gamesApi)
+        ITourExecutionReadRepository executionReadRepository, ITourRepository tourRepository,
+        DetailFindingOverview detailFindingOverview, IGamesApi gamesApi)
     {
         _executionRepository = executionRepository;
         _executionReadRepository = executionReadRepository;
+        _tourRepository = tourRepository;
+        _detailFindingOverview = detailFindingOverview;
         _gamesApi = gamesApi;
     }
 
@@ -50,6 +55,34 @@ public sealed class TourExecutionsQueries
 
         var tour = await GetExecutedTourAsync(execution);
         return new TourExecutionDto(execution.Id, tour.TourName, execution.Status, ReachedKeyPoints(execution, tour));
+    }
+
+    // The overview is derived from the sessions and their tours by a domain service, so both are
+    // loaded as aggregates; nothing is saved. A tourist without sessions gets an empty overview.
+    public async Task<MyDetailsDto> GetMyDetailsAsync(Guid touristId)
+    {
+        var executions = await _executionRepository.GetAllByTouristAsync(touristId);
+        var tourIds = executions.Select(execution => execution.TourId).Distinct().ToList();
+        var tours = await _tourRepository.GetByIdsAsync(tourIds);
+
+        var summary = _detailFindingOverview.Summarize(executions, tours);
+        return new MyDetailsDto(
+            summary.VisitedTourCount,
+            summary.FoundCount,
+            summary.DetailCount,
+            summary.FoundPercent,
+            summary.Tours
+                .Select(tour => new TourFindingDto(tour.TourId, tour.TourName, tour.ExecutionId, tour.FoundCount,
+                    tour.DetailCount, tour.FoundPercent))
+                .ToList(),
+            summary.AverageMinutesToFind,
+            summary.MostMissedTour is null
+                ? null
+                : new MostMissedTourDto(summary.MostMissedTour.TourId, summary.MostMissedTour.TourName,
+                    summary.MostMissedTour.ExecutionId, summary.MostMissedTour.MissedCount),
+            summary.LastFind is null
+                ? null
+                : new LastFindDto(summary.LastFind.DetailName, summary.LastFind.TourName, summary.LastFind.FoundAt));
     }
 
     private async Task<ExecutedTourDto> GetExecutedTourAsync(TourExecution execution)
