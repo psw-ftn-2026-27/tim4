@@ -204,8 +204,8 @@ public class NarrationListeningTests
     private static KeyPointNarration StoryWithActiveTake(Tour tour, Guid keyPointId)
     {
         var editing = new NarrationEditing();
-        var narration = editing.AddTake(tour, keyPointId, Author, null, NarrationSource.Recorded,
-            new AudioClip("prica.webm", TakeDuration), new Transcript("Ovde je nekada bila pijaca."), null, DateTime.UtcNow);
+        var narration = editing.AddTake(tour, keyPointId, Author, null,
+            new NarrationTakeContent(NarrationSource.Recorded, new AudioClip("prica.webm", TakeDuration), new Transcript("Ovde je nekada bila pijaca."), null), DateTime.UtcNow);
         editing.ChooseActiveTake(tour, Author, narration, narration.Takes[0].Id);
         return narration;
     }

@@ -42,7 +42,7 @@ public class NarrationEditingTests
         var tour = CreateDraftTour();
 
         var add = () => new NarrationEditing().AddTake(tour, tour.KeyPoints[0].Id, Guid.NewGuid(), null,
-            NarrationSource.Recorded, Audio, Text, null, DateTime.UtcNow);
+            new NarrationTakeContent(NarrationSource.Recorded, Audio, Text, null), DateTime.UtcNow);
 
         add.Should().Throw<NotFoundException>();
     }
@@ -110,7 +110,7 @@ public class NarrationEditingTests
         var tour = CreateDraftTour();
 
         var add = () => new NarrationEditing().AddTake(tour, tour.KeyPoints[0].Id, Author, null,
-            NarrationSource.Generated, Audio, Text, null, DateTime.UtcNow);
+            new NarrationTakeContent(NarrationSource.Generated, Audio, Text, null), DateTime.UtcNow);
 
         add.Should().Throw<DomainException>();
     }
@@ -123,7 +123,7 @@ public class NarrationEditingTests
         var tour = CreateDraftTour();
 
         var add = () => new NarrationEditing().AddTake(tour, tour.KeyPoints[0].Id, Author, null,
-            source, Audio, Text, new VoiceSettings("sr-RS-Sophie", 1), DateTime.UtcNow);
+            new NarrationTakeContent(source, Audio, Text, new VoiceSettings("sr-RS-Sophie", 1)), DateTime.UtcNow);
 
         add.Should().Throw<DomainException>();
     }
@@ -139,8 +139,8 @@ public class NarrationEditingTests
     }
 
     private static KeyPointNarration AddRecordedTake(Tour tour, Guid keyPointId, KeyPointNarration? narration) =>
-        new NarrationEditing().AddTake(tour, keyPointId, Author, narration, NarrationSource.Recorded, Audio, Text,
-            null, DateTime.UtcNow);
+        new NarrationEditing().AddTake(tour, keyPointId, Author, narration,
+            new NarrationTakeContent(NarrationSource.Recorded, Audio, Text, null), DateTime.UtcNow);
 
     private static Tour CreateDraftTour()
     {

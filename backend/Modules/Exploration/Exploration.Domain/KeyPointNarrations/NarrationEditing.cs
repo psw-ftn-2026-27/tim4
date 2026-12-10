@@ -10,14 +10,14 @@ public sealed class NarrationEditing
 {
     // Returns the narration the take was added to: the given one, or a new one the caller adds.
     public KeyPointNarration AddTake(Tour tour, Guid keyPointId, Guid authorId, KeyPointNarration? narration,
-        NarrationSource source, AudioClip audio, Transcript transcript, VoiceSettings? voice, DateTime now)
+        NarrationTakeContent content, DateTime now)
     {
         EnsureEditable(tour, authorId);
         var keyPoint = tour.GetKeyPoint(keyPointId);
 
         narration ??= new KeyPointNarration(tour.Id, keyPoint.Id);
         EnsureBelongs(tour, keyPoint.Id, narration);
-        narration.AddTake(source, audio, transcript, voice, now);
+        narration.AddTake(content, now);
         return narration;
     }
 

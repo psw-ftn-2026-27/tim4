@@ -35,9 +35,10 @@ public sealed class NarrationAuthoringService
         var audioFile = new AudioFile(audio ?? []);
         var fileName = await _audioStorage.SaveAsync(audioFile);
         var source = dto.IsRecorded ? NarrationSource.Recorded : NarrationSource.Uploaded;
+        var content = new NarrationTakeContent(source, new AudioClip(fileName, dto.DurationInSeconds),
+            new Transcript(dto.Transcript), null);
 
-        var changed = _narrationEditing.AddTake(tour, keyPointId, authorId, narration, source,
-            new AudioClip(fileName, dto.DurationInSeconds), new Transcript(dto.Transcript), null, DateTime.UtcNow);
+        var changed = _narrationEditing.AddTake(tour, keyPointId, authorId, narration, content, DateTime.UtcNow);
         if (narration is null)
         {
             _narrationRepository.Add(changed);

@@ -75,10 +75,10 @@ internal static class TourSeed
         var editing = new NarrationEditing();
         var recorded = new DateTime(2026, 12, 1, 10, 0, 0, DateTimeKind.Utc);
         VineyardsStartStoryWithActiveTake = editing.AddTake(PublishedVineyardsByBicycleEasy, PublishedVineyardsByBicycleEasy.KeyPoints[0].Id, WellKnownUsers.SecondExplorer, null,
-            NarrationSource.Recorded, new AudioClip("seed-vinogradi-1.webm", 80), new Transcript("Prvu lozu ovde je zasadio deda današnjeg vlasnika."), null, recorded);
+            new NarrationTakeContent(NarrationSource.Recorded, new AudioClip("seed-vinogradi-1.webm", 80), new Transcript("Prvu lozu ovde je zasadio deda današnjeg vlasnika."), null), recorded);
         editing.ChooseActiveTake(PublishedVineyardsByBicycleEasy, WellKnownUsers.SecondExplorer, VineyardsStartStoryWithActiveTake, VineyardsStartStoryWithActiveTake.Takes[0].Id);
         VineyardsCellarStoryWithActiveGeneratedTake = editing.AddTake(PublishedVineyardsByBicycleEasy, PublishedVineyardsByBicycleEasy.KeyPoints[1].Id, WellKnownUsers.SecondExplorer, null,
-            NarrationSource.Generated, new AudioClip("seed-vinogradi-2.mp3", 45), new Transcript("Podrum je iskopan u lesu i leti i zimi ima istu temperaturu."), new VoiceSettings("sr-RS-zenski", 1), recorded);
+            new NarrationTakeContent(NarrationSource.Generated, new AudioClip("seed-vinogradi-2.mp3", 45), new Transcript("Podrum je iskopan u lesu i leti i zimi ima istu temperaturu."), new VoiceSettings("sr-RS-zenski", 1)), recorded);
         editing.ChooseActiveTake(PublishedVineyardsByBicycleEasy, WellKnownUsers.SecondExplorer, VineyardsCellarStoryWithActiveGeneratedTake, VineyardsCellarStoryWithActiveGeneratedTake.Takes[0].Id);
         new TourPublishing().Publish(PublishedVineyardsByBicycleEasy, [VineyardsStartStoryWithActiveTake, VineyardsCellarStoryWithActiveGeneratedTake], new TourPricing(TourPricingType.Paid, 60));
 

@@ -31,15 +31,14 @@ public sealed class KeyPointNarration : AggregateRoot
         KeyPointId = keyPointId;
     }
 
-    internal NarrationTake AddTake(NarrationSource source, AudioClip audio, Transcript transcript,
-        VoiceSettings? voice, DateTime now)
+    internal NarrationTake AddTake(NarrationTakeContent content, DateTime now)
     {
         if (_takes.Count >= MaximumTakes)
         {
             throw new DomainException($"Ključna tačka može imati najviše {MaximumTakes} verzija priče.");
         }
 
-        var take = new NarrationTake(source, audio, transcript, voice, now);
+        var take = new NarrationTake(content, now);
         _takes.Add(take);
         return take;
     }

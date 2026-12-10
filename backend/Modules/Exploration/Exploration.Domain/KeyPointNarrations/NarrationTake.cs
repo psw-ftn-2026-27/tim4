@@ -19,31 +19,30 @@ public sealed class NarrationTake : Entity
         Transcript = null!;
     }
 
-    internal NarrationTake(NarrationSource source, AudioClip audio, Transcript transcript, VoiceSettings? voice,
-        DateTime now)
+    internal NarrationTake(NarrationTakeContent content, DateTime now)
         : base(Guid.NewGuid())
     {
-        if (audio is null)
+        if (content.Audio is null)
         {
             throw new DomainException("Verzija priče mora imati zvučni zapis.");
         }
-        if (transcript is null)
+        if (content.Transcript is null)
         {
             throw new DomainException("Verzija priče mora imati tekst.");
         }
-        if (source == NarrationSource.Generated && voice is null)
+        if (content.Source == NarrationSource.Generated && content.Voice is null)
         {
             throw new DomainException("Generisana priča mora imati podešavanja glasa.");
         }
-        if (source != NarrationSource.Generated && voice is not null)
+        if (content.Source != NarrationSource.Generated && content.Voice is not null)
         {
             throw new DomainException("Podešavanja glasa ima samo generisana priča.");
         }
 
-        Source = source;
-        Audio = audio;
-        Transcript = transcript;
-        Voice = voice;
+        Source = content.Source;
+        Audio = content.Audio;
+        Transcript = content.Transcript;
+        Voice = content.Voice;
         CreatedAt = now;
     }
 }

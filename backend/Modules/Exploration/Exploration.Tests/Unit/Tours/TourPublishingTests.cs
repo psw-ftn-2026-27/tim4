@@ -49,8 +49,7 @@ public class TourPublishingTests
     }
 
     private static KeyPointNarration AddTake(Tour tour, Guid keyPointId) =>
-        new NarrationEditing().AddTake(tour, keyPointId, Author, null, NarrationSource.Recorded,
-            new AudioClip("/audio/prica.webm", 60), new Transcript("Pre sto godina ovde je bila pijaca."), null,
+        new NarrationEditing().AddTake(tour, keyPointId, Author, null, new NarrationTakeContent(NarrationSource.Recorded, new AudioClip("/audio/prica.webm", 60), new Transcript("Pre sto godina ovde je bila pijaca."), null),
             DateTime.UtcNow);
 
     private static Tour CreateDraftTour()
