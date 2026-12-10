@@ -183,6 +183,17 @@
                       ]"
                       >Detalji</a
                     >
+                    <a
+                      class="button"
+                      [routerLink]="[
+                        '/exploration/mine',
+                        tour.id,
+                        'key-points',
+                        keyPoint.id,
+                        'narration',
+                      ]"
+                      >Priča</a
+                    >
                     @if (isDraft()) {
                       <button
                         class="quiet"

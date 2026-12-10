@@ -224,3 +224,73 @@ export interface TourExecutionDto {
   status: TourExecutionStatus;
   reachedKeyPoints: ReachedKeyPointDto[];
 }
+
+export type NarrationSource = 'Recorded' | 'Uploaded' | 'Generated';
+
+export interface NarrationTakeDto {
+  id: string;
+  source: NarrationSource;
+  audioFileName: string;
+  durationInSeconds: number;
+  transcript: string;
+  voice: string | null;
+  speed: number | null;
+  createdAt: string;
+}
+
+export interface KeyPointNarrationDto {
+  id: string;
+  keyPointId: string;
+  activeTakeId: string | null;
+  takes: NarrationTakeDto[];
+}
+
+export interface AddNarrationTakeDto {
+  isRecorded: boolean;
+  durationInSeconds: number;
+  transcript: string;
+}
+
+export type NarrationStatus = 'NoStory' | 'Unreached' | 'NotListened' | 'Listened';
+
+export interface RecordListeningDto {
+  keyPointId: string;
+  listenedSeconds: number;
+}
+
+export interface PlayableNarrationDto {
+  audioFileName: string;
+  durationInSeconds: number;
+  transcript: string;
+}
+
+export interface ExecutionNarrationDto {
+  keyPointId: string;
+  keyPointName: string;
+  status: NarrationStatus;
+  story: PlayableNarrationDto | null;
+}
+
+export interface KeyPointListeningAnalyticsDto {
+  keyPointId: string;
+  keyPointName: string;
+  source: NarrationSource;
+  audioFileName: string;
+  durationInSeconds: number;
+  reachedCount: number;
+  playCount: number;
+  completionRate: number | null;
+  averageListenedShare: number | null;
+  averageStopSecond: number | null;
+  replayCount: number;
+  stopHeatmap: number[];
+}
+
+export interface TourListeningAnalyticsDto {
+  tourId: string;
+  tourName: string;
+  keyPoints: KeyPointListeningAnalyticsDto[];
+  authorVoiceCompletionRate: number | null;
+  generatedCompletionRate: number | null;
+  weakestKeyPointId: string | null;
+}

@@ -3,6 +3,7 @@ import { Injectable, inject } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import { Analytics } from '../../../shared/analytics/analytics';
 import {
+  AddNarrationTakeDto,
   CreateTourDto,
   KeyPointDetailsDto,
   PublishTourDto,
@@ -94,6 +95,40 @@ export class TourAuthoring {
   async removeKeyPointDetail(tourId: string, keyPointId: string, detailId: string): Promise<void> {
     await firstValueFrom(
       this.http.delete<void>(`${BASE_URL}/${tourId}/key-points/${keyPointId}/details/${detailId}`),
+    );
+  }
+
+  // The fields and the audio go together in one request, as the server expects a form.
+  async addNarrationTake(
+    tourId: string,
+    keyPointId: string,
+    dto: AddNarrationTakeDto,
+    audio: File,
+  ): Promise<void> {
+    const body = new FormData();
+    body.append('isRecorded', String(dto.isRecorded));
+    body.append('durationInSeconds', String(dto.durationInSeconds));
+    body.append('transcript', dto.transcript);
+    body.append('audio', audio);
+    await firstValueFrom(
+      this.http.post<void>(`${BASE_URL}/${tourId}/key-points/${keyPointId}/narration/takes`, body),
+    );
+  }
+
+  async removeNarrationTake(tourId: string, keyPointId: string, takeId: string): Promise<void> {
+    await firstValueFrom(
+      this.http.delete<void>(
+        `${BASE_URL}/${tourId}/key-points/${keyPointId}/narration/takes/${takeId}`,
+      ),
+    );
+  }
+
+  async chooseActiveNarrationTake(tourId: string, keyPointId: string, takeId: string): Promise<void> {
+    await firstValueFrom(
+      this.http.put<void>(
+        `${BASE_URL}/${tourId}/key-points/${keyPointId}/narration/active-take/${takeId}`,
+        {},
+      ),
     );
   }
 }
