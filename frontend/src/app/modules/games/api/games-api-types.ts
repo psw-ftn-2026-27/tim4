@@ -351,3 +351,88 @@ export interface UpdateGoalDto {
   target: number;
   deadline: string;
 }
+
+export interface PublishedTreasureHuntDto {
+  id: string;
+  name: string;
+  description: string;
+  xpReward: number;
+  challengeCount: number;
+  price: number | null;
+  isPurchased: boolean;
+}
+
+export interface TreasureHuntPlayDto {
+  id: string;
+  name: string;
+  description: string;
+  xpReward: number;
+  challengeCount: number;
+  price: number | null;
+  isPurchased: boolean;
+  startPoint: HuntStartPointDto | null;
+  attempt: HuntAttemptDto | null;
+}
+
+export interface HuntStartPointDto {
+  latitude: number;
+  longitude: number;
+  rangeInMeters: number;
+}
+
+export interface HuntAttemptDto {
+  startedAt: string;
+  currentOrder: number;
+  quiz: HuntQuizPlayDto | null;
+  locationChallenges: HuntLocationChallengePlayDto[];
+  completion: HuntCompletionDto | null;
+}
+
+export interface HuntQuizPlayDto {
+  questions: HuntQuizQuestionDto[];
+  answeredCount: number;
+  correctAnswerCount: number;
+  isRoundFailed: boolean;
+}
+
+export interface HuntQuizQuestionDto {
+  id: string;
+  text: string;
+  options: string[];
+}
+
+export interface HuntLocationChallengePlayDto {
+  orderNumber: number;
+  isSolved: boolean;
+  points: HuntPointPlayDto[];
+}
+
+export interface HuntPointPlayDto {
+  pointId: string;
+  imageAddress: string;
+  isFound: boolean;
+}
+
+// duration is a TimeSpan, which the server writes as "[d.]hh:mm:ss[.fffffff]".
+export interface HuntCompletionDto {
+  completedAt: string;
+  duration: string;
+  earnedXp: number;
+  newTitle: PlayerTitle | null;
+}
+
+export interface LeaderboardEntryDto {
+  userId: string;
+  email: string | null;
+  duration: string;
+  completedAt: string;
+}
+
+export interface HuntPositionDto {
+  latitude: number;
+  longitude: number;
+}
+
+export interface HuntQuestionAnswerDto {
+  selectedOptions: number[] | null;
+}

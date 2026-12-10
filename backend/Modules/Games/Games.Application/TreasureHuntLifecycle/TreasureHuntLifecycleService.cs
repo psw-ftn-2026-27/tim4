@@ -1,3 +1,4 @@
+using Games.Application.TreasureHuntAttempts;
 using Games.Application.TreasureHunts;
 using Games.Domain.TreasureHunts;
 using Payment.Contracts;
@@ -8,13 +9,17 @@ namespace Games.Application.TreasureHuntLifecycle;
 public sealed class TreasureHuntLifecycleService
 {
     private readonly ITreasureHuntRepository _repository;
+    private readonly ITreasureHuntAttemptRepository _attempts;
+    private readonly HuntArchiving _archiving;
     private readonly IUnitOfWork _unitOfWork;
     private readonly IPaymentApi _paymentApi;
 
-    public TreasureHuntLifecycleService(
-        ITreasureHuntRepository repository, IUnitOfWork unitOfWork, IPaymentApi paymentApi)
+    public TreasureHuntLifecycleService(ITreasureHuntRepository repository, ITreasureHuntAttemptRepository attempts,
+        HuntArchiving archiving, IUnitOfWork unitOfWork, IPaymentApi paymentApi)
     {
         _repository = repository;
+        _attempts = attempts;
+        _archiving = archiving;
         _unitOfWork = unitOfWork;
         _paymentApi = paymentApi;
     }
@@ -43,12 +48,12 @@ public sealed class TreasureHuntLifecycleService
         await _unitOfWork.SaveChangesAsync();
     }
 
-    // Until the attempt aggregate exists, archiving does not check for attempts in progress (P6).
     public async Task ArchiveAsync(Guid id)
     {
         var hunt = await GetHuntAsync(id);
+        var attemptsInProgress = await _attempts.GetInProgressByHuntAsync(id);
 
-        hunt.Archive();
+        _archiving.Archive(hunt, attemptsInProgress);
         await _unitOfWork.SaveChangesAsync();
     }
 

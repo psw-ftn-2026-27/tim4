@@ -1,0 +1,88 @@
+using Games.Application.Experience;
+using Games.Application.TreasureHuntAttempts;
+using Games.Application.TreasureHunts;
+using Games.Domain.LocationChallenges;
+using Games.Domain.Quizzes;
+using Games.Domain.TreasureHuntAttempts;
+using Games.Domain.TreasureHunts;
+using Payment.Contracts;
+using Shared.Domain.Exceptions;
+
+namespace Games.Application.TreasureHuntPlaying;
+
+public sealed class TreasureHuntPlayingService
+{
+    private readonly ITreasureHuntRepository _hunts;
+    private readonly ITreasureHuntAttemptRepository _attempts;
+    private readonly HuntStarting _starting;
+    private readonly XpRecordingService _xpRecording;
+    private readonly IPaymentApi _paymentApi;
+    private readonly IUnitOfWork _unitOfWork;
+
+    public TreasureHuntPlayingService(ITreasureHuntRepository hunts, ITreasureHuntAttemptRepository attempts,
+        HuntStarting starting, XpRecordingService xpRecording, IPaymentApi paymentApi, IUnitOfWork unitOfWork)
+    {
+        _hunts = hunts;
+        _attempts = attempts;
+        _starting = starting;
+        _xpRecording = xpRecording;
+        _paymentApi = paymentApi;
+        _unitOfWork = unitOfWork;
+    }
+
+    // The cart and its rules belong to Payment, so this command only passes the request on
+    // through Payment's contract; Games loads and saves nothing of its own.
+    public async Task AddToCartAsync(Guid huntId, Guid userId)
+    {
+        await _paymentApi.AddToCartAsync(userId, huntId);
+    }
+
+    public async Task StartAsync(Guid huntId, Guid userId, HuntPositionDto position)
+    {
+        var hunt = await GetHuntAsync(huntId);
+        var previousAttempts = await _attempts.GetByHuntAndUserAsync(huntId, userId);
+        var prices = await _paymentApi.GetPricesByEntityIdsAsync([huntId]);
+        var isPurchased = await _paymentApi.HasPurchasedAsync(userId, huntId);
+
+        var attempt = _starting.Start(hunt, previousAttempts, new HuntAccess(prices[huntId], isPurchased), userId,
+            new Location(position.Latitude, position.Longitude), DateTime.UtcNow);
+        _attempts.Add(attempt);
+        await _unitOfWork.SaveChangesAsync();
+    }
+
+    public async Task AnswerQuestionAsync(Guid huntId, Guid userId, Guid questionId, HuntQuestionAnswerDto answer)
+    {
+        var attempt = await GetAttemptInProgressAsync(huntId, userId);
+        var hunt = await GetHuntAsync(huntId);
+
+        attempt.AnswerQuestion(hunt, questionId, answer.SelectedOptions ?? []);
+        await _unitOfWork.SaveChangesAsync();
+    }
+
+    // The XP of a completed hunt is recorded in the same transaction as the completion.
+    public async Task CheckLocationAsync(Guid huntId, Guid userId, Guid pointId, HuntPositionDto position)
+    {
+        var attempt = await GetAttemptInProgressAsync(huntId, userId);
+        var hunt = await GetHuntAsync(huntId);
+
+        var award = attempt.CheckLocation(hunt, pointId,
+            new ChallengeLocation(position.Latitude, position.Longitude), DateTime.UtcNow);
+        if (award is not null)
+        {
+            await _xpRecording.RecordAsync(award);
+        }
+        await _unitOfWork.SaveChangesAsync();
+    }
+
+    private async Task<TreasureHunt> GetHuntAsync(Guid huntId)
+    {
+        return await _hunts.GetByIdAsync(huntId)
+            ?? throw new NotFoundException("Potraga ne postoji.");
+    }
+
+    private async Task<TreasureHuntAttempt> GetAttemptInProgressAsync(Guid huntId, Guid userId)
+    {
+        return await _attempts.GetInProgressAsync(huntId, userId)
+            ?? throw new NotFoundException("Potraga nije započeta.");
+    }
+}

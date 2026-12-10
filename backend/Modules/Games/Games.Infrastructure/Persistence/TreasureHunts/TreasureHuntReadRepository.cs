@@ -1,5 +1,7 @@
 using Games.Application.TreasureHuntAuthoring;
+using Games.Application.TreasureHuntPlaying;
 using Games.Application.TreasureHunts;
+using Games.Domain.TreasureHunts;
 using Microsoft.EntityFrameworkCore;
 
 namespace Games.Infrastructure.Persistence.TreasureHunts;
@@ -56,5 +58,16 @@ internal sealed class TreasureHuntReadRepository : ITreasureHuntReadRepository
                             .ToList()))
                     .ToList()))
             .SingleOrDefaultAsync();
+    }
+
+    // Price and purchase live in the Payment module and are filled in by the queries class.
+    public Task<List<PublishedTreasureHuntDto>> GetPublishedAsync()
+    {
+        return _context.TreasureHunts.AsNoTracking()
+            .Where(hunt => hunt.Status == TreasureHuntStatus.Published)
+            .OrderBy(hunt => hunt.Name).ThenBy(hunt => hunt.Id)
+            .Select(hunt => new PublishedTreasureHuntDto(
+                hunt.Id, hunt.Name, hunt.Description, hunt.XpReward, 1 + hunt.LocationChallenges.Count(), null, false))
+            .ToListAsync();
     }
 }

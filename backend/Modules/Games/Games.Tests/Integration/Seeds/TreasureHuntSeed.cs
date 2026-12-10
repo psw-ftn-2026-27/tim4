@@ -1,6 +1,8 @@
 using Games.Domain.LocationChallenges;
 using Games.Domain.Quizzes;
+using Games.Domain.TreasureHuntAttempts;
 using Games.Domain.TreasureHunts;
+using Shared.Tests;
 
 namespace Games.Tests.Integration.Seeds;
 
@@ -59,13 +61,65 @@ internal static class TreasureHuntSeed
                 [new HiddenLocation(new ChallengeLocation(45.2568, 19.8463), "/images/hunt-street.png")])
         ]);
 
+    public static readonly TreasureHunt PublishedBridgeHunt = new(
+        "Blago mostova", "Prati tragove od mosta do mosta.", 250,
+        new HuntQuiz(
+        [
+            new HuntQuestion("Koji most je najstariji u gradu?", [new AnswerOption("Varadinski most", true), new AnswerOption("Most slobode", false)]),
+            new HuntQuestion("Koji most je srušen 1999. godine?", [new AnswerOption("Žeželjev most", true), new AnswerOption("Ada most", false)]),
+            new HuntQuestion("Koliko stubova ima Most slobode?", [new AnswerOption("Dva", true), new AnswerOption("Pet", false)]),
+            new HuntQuestion("Preko koje reke vode mostovi?", [new AnswerOption("Dunav", true), new AnswerOption("Morava", false)])
+        ], new Location(45.2492, 19.8640), 100),
+        [
+            new HuntLocationChallenge(new ChallengeLocation(45.2500, 19.8650),
+                [new HiddenLocation(new ChallengeLocation(45.2503, 19.8653), "/images/hunt-varadin-bridge.png")]),
+            new HuntLocationChallenge(new ChallengeLocation(45.2380, 19.8420),
+                [new HiddenLocation(new ChallengeLocation(45.2383, 19.8423), "/images/hunt-liberty-bridge.png")])
+        ]);
+
+    public static readonly TreasureHunt RetiredCastleHunt = new(
+        "Blago dvorca", "Prati tragove kroz park do dvorca.", 350,
+        new HuntQuiz(
+        [
+            new HuntQuestion("Kako se zove dvorac kod Novog Sada?", [new AnswerOption("Dvorac Dunđerski", true), new AnswerOption("Dvorac Kulpin", false)]),
+            new HuntQuestion("Šta okružuje dvorac?", [new AnswerOption("Park", true), new AnswerOption("Pustinja", false)]),
+            new HuntQuestion("U kom veku je dvorac sagrađen?", [new AnswerOption("Devetnaestom", true), new AnswerOption("Dvadesetom", false)]),
+            new HuntQuestion("Šta je dvorac danas?", [new AnswerOption("Muzej", true), new AnswerOption("Fabrika", false)])
+        ], new Location(45.2700, 19.8200), 100),
+        [
+            new HuntLocationChallenge(new ChallengeLocation(45.2710, 19.8210),
+                [new HiddenLocation(new ChallengeLocation(45.2713, 19.8213), "/images/hunt-castle-park.png")]),
+            new HuntLocationChallenge(new ChallengeLocation(45.2720, 19.8220),
+                [new HiddenLocation(new ChallengeLocation(45.2723, 19.8223), "/images/hunt-castle-gate.png")])
+        ]);
+
+    // An attempt can only start in a published hunt, so the attempt that is still in progress in the
+    // retired castle hunt is built here, before the hunt is retired. TreasureHuntAttemptSeed lists it.
+    public static readonly TreasureHuntAttempt SecondExplorerCastleAttemptAtLastChallenge;
+
     static TreasureHuntSeed()
     {
         PublishedDanubeHunt.Publish(new HuntPricing(HuntPricingType.Free, null));
 
         RetiredOldTownHunt.Publish(new HuntPricing(HuntPricingType.Free, null));
         RetiredOldTownHunt.Retire();
+
+        PublishedBridgeHunt.Publish(new HuntPricing(HuntPricingType.Free, null));
+
+        RetiredCastleHunt.Publish(new HuntPricing(HuntPricingType.Free, null));
+        SecondExplorerCastleAttemptAtLastChallenge = RetiredCastleHunt.StartAttempt(WellKnownUsers.SecondExplorer,
+            RetiredCastleHunt.StartPoint(), new DateTime(2026, 12, 3, 10, 0, 0, DateTimeKind.Utc));
+        SecondExplorerCastleAttemptAtLastChallenge.AnswerQuestion(RetiredCastleHunt, RetiredCastleHunt.Quiz.Questions[0].Id, [0]);
+        SecondExplorerCastleAttemptAtLastChallenge.AnswerQuestion(RetiredCastleHunt, RetiredCastleHunt.Quiz.Questions[1].Id, [0]);
+        SecondExplorerCastleAttemptAtLastChallenge.AnswerQuestion(RetiredCastleHunt, RetiredCastleHunt.Quiz.Questions[2].Id, [0]);
+        SecondExplorerCastleAttemptAtLastChallenge.AnswerQuestion(RetiredCastleHunt, RetiredCastleHunt.Quiz.Questions[3].Id, [0]);
+        SecondExplorerCastleAttemptAtLastChallenge.CheckLocation(RetiredCastleHunt,
+            RetiredCastleHunt.LocationChallenges[0].HiddenLocations[0].PointId,
+            RetiredCastleHunt.LocationChallenges[0].HiddenLocations[0].Location(),
+            new DateTime(2026, 12, 3, 10, 20, 0, DateTimeKind.Utc));
+        RetiredCastleHunt.Retire();
     }
 
-    public static TreasureHunt[] All => [DraftFortressHunt, PublishedDanubeHunt, RetiredOldTownHunt];
+    public static TreasureHunt[] All =>
+        [DraftFortressHunt, PublishedDanubeHunt, RetiredOldTownHunt, PublishedBridgeHunt, RetiredCastleHunt];
 }

@@ -17,11 +17,15 @@ using Games.Application.SocialChallengePlaying;
 using Games.Application.SocialChallengePreparation;
 using Games.Application.SocialChallengeRuns;
 using Games.Application.SocialChallenges;
+using Games.Application.TreasureHuntAttempts;
 using Games.Application.TreasureHuntAuthoring;
 using Games.Application.TreasureHuntLifecycle;
+using Games.Application.TreasureHuntPlaying;
 using Games.Application.TreasureHunts;
 using Games.Contracts;
 using Games.Domain.SocialChallengeRuns;
+using Games.Domain.TreasureHuntAttempts;
+using Games.Domain.TreasureHunts;
 using Games.Infrastructure.Persistence;
 using Games.Infrastructure.Persistence.Experience;
 using Games.Infrastructure.Persistence.PersonalGoals;
@@ -30,6 +34,7 @@ using Games.Infrastructure.Persistence.QuizAttempts;
 using Games.Infrastructure.Persistence.SocialChallengeRuns;
 using Games.Infrastructure.Persistence.Quizzes;
 using Games.Infrastructure.Persistence.SocialChallenges;
+using Games.Infrastructure.Persistence.TreasureHuntAttempts;
 using Games.Infrastructure.Persistence.TreasureHunts;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -99,7 +104,14 @@ public static class GamesModuleExtensions
         services.AddScoped<ITreasureHuntReadRepository, TreasureHuntReadRepository>();
         services.AddScoped<TreasureHuntAuthoringService>();
         services.AddScoped<TreasureHuntAuthoringQueries>();
+        services.AddScoped<HuntArchiving>();
         services.AddScoped<TreasureHuntLifecycleService>();
+
+        services.AddScoped<ITreasureHuntAttemptRepository, TreasureHuntAttemptRepository>();
+        services.AddScoped<ITreasureHuntAttemptReadRepository, TreasureHuntAttemptReadRepository>();
+        services.AddScoped<HuntStarting>();
+        services.AddScoped<TreasureHuntPlayingService>();
+        services.AddScoped<TreasureHuntPlayingQueries>();
 
         return services;
     }

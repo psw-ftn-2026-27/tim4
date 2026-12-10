@@ -163,6 +163,26 @@ public sealed class TreasureHuntTests
         editing.Should().Throw<DomainException>();
     }
 
+    [Fact]
+    public void Hunt_cannot_be_started_outside_the_range_of_its_start_point()
+    {
+        var hunt = CreateHuntIn(TreasureHuntStatus.Published);
+
+        var starting = () => hunt.StartAttempt(Guid.NewGuid(), new Location(45.2600, 19.8628), DateTime.UtcNow);
+
+        starting.Should().Throw<DomainException>();
+    }
+
+    [Fact]
+    public void Retired_hunt_cannot_be_started()
+    {
+        var hunt = CreateHuntIn(TreasureHuntStatus.Retired);
+
+        var starting = () => hunt.StartAttempt(Guid.NewGuid(), hunt.StartPoint(), DateTime.UtcNow);
+
+        starting.Should().Throw<DomainException>();
+    }
+
     private static TreasureHunt CreateHuntIn(TreasureHuntStatus status)
     {
         var hunt = new TreasureHunt("Blago Petrovaradina", "Prati tragove do blaga.", 300,

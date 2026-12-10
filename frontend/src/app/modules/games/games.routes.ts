@@ -14,6 +14,8 @@ import { SocialChallengeEditor } from './social-challenge-preparation/social-cha
 import { CreateTreasureHunt } from './treasure-hunt-authoring/create-treasure-hunt/create-treasure-hunt';
 import { TreasureHuntDetails } from './treasure-hunt-authoring/treasure-hunt-details/treasure-hunt-details';
 import { TreasureHuntList } from './treasure-hunt-authoring/treasure-hunt-list/treasure-hunt-list';
+import { PublishedTreasureHunts } from './treasure-hunt-playing/published-treasure-hunts/published-treasure-hunts';
+import { TreasureHuntPlay } from './treasure-hunt-playing/treasure-hunt-play/treasure-hunt-play';
 import { requireRole } from '../../core/auth/require-role';
 
 export const gamesRoutes: Routes = [
@@ -80,5 +82,15 @@ export const gamesRoutes: Routes = [
     path: 'admin/treasure-hunts/:id',
     component: TreasureHuntDetails,
     canActivate: [requireRole('administrator')],
+  },
+  {
+    path: 'treasure-hunts',
+    component: PublishedTreasureHunts,
+    canActivate: [requireRole('explorer')],
+  },
+  {
+    path: 'treasure-hunts/:id',
+    component: TreasureHuntPlay,
+    canActivate: [requireRole('explorer')],
   },
 ];

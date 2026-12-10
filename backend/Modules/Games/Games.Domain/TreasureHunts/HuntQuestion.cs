@@ -41,4 +41,20 @@ public sealed class HuntQuestion : Entity
         Text = text;
         _options.AddRange(options);
     }
+
+    // An answer is correct when exactly the correct options are selected.
+    public bool IsAnsweredCorrectly(IReadOnlyList<int> selectedOptions)
+    {
+        if (selectedOptions.Any(index => index < 0 || index >= _options.Count))
+        {
+            throw new DomainException("Izabrani odgovor ne postoji.");
+        }
+        if (selectedOptions.Distinct().Count() != selectedOptions.Count)
+        {
+            throw new DomainException("Odgovor se može izabrati samo jednom.");
+        }
+
+        var correctOptions = Enumerable.Range(0, _options.Count).Where(index => _options[index].IsCorrect);
+        return correctOptions.Order().SequenceEqual(selectedOptions.Order());
+    }
 }

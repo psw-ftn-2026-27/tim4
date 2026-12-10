@@ -1,4 +1,5 @@
 using Games.Domain.Quizzes;
+using Games.Domain.TreasureHuntAttempts;
 using Shared.Domain;
 using Shared.Domain.Exceptions;
 
@@ -6,7 +7,7 @@ namespace Games.Domain.TreasureHunts;
 
 public sealed class TreasureHunt : AggregateRoot
 {
-    private const int QuizOrderNumber = 1;
+    public const int QuizOrderNumber = 1;
     private const int MinimumLocationChallengeCount = 2;
 
     private readonly List<HuntLocationChallenge> _locationChallenges = [];
@@ -86,6 +87,20 @@ public sealed class TreasureHunt : AggregateRoot
     public Location StartPoint()
     {
         return Quiz.Location;
+    }
+
+    public TreasureHuntAttempt StartAttempt(Guid userId, Location position, DateTime now)
+    {
+        if (Status != TreasureHuntStatus.Published)
+        {
+            throw new DomainException("Možete započeti samo objavljenu potragu.");
+        }
+        if (StartPoint().DistanceInMetersTo(position) > Quiz.RangeInMeters)
+        {
+            throw new DomainException("Približite se početnoj tački potrage.");
+        }
+
+        return new TreasureHuntAttempt(Id, userId, now);
     }
 
     public string PhotoOf(Guid pointId)

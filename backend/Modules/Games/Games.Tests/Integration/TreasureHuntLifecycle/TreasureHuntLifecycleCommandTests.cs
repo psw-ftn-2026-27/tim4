@@ -125,6 +125,19 @@ public sealed class TreasureHuntLifecycleCommandTests : BaseIntegrationTest
     }
 
     [Fact]
+    public async Task Archiving_a_hunt_whose_attempt_is_in_progress_does_not_change_its_state()
+    {
+        var huntId = TreasureHuntSeed.RetiredCastleHunt.Id;
+        using var client = Factory.CreateClientFor(WellKnownUsers.Administrator, "administrator");
+
+        using var response = await client.PostAsync($"{Address}/{huntId}/archive", null);
+
+        response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        using var context = Factory.CreateContext<GamesDbContext>();
+        context.TreasureHunts.Single(hunt => hunt.Id == huntId).Status.Should().Be(TreasureHuntStatus.Retired);
+    }
+
+    [Fact]
     public async Task Archiving_a_published_hunt_is_rejected_and_the_hunt_stays_published()
     {
         var huntId = TreasureHuntSeed.PublishedDanubeHunt.Id;

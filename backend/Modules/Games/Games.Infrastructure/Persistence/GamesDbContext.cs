@@ -6,6 +6,7 @@ using Games.Domain.QuizAttempts;
 using Games.Domain.Quizzes;
 using Games.Domain.SocialChallengeRuns;
 using Games.Domain.SocialChallenges;
+using Games.Domain.TreasureHuntAttempts;
 using Games.Domain.TreasureHunts;
 using Games.Infrastructure.Persistence.Experience;
 using Games.Infrastructure.Persistence.PersonalGoals;
@@ -14,6 +15,7 @@ using Games.Infrastructure.Persistence.SocialChallengeRuns;
 using Games.Infrastructure.Persistence.Quizzes;
 using Games.Infrastructure.Persistence.LocationChallenges;
 using Games.Infrastructure.Persistence.SocialChallenges;
+using Games.Infrastructure.Persistence.TreasureHuntAttempts;
 using Games.Infrastructure.Persistence.TreasureHunts;
 using Microsoft.EntityFrameworkCore;
 
@@ -32,6 +34,7 @@ internal sealed class GamesDbContext : DbContext, IUnitOfWork
     public DbSet<EarnedXp> XpAwards => Set<EarnedXp>();
     public DbSet<PersonalGoal> PersonalGoals => Set<PersonalGoal>();
     public DbSet<TreasureHunt> TreasureHunts => Set<TreasureHunt>();
+    public DbSet<TreasureHuntAttempt> TreasureHuntAttempts => Set<TreasureHuntAttempt>();
 
     protected override void OnModelCreating(ModelBuilder builder)
     {
@@ -45,5 +48,6 @@ internal sealed class GamesDbContext : DbContext, IUnitOfWork
         builder.ConfigureEarnedXps();
         builder.ConfigurePersonalGoals();
         builder.ConfigureTreasureHunts();
+        builder.ConfigureTreasureHuntAttempts();
     }
 }
