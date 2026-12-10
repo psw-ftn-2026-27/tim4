@@ -87,11 +87,7 @@
                     }}</span>
                     <span>{{ formatKm(item.tour.lengthInKm) }}</span>
                   </p>
-                  <button
-                    class="journey__map-link"
-                    type="button"
-                    (click)="chosen.set(item.tour.id)"
-                  >
+                  <button class="journey__map-link" type="button" (click)="chosen.set(item.tour.id)">
                     ⌖ Na mapi
                   </button>
                 </article>
