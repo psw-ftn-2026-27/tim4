@@ -19,21 +19,21 @@ Task SendAsync(Guid recipientId, NotificationType type, string title, string tex
 
 Nova notifikacija je nepročitana i nosi vreme kreiranja.
 
-Primer: Payment, posle uspešne uplate, obaveštava kupca.
+Primer je skica: pokazuje redosled poziva u komandi modula koji šalje, a nazivi klasa i
+metoda su izmišljeni i ne postoje u modulu Payment. Komanda koja završava kupovinu obaveštava
+kupca:
 
 ```csharp
-public async Task<Guid> CheckoutAsync(Guid userId)
+public async Task CompleteAsync(Guid userId, Guid purchaseId)
 {
-    var cart = await _cartRepository.GetByUserIdAsync(userId)
-        ?? throw new NotFoundException("Korpa nije pronađena.");
+    var purchase = await _purchaseRepository.GetAsync(purchaseId)
+        ?? throw new NotFoundException("Kupovina nije pronađena.");
 
-    var purchase = cart.Checkout(DateTime.UtcNow);
-    _purchaseRepository.Add(purchase);
+    purchase.Complete(userId);
     await _unitOfWork.SaveChangesAsync();
 
-    await _notificationsApi.SendAsync(userId, NotificationType.Payment, "Uplata je primljena",
-        "Kupovina je uspešno završena.", $"/payment/purchases/{purchase.Id}");
-    return purchase.Id;
+    await _notificationsApi.SendAsync(userId, NotificationType.Payment, "Kupovina je završena",
+        "Kupljene ture su dodate u vaše ture.", $"/payment/purchases/{purchase.Id}");
 }
 ```
 
@@ -75,7 +75,15 @@ Putanja vodi korisnika na stranicu objekta u klijentu, kada klikne na notifikaci
 
 ## Neuspeh slanja
 
-Notifikacija sa praznim naslovom ili tekstom, ili sa putanjom koja ne poštuje pravila iznad, odbija se sa `DomainException` i ne čuva se. To je greška programera u modulu koji šalje, a ne greška korisnika: izuzetak se ne hvata, pa korisnik vidi grešku (400) pored dugmeta komande modula koji je slao. Pošto modul šalje tek posle svog čuvanja, njegova izmena je tada već sačuvana. Ispravka je u kodu modula, ne u proveri pre slanja.
+Notifikacija sa praznim naslovom ili tekstom, ili sa putanjom koja ne poštuje pravila iznad,
+odbija se sa `DomainException` i ne čuva se. To je greška programera u modulu koji šalje, a ne
+greška korisnika, i izuzetak se ne hvata.
+
+Pošto modul šalje tek posle svog čuvanja, njegova izmena je u tom trenutku već sačuvana. Korisnik
+ipak vidi grešku (400) pored dugmeta komande, pa misli da radnja nije uspela, iako jeste, i može
+da je ponovi (na primer, da pokuša kupovinu još jednom). Zato se ovakva greška ne sme pojaviti u
+radu: naslov, tekst i putanju koje modul šalje proverava test te komande u modulu koji šalje, pre
+spajanja, a ne provera u kodu pre slanja.
 
 ## Šta korisnik radi sa notifikacijama
 

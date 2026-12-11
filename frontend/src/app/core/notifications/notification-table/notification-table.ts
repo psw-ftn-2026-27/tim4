@@ -38,4 +38,19 @@ export class NotificationTable {
 
   // The notification whose deletion waits for the user's confirmation; one at a time.
   protected readonly deleting = signal<string | null>(null);
+
+  // A click on the title of a notification with a link. An ordinary click is left to the page,
+  // which marks the notification as read and then opens the link in this tab. A click that
+  // opens a new tab (the middle button, or Ctrl, Cmd or Shift held) is left to the browser,
+  // and the notification is only marked as read. Any other button (the right one) does nothing.
+  protected follow(event: MouseEvent, notification: NotificationDto): void {
+    if (event.button !== 0 && event.button !== 1) return;
+    const newTab = event.button === 1 || event.ctrlKey || event.metaKey || event.shiftKey;
+    if (newTab) {
+      if (!notification.isRead) this.markAsRead.emit(notification.id);
+      return;
+    }
+    event.preventDefault();
+    this.open.emit(notification);
+  }
 }

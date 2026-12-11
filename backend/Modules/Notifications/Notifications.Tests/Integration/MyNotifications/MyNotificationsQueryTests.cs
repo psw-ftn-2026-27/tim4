@@ -35,19 +35,20 @@ public sealed class MyNotificationsQueryTests : BaseIntegrationTest
     }
 
     [Fact]
-    public async Task Notifications_are_paged_and_the_count_covers_all_of_them()
+    public async Task Second_page_holds_the_next_notifications_and_the_count_covers_all_of_them()
     {
         var client = Factory.CreateClientFor(WellKnownUsers.Explorer, "explorer");
         var expected = NotificationSeed.All.Where(notification => notification.RecipientId == WellKnownUsers.Explorer)
+            .OrderByDescending(notification => notification.CreatedAt.Ticks / TimeSpan.TicksPerMicrosecond)
+            .ThenBy(notification => notification.Id)
             .ToList();
 
         var secondPage = await client.GetFromJsonAsync<PageResult<NotificationDto>>(
             "/api/notifications?page=2&pageSize=2", JsonOptions);
 
         secondPage!.TotalCount.Should().Be(expected.Count);
-        secondPage.Items.Should().HaveCount(expected.Skip(2).Take(2).Count());
         secondPage.Items.Select(notification => notification.Id)
-            .Should().BeSubsetOf(expected.Select(notification => notification.Id));
+            .Should().Equal(expected.Skip(2).Take(2).Select(notification => notification.Id));
     }
 
     [Fact]
