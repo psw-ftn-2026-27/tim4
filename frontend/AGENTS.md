@@ -33,7 +33,8 @@ frontend/src/
                              module endpoints, see below), not-found, design-preview
                              (style guide), jobs (the administrator's jobs page),
                              notifications (every signed-in user's notifications
-                             page, read by the bell in the bar),
+                             page, read by the bell in the bar, and the live
+                             connection that tells both to read again),
                              app.routes.ts                                    [platform]
     shared/
       util/                  serverMessage; format: dates, numbers, lengths     [platform]
@@ -191,6 +192,23 @@ construct means adding a lesson, so treat it as a platform decision.
   a `<canvas>` and an `<audio>` element, which live outside what the template binds, and to turn
   the microphone off when the page is left; modules use only their inputs and outputs and the
   `decodePeaks` function (see `src/app/shared/audio/README.md`).
+- `core/notifications/live-notifications.ts` is the sixth: the one use of the
+  `@microsoft/signalr` package. Its `LiveNotifications` service, injected by the app shell
+  so it lives as long as the app, owns the SignalR connection to `/api/notifications/hub`.
+  An `effect()` on `Auth.accessToken()` opens it when a user signs in (the token goes in the
+  query string through `accessTokenFactory`) and closes it at once on logout. The package is
+  loaded with `import('@microsoft/signalr')` only when the first connection opens, so it stays
+  out of the initial bundle. A failed first start is repeated, and a dropped connection keeps
+  reconnecting, every 30 seconds at the latest, while the user is signed in. The server's
+  `NewNotification` carries no data, so the connection never changes the view: each message,
+  each reconnect, and a first start that succeeds only after a failed one, changes its
+  read-only `changed` signal. The app shell (the bell) and the notifications list (its first
+  page only) answer it with an `effect()` that calls `reload()` on their `httpResource`, which
+  keeps the shown value on screen while the new one loads, so nothing flickers and an open
+  confirmation stays open. `reload()` does nothing while a first read is loading, so the
+  effect also reads `isLoading()` and counts a change as answered only once `reload()`
+  returns true. No toast and no message; a failed
+  connection shows nothing. Modules never use it.
 
 ## Styling
 

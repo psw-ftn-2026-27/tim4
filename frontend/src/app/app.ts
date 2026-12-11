@@ -1,7 +1,8 @@
 import { httpResource } from '@angular/common/http';
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, computed, effect, inject, signal } from '@angular/core';
 import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { Auth } from './core/auth/auth';
+import { LiveNotifications } from './core/notifications/live-notifications';
 import type { UnreadCountDto } from './core/notifications/my-notifications-dto';
 import type { ActiveTourDto } from './modules/exploration/api/exploration-api-types';
 import type { CartDto, WalletBalanceDto } from './modules/payment/api/payment-api-types';
@@ -22,6 +23,8 @@ export class App {
   protected readonly analytics = inject(Analytics);
   private readonly router = inject(Router);
   private readonly barRefresh = inject(BarRefresh);
+  // Injected here so that the live connection lives as long as the app shell.
+  private readonly liveNotifications = inject(LiveNotifications);
 
   // Which of the three bar states to show. A user with both roles sees the administrator bar.
   protected readonly role = computed(() => {
@@ -63,6 +66,22 @@ export class App {
     this.barRefresh.changed();
     return this.role() === 'guest' ? undefined : '/api/notifications/unread-count';
   });
+
+  // The value of LiveNotifications.changed the bell has already answered.
+  private seenLiveVersion = this.liveNotifications.changed();
+
+  constructor() {
+    // An effect, because the live connection (a signal) must make the bell read again with
+    // reload(), which keeps the current count on screen until the new one arrives. reload()
+    // does nothing while a first read is still loading, so the signal counts as answered only
+    // once reload() starts; reading isLoading() runs the effect again when that read ends.
+    effect(() => {
+      const version = this.liveNotifications.changed();
+      this.unread.isLoading();
+      if (version === this.seenLiveVersion) return;
+      if (this.unread.reload()) this.seenLiveVersion = version;
+    });
+  }
 
   protected readonly unreadCount = computed(() =>
     this.unread.hasValue() ? this.unread.value().count : 0,
