@@ -39,7 +39,9 @@ public sealed class ChallengeAnalytics
             .Where(execution => execution.HasReached(keyPoint.Id))
             .ToList();
 
-        // P4: a session unlocked without solving is left out of the rate and the average.
+        // P4: a session unlocked without solving is left out of the rate and the average. Sessions still in
+        // progress count as well, so a session standing at a locked key point lowers the rate until it unlocks;
+        // the analytics covers sessions in every status by design.
         var rated = reached
             .Where(execution => UnlockOf(execution, keyPoint.Id)?.UnlockedBy != StoryUnlockMethod.ChallengeInactive)
             .ToList();
