@@ -10,6 +10,7 @@ namespace Exploration.Domain.TourExecutions;
 public sealed class TourExecution : AggregateRoot
 {
     private readonly List<ReachedKeyPoint> _reachedKeyPoints = [];
+    private readonly List<ListenedNarration> _listenedNarrations = [];
     // Sessions stored before details could be found have no found details in their row, and loading
     // such a session leaves this field null. Every member below treats null as an empty list.
     private List<FoundDetail>? _foundDetails = [];
@@ -28,6 +29,8 @@ public sealed class TourExecution : AggregateRoot
     // In the order they were reached.
     public IReadOnlyList<ReachedKeyPoint> ReachedKeyPoints => _reachedKeyPoints;
     public int ReachedKeyPointCount => _reachedKeyPoints.Count;
+    // One per key point whose story was played, in the order of their first playback.
+    public IReadOnlyList<ListenedNarration> ListenedNarrations => _listenedNarrations;
     // In the order they were found.
     public IReadOnlyList<FoundDetail> FoundDetails => _foundDetails ?? [];
     // In the order they were unlocked.
@@ -105,6 +108,48 @@ public sealed class TourExecution : AggregateRoot
         AbandonedAt = now;
         Version = Guid.NewGuid();
     }
+
+    // The first playback of a key point's story starts its listening; every later one is a replay.
+    // It is called through NarrationListening, which knows the take the tourist hears.
+    internal void RecordListening(Guid keyPointId, Guid takeId, double durationInSeconds, double listenedSeconds,
+        DateTime now)
+    {
+        if (!CanListenTo(keyPointId))
+        {
+            throw new DomainException("Priča se pušta samo za dostignutu ključnu tačku ture koja je u toku.");
+        }
+
+        var index = _listenedNarrations.FindIndex(listened => listened.KeyPointId == keyPointId);
+        if (index < 0)
+        {
+            _listenedNarrations.Add(new ListenedNarration(keyPointId, takeId, durationInSeconds, listenedSeconds));
+        }
+        else
+        {
+            _listenedNarrations[index] = _listenedNarrations[index].Replayed(listenedSeconds);
+        }
+        if (Status == TourExecutionStatus.InProgress)
+        {
+            LastActivityAt = now;
+        }
+        Version = Guid.NewGuid();
+    }
+
+    // Reaching the last key point completes the session at that same moment, so its story can still
+    // be heard in the completed session. No other key point of a finished session can.
+    public bool CanListenTo(Guid keyPointId)
+    {
+        return Status switch
+        {
+            TourExecutionStatus.InProgress => HasReached(keyPointId),
+            TourExecutionStatus.Completed => _reachedKeyPoints[^1].KeyPointId == keyPointId,
+            _ => false
+        };
+    }
+
+    // Null when the story of that key point was not played in this session.
+    public ListenedNarration? GetListening(Guid keyPointId) =>
+        _listenedNarrations.SingleOrDefault(listened => listened.KeyPointId == keyPointId);
 
     // The tourist states that they found a detail of a reached key point. A completed session still
     // accepts it, because reaching the last key point completes the session at once; an abandoned

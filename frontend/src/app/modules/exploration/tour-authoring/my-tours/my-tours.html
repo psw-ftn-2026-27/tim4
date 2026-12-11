@@ -97,6 +97,9 @@
               <a class="button" [routerLink]="['/exploration/tours', tour.id]"
                 >Pogledaj kao turista</a
               >
+              <a class="button" [routerLink]="['/exploration/mine', tour.id, 'listening']"
+                >Pogledaj slušanje priča</a
+              >
               <a class="button" [routerLink]="['/exploration/mine', tour.id, 'analytics']"
                 >Pogledaj analitiku</a
               >
@@ -130,6 +133,9 @@
               >
                 Objavi ponovo
               </button>
+              <a class="button" [routerLink]="['/exploration/mine', tour.id, 'listening']"
+                >Pogledaj slušanje priča</a
+              >
             }
           }
         </div>

@@ -1,0 +1,163 @@
+<a class="back-link" [routerLink]="['/exploration/mine', id(), 'key-points']"
+  >← Nazad na ključne tačke</a
+>
+
+@if (keyPoint.error() || narrations.error()) {
+  <div class="state state--error" role="alert">
+    <strong>Priča tačke nije učitana.</strong>
+    <button
+      class="button"
+      type="button"
+      (click)="keyPoint.reload(); narrations.reload()"
+    >
+      Pokušaj ponovo
+    </button>
+  </div>
+} @else if (!keyPoint.hasValue() || !narrations.hasValue()) {
+  <p class="state" role="status">Učitavanje priče tačke…</p>
+} @else {
+  <div class="stack">
+    <div class="page-header">
+      <h1>Priča: {{ keyPoint.value().keyPointName }}</h1>
+    </div>
+
+    @if (notice(); as message) {
+      <p class="notice notice--success" role="status">✓ {{ message }}</p>
+    }
+    @if (!isDraft()) {
+      <p class="notice notice--muted">Priča može da se menja samo dok je tura u pripremi.</p>
+    } @else if (hasNoActive()) {
+      <p class="notice">Izaberite verziju koju turisti čuju. Bez izbora tura ne može da se objavi.</p>
+    }
+    @if (error(); as message) {
+      <p class="error" role="alert">⚠ {{ message }}</p>
+    }
+
+    @if (takes().length === 0) {
+      <p class="state">Tačka još nema priču.</p>
+    } @else {
+      <ol class="takes">
+        @for (take of takes(); track take.id; let index = $index) {
+          <li class="card stack take" [class.take--active]="take.id === narration()?.activeTakeId">
+            <div class="take__header">
+              <h2>Verzija {{ index + 1 }}</h2>
+              @if (take.id === narration()?.activeTakeId) {
+                <span class="badge badge--success">✓ Aktivna</span>
+              }
+            </div>
+            <p class="meta">
+              {{ sourceLabels[take.source] }} · {{ seconds(take.durationInSeconds) }} ·
+              {{ date(take.createdAt) }}
+            </p>
+            <audio controls preload="metadata" [src]="audioAddress(take)"></audio>
+            <p class="take__transcript">{{ take.transcript }}</p>
+
+            @if (isDraft()) {
+              @if (removedTake()?.id === take.id) {
+                <div class="confirm">
+                  <p>Ukloniti verziju {{ index + 1 }}? Zvučni zapis se briše.</p>
+                  <button
+                    class="button button--danger"
+                    type="button"
+                    [disabled]="pending()"
+                    (click)="confirmRemove()"
+                  >
+                    Ukloni
+                  </button>
+                  <button
+                    class="button"
+                    type="button"
+                    [disabled]="pending()"
+                    (click)="cancelRemove()"
+                  >
+                    Odustani
+                  </button>
+                </div>
+              } @else {
+                <div class="form-actions">
+                  @if (take.id !== narration()?.activeTakeId) {
+                    <button
+                      class="button"
+                      type="button"
+                      [disabled]="pending() || removedTake() !== null"
+                      (click)="choose(take)"
+                    >
+                      Izaberi kao aktivnu
+                    </button>
+                  }
+                  <button
+                    class="quiet quiet--danger"
+                    type="button"
+                    [disabled]="pending() || removedTake() !== null"
+                    (click)="startRemove(take)"
+                  >
+                    Ukloni…
+                  </button>
+                </div>
+              }
+            }
+          </li>
+        }
+      </ol>
+    }
+
+    @if (isDraft()) {
+      @if (isFull()) {
+        <p class="meta">Tačka već ima {{ maxTakes }} verzija priče.</p>
+      } @else {
+        <form class="card stack add-form" (submit)="add($event)">
+          <h2>Nova verzija</h2>
+
+          <div class="field">
+            <label for="take-audio">Zvučni zapis</label>
+            <input
+              id="take-audio"
+              type="file"
+              accept="audio/*"
+              [disabled]="pending()"
+              (change)="onFileChange($event)"
+            />
+            <p class="meta">WebM, Ogg, MP3, WAV ili M4A, najviše 5 MB i 2 minuta.</p>
+            @if (fileError(); as message) {
+              <p class="error">{{ message }}</p>
+            }
+            @if (preview(); as source) {
+              <audio controls [src]="source" (loadedmetadata)="onPreviewLoaded($event)"></audio>
+              @if (duration(); as length) {
+                <p class="meta">Trajanje: {{ seconds(length) }}</p>
+              }
+              <button class="quiet" type="button" [disabled]="pending()" (click)="removeFile()">
+                Ukloni zapis
+              </button>
+            }
+          </div>
+
+          <div class="field">
+            <label for="take-transcript">Tekst priče</label>
+            <textarea
+              id="take-transcript"
+              rows="5"
+              [formField]="form.transcript"
+              [attr.aria-invalid]="
+                (form.transcript().dirty() || form.transcript().touched()) &&
+                form.transcript().errors().length > 0
+              "
+            ></textarea>
+            <p class="meta">Turisti ga čitaju kada ne mogu da slušaju.</p>
+            @if (form.transcript().dirty() || form.transcript().touched()) {
+              @for (message of form.transcript().errors(); track $index) {
+                <p class="error">{{ message.message }}</p>
+              }
+            }
+          </div>
+
+          <div class="form-actions">
+            <button class="button button--primary" type="submit" [disabled]="pending()">
+              Dodaj verziju
+            </button>
+          </div>
+        </form>
+      }
+    }
+  </div>
+}
