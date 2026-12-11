@@ -1,8 +1,9 @@
 import { httpResource } from '@angular/common/http';
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, computed, effect, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { PageResult } from '../../../shared/api/page-result';
 import { serverMessage } from '../../../shared/util/server-message';
+import { LiveNotifications } from '../live-notifications';
 import { MyNotificationsService } from '../my-notifications';
 import { NotificationDto } from '../my-notifications-dto';
 import { NotificationRowError, NotificationTable } from '../notification-table/notification-table';
@@ -20,12 +21,32 @@ const PAGE_SIZE = 20;
 export class NotificationList {
   private readonly commands = inject(MyNotificationsService);
   private readonly router = inject(Router);
+  private readonly liveNotifications = inject(LiveNotifications);
 
   protected readonly page = signal(1);
 
   protected readonly notifications = httpResource<PageResult<NotificationDto>>(
     () => `/api/notifications?page=${this.page()}&pageSize=${PAGE_SIZE}`,
   );
+
+  // The value of LiveNotifications.changed this page has already answered.
+  private seenLiveVersion = this.liveNotifications.changed();
+
+  constructor() {
+    // An effect, because the live connection (a signal) must make the list read again with
+    // reload(), which keeps the rows on screen while the new page loads, so an open delete
+    // confirmation stays open. Only the first page is read again, so the new one shows on top;
+    // a later page stays as it is, so its rows do not move while the user reads them.
+    // reload() does nothing while a first read is still loading, so the signal counts as
+    // answered only once reload() starts; reading isLoading() runs the effect again when that
+    // read ends.
+    effect(() => {
+      const version = this.liveNotifications.changed();
+      this.notifications.isLoading();
+      if (version === this.seenLiveVersion) return;
+      if (this.page() !== 1 || this.notifications.reload()) this.seenLiveVersion = version;
+    });
+  }
 
   protected readonly pageCount = computed(() =>
     Math.max(1, Math.ceil((this.notifications.value()?.totalCount ?? 0) / PAGE_SIZE)),
