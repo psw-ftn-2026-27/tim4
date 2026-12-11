@@ -32,6 +32,8 @@ frontend/src/
                              register), home (the tourist's start page reads
                              module endpoints, see below), not-found, design-preview
                              (style guide), jobs (the administrator's jobs page),
+                             notifications (every signed-in user's notifications
+                             page, read by the bell in the bar),
                              app.routes.ts                                    [platform]
     shared/
       util/                  serverMessage; format: dates, numbers, lengths     [platform]
@@ -45,12 +47,17 @@ frontend/src/
                              see its README, example at /design-preview/map    [platform]
       analytics/             Analytics (Google Analytics 4): consent, page views,
                              the event catalog; see "Analytics" below          [platform]
-      bar/                   BarRefresh: a command that changes the cart, the
-                             balance or the tour in progress without leaving
-                             the page tells the bar to read them again         [platform]
+      bar/                   BarRefresh: a command that changes the unread
+                             notifications, the cart, the balance or the tour
+                             in progress without leaving the page tells the
+                             bar to read them again                            [platform]
       position/              PositionSimulation: the command that sets the tourist's
                              position; repeatEvery: a page's periodic check;
                              see its README, example at /design-preview/map    [platform]
+      audio/                 AudioRecorder (microphone, loudness meter),
+                             AudioWaveform (canvas), AudioPlayer (range, "Pusti
+                             od početka"), peaks, decodePeaks; see its README,
+                             example at /design-preview/audio                  [platform]
   environments/              environment.ts (production), environment.development.ts
                              (ng serve and tests): the GA measurement ID       [platform]
     modules/
@@ -164,7 +171,9 @@ construct means adding a lesson, so treat it as a platform decision.
   `httpResource`s that repeat after every navigation (`Router.lastSuccessfulNavigation`).
   It imports only those modules' `api/` types. A module never does this; a module's group
   service calls `BarRefresh.refresh()` (`shared/bar`) right after a command that changes the
-  cart, the balance or the tour in progress while the user stays on the page.
+  cart, the balance or the tour in progress while the user stays on the page. The shell
+  reads the platform's unread notification count for the bell the same way, for every
+  signed-in role, and the commands of `core/notifications` call `BarRefresh.refresh()` too.
 - The tourist's start page (`core/home/tourist-start`) is the second place outside a module
   that reads module endpoints: the tour in progress, the wallet and gift cards, the
   position and preference, published tours, and the three challenge maps, to answer "what
@@ -177,6 +186,11 @@ construct means adding a lesson, so treat it as a platform decision.
   `inject(DestroyRef)` to repeat a page's check on an interval and stop when the page is
   destroyed; modules call only `repeatEvery` and its `stop()` (see
   `src/app/shared/position/README.md`).
+- `shared/audio` is the fifth: its `AudioRecorder`, `AudioWaveform` and `AudioPlayer` may use
+  `inject(ElementRef)`, `afterNextRender`, `effect()` and `DestroyRef` to drive the microphone,
+  a `<canvas>` and an `<audio>` element, which live outside what the template binds, and to turn
+  the microphone off when the page is left; modules use only their inputs and outputs and the
+  `decodePeaks` function (see `src/app/shared/audio/README.md`).
 
 ## Styling
 
@@ -208,7 +222,8 @@ exceptions are the "Simulator pozicije", "Ruta do sledeće tačke" and "Periodi�
 sections on `/design-preview/map`, which read and set the signed-in tourist's position through
 `shared/position`, the `/design-preview/jobs` page, which schedules, moves and cancels the
 platform's probe jobs through its own service, and the `/design-preview/mail` page, which asks
-for a probe mail through its own service, both for the administrator only.
+for a probe mail through its own service, both for the administrator only. The
+`/design-preview/audio` page uses the real microphone through `shared/audio`, but calls no server.
 
 An entity's state is always shown with a state badge from the style guide (`.badge` with
 the modifier `/design-preview` lists for that state), never as its raw value.

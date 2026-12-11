@@ -1,0 +1,58 @@
+<div class="page-header">
+  <h1>Notifikacije</h1>
+  <button
+    class="button button--primary"
+    type="button"
+    [disabled]="pending()"
+    (click)="markAllAsRead()"
+  >
+    Označi sve kao pročitane
+  </button>
+</div>
+
+@if (pageError(); as message) {
+  <p class="error" role="alert">⚠ {{ message }}</p>
+}
+
+@if (notice(); as message) {
+  <p class="notice notice--success" role="status">✓ {{ message }}</p>
+}
+
+@if (notifications.error()) {
+  <div class="state state--error" role="alert">
+    <strong>Notifikacije nisu učitane.</strong>
+    <button class="button" type="button" (click)="notifications.reload()">Pokušaj ponovo</button>
+  </div>
+} @else if (!notifications.hasValue()) {
+  <p class="state" role="status">Učitavanje notifikacija…</p>
+} @else if (notifications.value().items.length === 0) {
+  <div class="state">
+    <strong>Nemate notifikacija.</strong>
+  </div>
+} @else {
+  <app-notification-table
+    [notifications]="notifications.value().items"
+    [pending]="pending()"
+    [rowError]="rowError()"
+    (open)="open($event)"
+    (markAsRead)="markAsRead($event)"
+    (delete)="delete($event)"
+  />
+
+  @if (pageCount() > 1) {
+    <nav class="pagination" aria-label="Strane notifikacija">
+      <button class="button" type="button" [disabled]="page() === 1" (click)="changePage(-1)">
+        Prethodna
+      </button>
+      <span>Strana {{ page() }} od {{ pageCount() }}</span>
+      <button
+        class="button"
+        type="button"
+        [disabled]="page() >= pageCount()"
+        (click)="changePage(1)"
+      >
+        Sledeća
+      </button>
+    </nav>
+  }
+}

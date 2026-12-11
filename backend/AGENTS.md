@@ -22,13 +22,15 @@ backend/
     Shared.Domain/                 Entity, AggregateRoot, PageResult,
                                    DomainException, NotFoundException,
                                    ImageFile (JPEG/PNG, at most 5 MB,
-                                   metadata removed)                         [platform]
+                                   metadata removed), SpeechVoice            [platform]
     Shared.Domain.Tests/           Unit/ tests of Shared.Domain              [platform]
-    Shared.Application/            IImageStorage                             [platform]
+    Shared.Application/            IImageStorage, ISpeechSynthesizer         [platform]
     Shared.Api/                    ClaimsPrincipal.GetUserId()               [platform]
     Shared.Infrastructure/         AddModuleDbContext (Npgsql, schema-per-
                                    module, per-schema migrations history),
-                                   disk IImageStorage, AddImageStorage       [platform]
+                                   disk IImageStorage, AddImageStorage,
+                                   Azure and silent ISpeechSynthesizer,
+                                   AddSpeechSynthesis                        [platform]
     Shared.Tests/                  ExplorerApiFactory (per-assembly test DB and
                                    image folder, reseed, test JWTs),
                                    WellKnownUsers                            [platform]
@@ -263,6 +265,27 @@ required, and deleting images no longer used, are decisions of the module. Integ
 tests write images to a temporary folder set by `ExplorerApiFactory`, not to
 `Host.Api/images/`.
 
+## Speech synthesis
+
+A module that turns text into speech injects `ISpeechSynthesizer` from `Shared.Application`
+(like a repository) and calls `SynthesizeAsync(text, voiceCode, speed)`. It gets back
+`SynthesizedSpeech`: the audio bytes and their duration in seconds. The module stores the bytes
+with its own audio storage and keeps the address, as with an uploaded recording.
+
+The voices are `SpeechVoice.All` in `Shared.Domain`: our own codes (`sr-zenski`, `sr-muski`) with
+a Serbian name to show the author. A module stores the code, never the service's voice name, and
+its domain checks `SpeechVoice.IsKnown(code)` and the speed between `SpeechVoice.MinimumSpeed`
+and `MaximumSpeed` (1 is normal) before calling the synthesizer.
+
+With a key in `Speech:Key` the speech comes from Azure AI Speech (Serbian, Latin script, MP3),
+called over its REST API with `HttpClient`, so there is no SDK package. Without a key a silent
+stand-in returns WAV silence about as long as the text would take to say, so local work, CI and
+integration tests run without an account; integration tests always get the stand-in, even when
+the machine has a key. A failed call to the service is an ordinary 500. The key never goes into
+`appsettings*.json`: locally it is a user secret
+(`dotnet user-secrets set "Speech:Key" "<key>" --project Host.Api`, plus `Speech:Region` if the
+resource is not in `westeurope`); in Docker it is `SPEECH_KEY` in `.env`.
+
 ## Events
 
 There are none. Modules communicate synchronously through `I<Name>Api` in `Contracts`.
@@ -288,6 +311,9 @@ guide, with examples, is `backend/Modules/Jobs/README.md`.
 
 A module sends a mail through `IMailSender` in `Mail.Contracts`, never with its own SMTP code;
 the guide is `backend/Modules/Mail/README.md`.
+
+A module notifies a user through `INotificationsApi` in `Notifications.Contracts`, never with
+its own storage or display of notifications; the guide is `backend/Modules/Notifications/README.md`.
 
 ## Controllers
 
@@ -420,7 +446,12 @@ is added.
   value generation; seed data and tests depend on IDs existing before save.
 - Local development configuration (connection string with `postgres`/`admin`, dev JWT
   key) lives in `appsettings.Development.json`. Production values are deliberately blank
-  in `appsettings.json`.
+  in `appsettings.json` and come from environment variables (`ConnectionStrings__Database`,
+  `Jwt__Key`), as `docker-compose.yml` sets them.
+- A module initializer inserts its demo data only when the setting `SeedDemoData` is true
+  and its table is empty. `SeedDemoData` is true in `appsettings.Development.json` (so local
+  runs and the test databases get the demo users) and false in `appsettings.json`; Docker
+  sets it from `.env`. The initializer receives `IConfiguration`, not `IHostEnvironment`.
 - The OpenAPI document is at `/openapi/v1.json`; Scalar's browsable UI is at `/scalar`
   in development.
 - No C# primary constructors. Dependencies are assigned to `readonly` fields in an

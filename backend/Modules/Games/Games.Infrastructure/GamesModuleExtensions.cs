@@ -61,6 +61,8 @@ public static class GamesModuleExtensions
         services.AddScoped<IPersonalGoalReadRepository, PersonalGoalReadRepository>();
         services.AddScoped<GoalsService>();
         services.AddScoped<GoalsQueries>();
+        services.AddScoped<IJobHandler, GoalExpirationHandler>();
+        services.AddScoped<IJobHandler, LegacyGoalExpirationHandler>();
         services.AddScoped<IQuizRepository, QuizRepository>();
         services.AddScoped<IQuizReadRepository, QuizReadRepository>();
 

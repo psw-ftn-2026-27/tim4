@@ -137,6 +137,9 @@ namespace Games.Infrastructure.Persistence.Migrations
                     b.Property<DateTime?>("FulfilledAt")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<bool>("HasExpirationJob")
+                        .HasColumnType("boolean");
+
                     b.Property<int>("Progress")
                         .HasColumnType("integer");
 

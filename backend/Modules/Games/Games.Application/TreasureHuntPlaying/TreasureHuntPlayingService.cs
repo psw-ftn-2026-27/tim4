@@ -80,12 +80,10 @@ public sealed class TreasureHuntPlayingService
 
         var award = attempt.CheckLocation(hunt, pointId,
             new ChallengeLocation(position.Latitude, position.Longitude), DateTime.UtcNow);
-        if (award is not null)
-        {
-            await _xpRecording.RecordAsync(award);
-        }
+        var fulfilledGoals = await _xpRecording.RecordAsync(award is null ? [] : [award]);
         await _unitOfWork.SaveChangesAsync();
 
+        await _xpRecording.CancelExpirationsAsync(fulfilledGoals);
         if (attempt.Deadline != deadlineBefore)
         {
             await ScheduleDeadlineJobAsync(attempt);

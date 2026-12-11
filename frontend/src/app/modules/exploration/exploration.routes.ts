@@ -1,4 +1,5 @@
 import { Routes } from '@angular/router';
+import { ChallengeAnalytics } from './tour-authoring/challenge-analytics/challenge-analytics';
 import { CreateTour } from './tour-authoring/create-tour/create-tour';
 import { DetailMarking } from './tour-authoring/detail-marking/detail-marking';
 import { MyTours } from './tour-authoring/my-tours/my-tours';
@@ -10,6 +11,7 @@ import { TourDetails } from './tour-browsing/tour-details/tour-details';
 import { TourList } from './tour-browsing/tour-list/tour-list';
 import { ActiveTour } from './tour-executions/active-tour/active-tour';
 import { JourneyReview } from './tour-executions/journey-review/journey-review';
+import { MyDetails } from './tour-executions/my-details/my-details';
 import { MyJourneys } from './tour-executions/my-journeys/my-journeys';
 import { Preferences } from './tour-preferences/preferences/preferences';
 import { requireRole } from '../../core/auth/require-role';
@@ -26,6 +28,11 @@ export const explorationRoutes: Routes = [
   },
   { path: 'mine/:id/times', component: TourTimes, canActivate: [requireRole('explorer')] },
   { path: 'mine/:id/publish', component: TourPublish, canActivate: [requireRole('explorer')] },
+  {
+    path: 'mine/:id/analytics',
+    component: ChallengeAnalytics,
+    canActivate: [requireRole('explorer')],
+  },
   { path: 'create', component: CreateTour, canActivate: [requireRole('explorer')] },
   { path: 'preferences', component: Preferences, canActivate: [requireRole('explorer')] },
   { path: 'journeys', component: MyJourneys, canActivate: [requireRole('explorer')] },
@@ -34,6 +41,7 @@ export const explorationRoutes: Routes = [
     component: JourneyReview,
     canActivate: [requireRole('explorer')],
   },
+  { path: 'my-details', component: MyDetails, canActivate: [requireRole('explorer')] },
   { path: 'active', component: ActiveTour, canActivate: [requireRole('explorer')] },
   { path: 'tours/:id', component: TourDetails, canActivate: [requireRole()] },
 ];

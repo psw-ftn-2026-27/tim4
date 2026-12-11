@@ -14,12 +14,15 @@ using Mail.Infrastructure;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.Extensions.FileProviders;
 using Microsoft.IdentityModel.Tokens;
+using Notifications.Api;
+using Notifications.Infrastructure;
 using Payment.Api;
 using Payment.Infrastructure;
 using Positions.Api;
 using Positions.Infrastructure;
 using Scalar.AspNetCore;
 using Shared.Infrastructure.Images;
+using Shared.Infrastructure.Speech;
 using Social.Api;
 using Social.Infrastructure;
 
@@ -39,7 +42,8 @@ builder.Services.AddControllers()
     .AddPaymentControllers()
     .AddPositionsControllers()
     .AddJobsControllers()
-    .AddMailControllers();
+    .AddMailControllers()
+    .AddNotificationsControllers();
 
 builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
     .AddJwtBearer(options =>
@@ -62,6 +66,7 @@ builder.Services
     .AddPaymentModule(builder.Configuration)
     .AddPositionsModule(builder.Configuration)
     .AddMailModule(builder.Configuration)
+    .AddNotificationsModule(builder.Configuration)
     // Last, so every module's migrations have run before the job worker's first tick.
     .AddJobsModule(builder.Configuration);
 
@@ -69,6 +74,7 @@ var imageFolder = Path.Combine(builder.Environment.ContentRootPath, builder.Conf
 var imageRequestPath = builder.Configuration["ImageStorage:RequestPath"]!;
 Directory.CreateDirectory(imageFolder);
 builder.Services.AddImageStorage(imageFolder, imageRequestPath);
+builder.Services.AddSpeechSynthesis(builder.Configuration);
 
 var app = builder.Build();
 

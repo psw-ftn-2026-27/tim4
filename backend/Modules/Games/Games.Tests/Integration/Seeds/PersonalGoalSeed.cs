@@ -22,7 +22,7 @@ internal static class PersonalGoalSeed
         ExplorerQuizGoal = PersonalGoal.Create(WellKnownUsers.Explorer, GoalType.Quizzes, 1,
             future, start.AddHours(1), [ExplorerOverdueLocationGoal]);
         ExplorerFulfilledLocationGoal = PersonalGoal.Create(WellKnownUsers.Explorer, GoalType.LocationChallenges, 1,
-            future, start.AddHours(1), [ExplorerOverdueLocationGoal, ExplorerQuizGoal]);
+            past, start.AddHours(1), [ExplorerOverdueLocationGoal, ExplorerQuizGoal]);
         ExplorerFulfilledLocationGoal.RecordActivity(new EarnedXp(WellKnownUsers.Explorer, XpSource.Location,
             Guid.NewGuid(), 20, start.AddHours(2)));
         SecondExplorerTreasureGoal = PersonalGoal.Create(WellKnownUsers.SecondExplorer, GoalType.TreasureHunts, 1,
