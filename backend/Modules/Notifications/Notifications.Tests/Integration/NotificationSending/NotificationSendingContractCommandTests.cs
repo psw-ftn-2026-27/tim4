@@ -37,6 +37,21 @@ public sealed class NotificationSendingContractCommandTests : BaseIntegrationTes
     }
 
     [Fact]
+    public async Task Module_sends_a_notification_of_a_type_the_recipient_turned_off_and_it_is_not_stored()
+    {
+        using var scope = Factory.Services.CreateScope();
+        var notificationsApi = scope.ServiceProvider.GetRequiredService<INotificationsApi>();
+        using var arrangeContext = Factory.CreateContext<NotificationsDbContext>();
+        var notificationCountBefore = arrangeContext.Notifications.Count();
+
+        await notificationsApi.SendAsync(WellKnownUsers.Explorer, NotificationType.Club, "Poziv u klub",
+            "Pozvani ste da se pridružite klubu planinara.", "/social/clubs/planinari");
+
+        using var assertContext = Factory.CreateContext<NotificationsDbContext>();
+        assertContext.Notifications.Count().Should().Be(notificationCountBefore);
+    }
+
+    [Fact]
     public async Task Sent_notification_is_signalled_live_on_every_open_connection_of_the_recipient_only()
     {
         using var scope = Factory.Services.CreateScope();

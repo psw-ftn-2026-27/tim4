@@ -57,6 +57,26 @@ namespace Notifications.Infrastructure.Persistence.Migrations
                     b.ToTable("Notifications", "notifications");
                 });
 
+            modelBuilder.Entity("Notifications.Domain.Preferences.NotificationPreferences", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.PrimitiveCollection<string[]>("TurnedOffTypes")
+                        .IsRequired()
+                        .HasColumnType("character varying(20)[]");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UserId")
+                        .IsUnique();
+
+                    b.ToTable("NotificationPreferences", "notifications");
+                });
+
             modelBuilder.Entity("Notifications.Domain.Notifications.Notification", b =>
                 {
                     b.OwnsOne("Notifications.Domain.Notifications.NotificationLink", "Link", b1 =>

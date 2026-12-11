@@ -1,6 +1,6 @@
 import { httpResource } from '@angular/common/http';
 import { Component, computed, effect, inject, signal } from '@angular/core';
-import { Router } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { PageResult } from '../../../shared/api/page-result';
 import { serverMessage } from '../../../shared/util/server-message';
 import { LiveNotifications } from '../live-notifications';
@@ -13,7 +13,7 @@ const PAGE_SIZE = 20;
 // The signed-in user's notifications from every module, the newest first, one page at a time.
 // Opening the page or another page of the list marks nothing as read; only the commands do.
 @Component({
-  imports: [NotificationTable],
+  imports: [NotificationTable, RouterLink],
   selector: 'app-notification-list',
   styleUrl: './notification-list.scss',
   templateUrl: './notification-list.html',
