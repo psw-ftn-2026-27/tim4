@@ -1,0 +1,12 @@
+<article class="card badge-card">
+  <span class="badge-card__medal" aria-hidden="true">{{ medals[badge().place] }}</span>
+  <div class="badge-card__body">
+    <h2 class="badge-card__name">{{ badge().name }}</h2>
+    <p>{{ number(badge().place) }}. mesto</p>
+    <p>
+      Potraga
+      <a [routerLink]="['/games/treasure-hunts', badge().huntId]">{{ badge().huntName }}</a>
+    </p>
+    <p class="meta">Dodeljen {{ date(badge().awardedAt) }}</p>
+  </div>
+</article>

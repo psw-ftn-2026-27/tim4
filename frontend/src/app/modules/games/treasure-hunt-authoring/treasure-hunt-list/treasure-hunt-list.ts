@@ -2,6 +2,7 @@ import { httpResource } from '@angular/common/http';
 import { Component, inject, signal } from '@angular/core';
 import { FormField, form, required, validate } from '@angular/forms/signals';
 import { RouterLink } from '@angular/router';
+import { formatNumber } from '../../../../shared/util/format';
 import { serverMessage } from '../../../../shared/util/server-message';
 import {
   HuntPricingType,
@@ -111,12 +112,25 @@ export class TreasureHuntList {
     );
   }
 
-  protected archive(id: string): Promise<void> {
-    return this.run(
-      () => this.authoring.archive(id),
+  // Archiving also awards the badges to the hunt's best three, so on success the notice says how
+  // many explorers got one: "1 istraživač", but "2 istraživača" and "5 istraživača".
+  protected async archive(id: string): Promise<void> {
+    let awarded = 0;
+    await this.run(
+      async () => {
+        awarded = (await this.authoring.archive(id)).awardedBadgeCount;
+      },
       'Potraga je arhivirana.',
       'Potraga nije arhivirana.',
     );
+    if (awarded > 0) {
+      const count = formatNumber(awarded);
+      const explorers =
+        awarded % 10 === 1 && awarded % 100 !== 11
+          ? `Bedževe je dobio ${count} istraživač.`
+          : `Bedževe je dobilo ${count} istraživača.`;
+      this.notice.set(`Potraga je arhivirana. ${explorers}`);
+    }
   }
 
   protected remove(id: string): Promise<void> {

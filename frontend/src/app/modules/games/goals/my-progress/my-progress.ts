@@ -12,6 +12,7 @@ import {
 } from '../../../../shared/util/format';
 import { serverMessage } from '../../../../shared/util/server-message';
 import {
+  BadgeDto,
   GoalStatisticsDto,
   PersonalGoalDto,
   PlayerTitle,
@@ -19,6 +20,7 @@ import {
   XpAwardDto,
   XpSource,
 } from '../../api/games-api-types';
+import { BadgeCard } from '../badge-card/badge-card';
 import { GoalForm, GoalFormValue, GOAL_LABELS } from '../goal-form/goal-form';
 import { Goals } from '../goals';
 
@@ -45,7 +47,7 @@ const SOURCES: Record<XpSource, string> = {
 
 @Component({
   selector: 'app-my-progress',
-  imports: [GoalForm, RouterLink],
+  imports: [BadgeCard, GoalForm, RouterLink],
   templateUrl: './my-progress.html',
   styleUrl: './my-progress.scss',
 })
@@ -58,7 +60,7 @@ export class MyProgress {
     deadline: '',
   });
 
-  protected readonly tab = signal<'active' | 'history' | 'xp'>('active');
+  protected readonly tab = signal<'active' | 'history' | 'xp' | 'badges'>('active');
   protected readonly goalPage = signal(1);
   protected readonly xpPage = signal(1);
   protected readonly active = httpResource<PersonalGoalDto[]>(() => '/api/games/goals');
@@ -73,6 +75,10 @@ export class MyProgress {
   );
   protected readonly xpHistory = httpResource<PageResult<XpAwardDto>>(() =>
     this.tab() === 'xp' ? '/api/games/experience/history?page=' + this.xpPage() : undefined,
+  );
+  // Newest first, as the server returns them.
+  protected readonly badges = httpResource<BadgeDto[]>(() =>
+    this.tab() === 'badges' ? '/api/games/experience/badges' : undefined,
   );
 
   protected readonly visibleGoals = computed(() =>
@@ -152,7 +158,7 @@ export class MyProgress {
     }
   });
 
-  protected selectTab(tab: 'active' | 'history' | 'xp'): void {
+  protected selectTab(tab: 'active' | 'history' | 'xp' | 'badges'): void {
     this.closeAction();
     this.tab.set(tab);
   }

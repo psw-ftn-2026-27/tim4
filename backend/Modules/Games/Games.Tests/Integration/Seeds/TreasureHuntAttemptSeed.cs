@@ -13,6 +13,18 @@ internal static class TreasureHuntAttemptSeed
     public static readonly TreasureHuntAttempt ExplorerParkAttemptPastDeadline;
     public static readonly TreasureHuntAttempt SecondExplorerCastleAttemptAtLastChallenge =
         TreasureHuntSeed.SecondExplorerCastleAttemptAtLastChallenge;
+    public static readonly TreasureHuntAttempt SecondExplorerLakeAttemptCompletedInFortyMinutes =
+        TreasureHuntSeed.SecondExplorerLakeAttemptCompletedInFortyMinutes;
+    public static readonly TreasureHuntAttempt ExplorerLakeAttemptCompletedInFiftyMinutes =
+        TreasureHuntSeed.ExplorerLakeAttemptCompletedInFiftyMinutes;
+    public static readonly TreasureHuntAttempt ThirdExplorerLakeAttemptCompletedInSeventyMinutes =
+        TreasureHuntSeed.ThirdExplorerLakeAttemptCompletedInSeventyMinutes;
+    public static readonly TreasureHuntAttempt FourthExplorerLakeAttemptCompletedInNinetyMinutes =
+        TreasureHuntSeed.FourthExplorerLakeAttemptCompletedInNinetyMinutes;
+    public static readonly TreasureHuntAttempt ExplorerVineyardAttemptCompletedInThirtyMinutes =
+        TreasureHuntSeed.ExplorerVineyardAttemptCompletedInThirtyMinutes;
+    public static readonly TreasureHuntAttempt SecondExplorerVineyardAttemptCompletedInSixtyMinutes =
+        TreasureHuntSeed.SecondExplorerVineyardAttemptCompletedInSixtyMinutes;
 
     static TreasureHuntAttemptSeed()
     {
@@ -71,6 +83,9 @@ internal static class TreasureHuntAttemptSeed
     [
         ExplorerDanubeAttemptAtQuiz, ExplorerBridgeAttemptAbandoned, ExplorerBridgeAttemptCompletedInNinetyMinutes,
         SecondExplorerBridgeAttemptCompletedInFortyFiveMinutes, ExplorerParkAttemptPastDeadline,
-        SecondExplorerCastleAttemptAtLastChallenge
+        SecondExplorerCastleAttemptAtLastChallenge, SecondExplorerLakeAttemptCompletedInFortyMinutes,
+        ExplorerLakeAttemptCompletedInFiftyMinutes, ThirdExplorerLakeAttemptCompletedInSeventyMinutes,
+        FourthExplorerLakeAttemptCompletedInNinetyMinutes, ExplorerVineyardAttemptCompletedInThirtyMinutes,
+        SecondExplorerVineyardAttemptCompletedInSixtyMinutes
     ];
 }

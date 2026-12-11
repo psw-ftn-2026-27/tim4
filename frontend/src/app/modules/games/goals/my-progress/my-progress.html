@@ -47,6 +47,16 @@
   >
     XP i titule
   </button>
+  <button
+    class="tabs__tab"
+    type="button"
+    role="tab"
+    [attr.aria-selected]="tab() === 'badges'"
+    [disabled]="pending()"
+    (click)="selectTab('badges')"
+  >
+    Bedževi
+  </button>
 </div>
 
 @switch (tab()) {
@@ -393,6 +403,31 @@
             </button>
           </div>
         }
+      }
+    </section>
+  }
+  @case ('badges') {
+    <section class="stack" role="tabpanel" aria-label="Bedževi">
+      @if (badges.error()) {
+        <div class="state state--error" role="alert">
+          <p>Učitavanje bedževa nije uspelo.</p>
+          <button class="button" type="button" (click)="badges.reload()">Pokušaj ponovo</button>
+        </div>
+      } @else if (!badges.hasValue()) {
+        <p class="state" role="status">Učitavanje bedževa…</p>
+      } @else if (badges.value().length === 0) {
+        <p class="state">
+          <span>
+            Još nemate bedževe. Završite potragu među prva tri.
+            <a routerLink="/games/treasure-hunts">Potrage za blagom</a>
+          </span>
+        </p>
+      } @else {
+        <div class="grid">
+          @for (badge of badges.value(); track badge.id) {
+            <app-badge-card [badge]="badge" />
+          }
+        </div>
       }
     </section>
   }

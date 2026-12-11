@@ -198,6 +198,10 @@ export interface PublishTreasureHuntDto {
   pricingAmount: number | null;
 }
 
+export interface ArchivedHuntDto {
+  awardedBadgeCount: number;
+}
+
 export interface LocationChallengePlayDto {
   challenge: LocationChallengeDto;
   attempt: LocationChallengeProgressDto | null;
@@ -316,6 +320,16 @@ export interface TitleProgressDto {
   nextTitleXp: number | null;
   history: ReachedTitleDto[];
   thresholds: TitleThresholdDto[];
+}
+
+export interface BadgeDto {
+  id: string;
+  name: string;
+  imageUrl: string;
+  place: number;
+  huntId: string;
+  huntName: string;
+  awardedAt: string;
 }
 
 export type GoalType =

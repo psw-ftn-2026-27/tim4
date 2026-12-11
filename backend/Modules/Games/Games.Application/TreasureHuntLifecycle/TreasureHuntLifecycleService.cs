@@ -1,3 +1,4 @@
+using Games.Application.Badges;
 using Games.Application.TreasureHuntAttempts;
 using Games.Application.TreasureHunts;
 using Games.Domain.TreasureHunts;
@@ -10,15 +11,17 @@ public sealed class TreasureHuntLifecycleService
 {
     private readonly ITreasureHuntRepository _repository;
     private readonly ITreasureHuntAttemptRepository _attempts;
+    private readonly IBadgeRepository _badges;
     private readonly HuntArchiving _archiving;
     private readonly IUnitOfWork _unitOfWork;
     private readonly IPaymentApi _paymentApi;
 
     public TreasureHuntLifecycleService(ITreasureHuntRepository repository, ITreasureHuntAttemptRepository attempts,
-        HuntArchiving archiving, IUnitOfWork unitOfWork, IPaymentApi paymentApi)
+        IBadgeRepository badges, HuntArchiving archiving, IUnitOfWork unitOfWork, IPaymentApi paymentApi)
     {
         _repository = repository;
         _attempts = attempts;
+        _badges = badges;
         _archiving = archiving;
         _unitOfWork = unitOfWork;
         _paymentApi = paymentApi;
@@ -48,13 +51,16 @@ public sealed class TreasureHuntLifecycleService
         await _unitOfWork.SaveChangesAsync();
     }
 
-    public async Task ArchiveAsync(Guid id)
+    // The hunt and its badges are saved together, in one transaction.
+    public async Task<ArchivedHuntDto> ArchiveAsync(Guid id)
     {
         var hunt = await GetHuntAsync(id);
-        var attemptsInProgress = await _attempts.GetInProgressByHuntAsync(id);
+        var attempts = await _attempts.GetByHuntAsync(id);
 
-        _archiving.Archive(hunt, attemptsInProgress);
+        var badges = _archiving.Archive(hunt, attempts, DateTime.UtcNow);
+        _badges.AddRange(badges);
         await _unitOfWork.SaveChangesAsync();
+        return new ArchivedHuntDto(badges.Count);
     }
 
     private async Task<TreasureHunt> GetHuntAsync(Guid id)

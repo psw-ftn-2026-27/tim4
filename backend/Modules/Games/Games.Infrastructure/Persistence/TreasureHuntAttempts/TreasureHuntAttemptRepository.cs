@@ -32,11 +32,9 @@ internal sealed class TreasureHuntAttemptRepository : ITreasureHuntAttemptReposi
             && attempt.Status == TreasureHuntAttemptStatus.InProgress);
     }
 
-    public Task<List<TreasureHuntAttempt>> GetInProgressByHuntAsync(Guid huntId)
+    public Task<List<TreasureHuntAttempt>> GetByHuntAsync(Guid huntId)
     {
-        return _context.TreasureHuntAttempts
-            .Where(attempt => attempt.HuntId == huntId && attempt.Status == TreasureHuntAttemptStatus.InProgress)
-            .ToListAsync();
+        return _context.TreasureHuntAttempts.Where(attempt => attempt.HuntId == huntId).ToListAsync();
     }
 
     public void Add(TreasureHuntAttempt attempt)

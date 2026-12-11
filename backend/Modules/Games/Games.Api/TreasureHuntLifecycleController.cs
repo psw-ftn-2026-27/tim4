@@ -32,9 +32,8 @@ public sealed class TreasureHuntLifecycleController : ControllerBase
     }
 
     [HttpPost("{id:guid}/archive")]
-    public async Task<ActionResult> Archive(Guid id)
+    public async Task<ActionResult<ArchivedHuntDto>> Archive(Guid id)
     {
-        await _service.ArchiveAsync(id);
-        return NoContent();
+        return await _service.ArchiveAsync(id);
     }
 }

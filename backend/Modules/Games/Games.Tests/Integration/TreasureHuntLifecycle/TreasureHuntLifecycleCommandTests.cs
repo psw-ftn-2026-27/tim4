@@ -112,16 +112,44 @@ public sealed class TreasureHuntLifecycleCommandTests : BaseIntegrationTest
     }
 
     [Fact]
-    public async Task Administrator_archives_a_retired_hunt_without_attempts_in_progress_and_it_is_stored_as_archived()
+    public async Task Administrator_archives_a_retired_hunt_that_nobody_completed_and_no_badge_is_awarded()
     {
         var huntId = TreasureHuntSeed.RetiredOldTownHunt.Id;
         using var client = Factory.CreateClientFor(WellKnownUsers.Administrator, "administrator");
 
         using var response = await client.PostAsync($"{Address}/{huntId}/archive", null);
 
-        response.StatusCode.Should().Be(HttpStatusCode.NoContent);
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+        var body = await response.Content.ReadFromJsonAsync<ArchivedHuntDto>(JsonOptions);
+        body!.AwardedBadgeCount.Should().Be(0);
         using var context = Factory.CreateContext<GamesDbContext>();
         context.TreasureHunts.Single(hunt => hunt.Id == huntId).Status.Should().Be(TreasureHuntStatus.Archived);
+        context.Badges.Any(badge => badge.HuntId == huntId).Should().BeFalse();
+    }
+
+    [Fact]
+    public async Task Administrator_archives_a_hunt_and_the_first_three_of_its_leaderboard_get_their_badges()
+    {
+        var huntId = TreasureHuntSeed.RetiredLakeHunt.Id;
+        using var client = Factory.CreateClientFor(WellKnownUsers.Administrator, "administrator");
+        using var arrangeContext = Factory.CreateContext<GamesDbContext>();
+        var badgeCountBefore = arrangeContext.Badges.Count();
+
+        using var response = await client.PostAsync($"{Address}/{huntId}/archive", null);
+
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+        var body = await response.Content.ReadFromJsonAsync<ArchivedHuntDto>(JsonOptions);
+        body!.AwardedBadgeCount.Should().Be(3);
+        using var context = Factory.CreateContext<GamesDbContext>();
+        context.TreasureHunts.Single(hunt => hunt.Id == huntId).Status.Should().Be(TreasureHuntStatus.Archived);
+        context.Badges.Count().Should().Be(badgeCountBefore + 3);
+        context.Badges.Where(badge => badge.HuntId == huntId).ToList()
+            .Select(badge => (badge.UserId, badge.Place.Value, badge.HuntName))
+            .Should().BeEquivalentTo([
+                (WellKnownUsers.SecondExplorer, 1, TreasureHuntSeed.RetiredLakeHunt.Name),
+                (WellKnownUsers.Explorer, 2, TreasureHuntSeed.RetiredLakeHunt.Name),
+                (TreasureHuntSeed.ThirdExplorer, 3, TreasureHuntSeed.RetiredLakeHunt.Name)
+            ]);
     }
 
     [Fact]
@@ -135,6 +163,7 @@ public sealed class TreasureHuntLifecycleCommandTests : BaseIntegrationTest
         response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
         using var context = Factory.CreateContext<GamesDbContext>();
         context.TreasureHunts.Single(hunt => hunt.Id == huntId).Status.Should().Be(TreasureHuntStatus.Retired);
+        context.Badges.Any(badge => badge.HuntId == huntId).Should().BeFalse();
     }
 
     [Fact]
