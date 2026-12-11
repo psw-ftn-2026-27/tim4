@@ -201,10 +201,13 @@ construct means adding a lesson, so treat it as a platform decision.
   out of the initial bundle. A failed first start is repeated, and a dropped connection keeps
   reconnecting, every 30 seconds at the latest, while the user is signed in. The server's
   `NewNotification` carries no data, so the connection never changes the view: each message,
-  and each reconnect, changes its read-only `changed` signal. The app shell (the bell) and the
-  notifications list (its first page only) answer it with an `effect()` that calls `reload()`
-  on their `httpResource`, which keeps the shown value on screen while the new one loads, so
-  nothing flickers and an open confirmation stays open. No toast and no message; a failed
+  each reconnect, and a first start that succeeds only after a failed one, changes its
+  read-only `changed` signal. The app shell (the bell) and the notifications list (its first
+  page only) answer it with an `effect()` that calls `reload()` on their `httpResource`, which
+  keeps the shown value on screen while the new one loads, so nothing flickers and an open
+  confirmation stays open. `reload()` does nothing while a first read is loading, so the
+  effect also reads `isLoading()` and counts a change as answered only once `reload()`
+  returns true. No toast and no message; a failed
   connection shows nothing. Modules never use it.
 
 ## Styling

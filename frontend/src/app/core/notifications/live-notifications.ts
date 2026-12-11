@@ -64,11 +64,14 @@ export class LiveNotifications {
   }
 
   // Automatic reconnect covers only a connection that was once open, so the first start is
-  // repeated here until it succeeds or the user signs out.
+  // repeated here until it succeeds or the user signs out. A start that succeeds only after a
+  // failed one is announced like a reconnect, because the bell and the list could not be read
+  // while the server was down.
   private async start(connection: HubConnection, session: number): Promise<void> {
     for (let attempt = 0; session === this.session; attempt++) {
       try {
         await connection.start();
+        if (attempt > 0) this.notify();
         return;
       } catch {
         await new Promise((resolve) => setTimeout(resolve, retryDelay(attempt + 1)));

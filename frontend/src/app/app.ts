@@ -72,12 +72,14 @@ export class App {
 
   constructor() {
     // An effect, because the live connection (a signal) must make the bell read again with
-    // reload(), which keeps the current count on screen until the new one arrives.
+    // reload(), which keeps the current count on screen until the new one arrives. reload()
+    // does nothing while a first read is still loading, so the signal counts as answered only
+    // once reload() starts; reading isLoading() runs the effect again when that read ends.
     effect(() => {
       const version = this.liveNotifications.changed();
+      this.unread.isLoading();
       if (version === this.seenLiveVersion) return;
-      this.seenLiveVersion = version;
-      this.unread.reload();
+      if (this.unread.reload()) this.seenLiveVersion = version;
     });
   }
 

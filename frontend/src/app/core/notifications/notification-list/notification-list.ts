@@ -37,13 +37,14 @@ export class NotificationList {
     // reload(), which keeps the rows on screen while the new page loads, so an open delete
     // confirmation stays open. Only the first page is read again, so the new one shows on top;
     // a later page stays as it is, so its rows do not move while the user reads them.
+    // reload() does nothing while a first read is still loading, so the signal counts as
+    // answered only once reload() starts; reading isLoading() runs the effect again when that
+    // read ends.
     effect(() => {
       const version = this.liveNotifications.changed();
+      this.notifications.isLoading();
       if (version === this.seenLiveVersion) return;
-      this.seenLiveVersion = version;
-      if (this.page() === 1) {
-        this.notifications.reload();
-      }
+      if (this.page() !== 1 || this.notifications.reload()) this.seenLiveVersion = version;
     });
   }
 
