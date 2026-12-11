@@ -196,11 +196,16 @@ construct means adding a lesson, so treat it as a platform decision.
   `@microsoft/signalr` package. Its `LiveNotifications` service, injected by the app shell
   so it lives as long as the app, owns the SignalR connection to `/api/notifications/hub`.
   An `effect()` on `Auth.accessToken()` opens it when a user signs in (the token goes in the
-  query string through `accessTokenFactory`) and closes it at once on logout. The server's
+  query string through `accessTokenFactory`) and closes it at once on logout. The package is
+  loaded with `import('@microsoft/signalr')` only when the first connection opens, so it stays
+  out of the initial bundle. A failed first start is repeated, and a dropped connection keeps
+  reconnecting, every 30 seconds at the latest, while the user is signed in. The server's
   `NewNotification` carries no data, so the connection never changes the view: each message,
-  and each reconnect, changes its read-only `changed` signal, which the bell's `httpResource`
-  and the first page of the notifications list read, like `BarRefresh`, to read again from
-  the server. No toast and no message; a failed connection shows nothing. Modules never use it.
+  and each reconnect, changes its read-only `changed` signal. The app shell (the bell) and the
+  notifications list (its first page only) answer it with an `effect()` that calls `reload()`
+  on their `httpResource`, which keeps the shown value on screen while the new one loads, so
+  nothing flickers and an open confirmation stays open. No toast and no message; a failed
+  connection shows nothing. Modules never use it.
 
 ## Styling
 

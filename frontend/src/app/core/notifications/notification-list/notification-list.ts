@@ -1,5 +1,5 @@
 import { httpResource } from '@angular/common/http';
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, computed, effect, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { PageResult } from '../../../shared/api/page-result';
 import { serverMessage } from '../../../shared/util/server-message';
@@ -25,16 +25,27 @@ export class NotificationList {
 
   protected readonly page = signal(1);
 
-  // The first page is read again each time the live connection says a new notification arrived,
-  // so the new one shows on top. A later page stays as it is, so its rows do not move while the
-  // user reads them; only the bell changes.
-  protected readonly notifications = httpResource<PageResult<NotificationDto>>(() => {
-    const page = this.page();
-    if (page === 1) {
-      this.liveNotifications.changed();
-    }
-    return `/api/notifications?page=${page}&pageSize=${PAGE_SIZE}`;
-  });
+  protected readonly notifications = httpResource<PageResult<NotificationDto>>(
+    () => `/api/notifications?page=${this.page()}&pageSize=${PAGE_SIZE}`,
+  );
+
+  // The value of LiveNotifications.changed this page has already answered.
+  private seenLiveVersion = this.liveNotifications.changed();
+
+  constructor() {
+    // An effect, because the live connection (a signal) must make the list read again with
+    // reload(), which keeps the rows on screen while the new page loads, so an open delete
+    // confirmation stays open. Only the first page is read again, so the new one shows on top;
+    // a later page stays as it is, so its rows do not move while the user reads them.
+    effect(() => {
+      const version = this.liveNotifications.changed();
+      if (version === this.seenLiveVersion) return;
+      this.seenLiveVersion = version;
+      if (this.page() === 1) {
+        this.notifications.reload();
+      }
+    });
+  }
 
   protected readonly pageCount = computed(() =>
     Math.max(1, Math.ceil((this.notifications.value()?.totalCount ?? 0) / PAGE_SIZE)),

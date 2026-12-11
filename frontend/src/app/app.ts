@@ -1,5 +1,5 @@
 import { httpResource } from '@angular/common/http';
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, computed, effect, inject, signal } from '@angular/core';
 import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { Auth } from './core/auth/auth';
 import { LiveNotifications } from './core/notifications/live-notifications';
@@ -60,14 +60,26 @@ export class App {
     this.explorerUrl('/api/exploration/tour-executions/active'),
   );
 
-  // The unread count on the bell, for every signed-in role, read like the cart count, and read
-  // again each time the live connection says a new notification arrived.
+  // The unread count on the bell, for every signed-in role, read like the cart count.
   private readonly unread = httpResource<UnreadCountDto>(() => {
     this.router.lastSuccessfulNavigation();
     this.barRefresh.changed();
-    this.liveNotifications.changed();
     return this.role() === 'guest' ? undefined : '/api/notifications/unread-count';
   });
+
+  // The value of LiveNotifications.changed the bell has already answered.
+  private seenLiveVersion = this.liveNotifications.changed();
+
+  constructor() {
+    // An effect, because the live connection (a signal) must make the bell read again with
+    // reload(), which keeps the current count on screen until the new one arrives.
+    effect(() => {
+      const version = this.liveNotifications.changed();
+      if (version === this.seenLiveVersion) return;
+      this.seenLiveVersion = version;
+      this.unread.reload();
+    });
+  }
 
   protected readonly unreadCount = computed(() =>
     this.unread.hasValue() ? this.unread.value().count : 0,
