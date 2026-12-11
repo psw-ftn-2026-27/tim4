@@ -18,7 +18,7 @@ namespace Games.Infrastructure.Persistence.Migrations
 #pragma warning disable 612, 618
             modelBuilder
                 .HasDefaultSchema("games")
-                .HasAnnotation("ProductVersion", "10.0.11")
+                .HasAnnotation("ProductVersion", "10.0.16")
                 .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
@@ -136,6 +136,9 @@ namespace Games.Infrastructure.Persistence.Migrations
 
                     b.Property<DateTime?>("FulfilledAt")
                         .HasColumnType("timestamp with time zone");
+
+                    b.Property<bool>("HasExpirationJob")
+                        .HasColumnType("boolean");
 
                     b.Property<int>("Progress")
                         .HasColumnType("integer");
