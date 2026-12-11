@@ -10,5 +10,7 @@ public interface ITourExecutionRepository
     Task<TourExecution?> GetByTouristAsync(Guid touristId, Guid executionId);
     // Every session of the tourist, in any status.
     Task<List<TourExecution>> GetAllByTouristAsync(Guid touristId);
+    // Every session of the tour, of any tourist and in any status.
+    Task<List<TourExecution>> GetAllByTourAsync(Guid tourId);
     void Add(TourExecution execution);
 }

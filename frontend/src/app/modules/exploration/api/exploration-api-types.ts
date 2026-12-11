@@ -205,11 +205,15 @@ export interface StartTourDto {
   longitude: number;
 }
 
+export type StoryState = 'NotReached' | 'NoChallenge' | 'Locked' | 'Unlocked';
+
 export interface ActiveKeyPointDto {
   id: string;
   name: string;
   latitude: number;
   longitude: number;
+  storyState: StoryState;
+  challenge: KeyPointChallengeDto | null;
 }
 
 export interface ActiveTourDto {
@@ -244,6 +248,10 @@ export interface ReachedKeyPointDetailDto {
 export interface FindDetailDto {
   keyPointId: string;
   detailId: string;
+}
+
+export interface UnlockStoryDto {
+  keyPointId: string;
 }
 
 export interface CheckPositionDto {
@@ -297,4 +305,21 @@ export interface MyDetailsDto {
   averageMinutesToFind: number | null;
   mostMissedTour: MostMissedTourDto | null;
   lastFind: LastFindDto | null;
+}
+
+export interface ChallengeFunnelStepDto {
+  keyPointId: string;
+  keyPointName: string;
+  reachedCount: number;
+  unlockedCount: number;
+  unlockRate: number | null;
+  averageMinutesToUnlock: number | null;
+  abandonedWhileLockedCount: number;
+  isHardest: boolean;
+}
+
+export interface ChallengeFunnelDto {
+  tourId: string;
+  tourName: string;
+  steps: ChallengeFunnelStepDto[];
 }

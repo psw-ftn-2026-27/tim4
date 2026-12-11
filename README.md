@@ -28,6 +28,12 @@ Docker Compose podiže tri kontejnera:
 
 Konfiguracija (lozinka baze, JWT ključ, portovi) čita se iz promenljivih okruženja koje Compose puni iz `.env`, pa se nijedna od tih vrednosti ne nalazi u kodu. Server ih prima pod imenima `ConnectionStrings__Database` i `Jwt__Key`, a ASP.NET Core ih čita kao da su ključevi `ConnectionStrings:Database` i `Jwt:Key` iz `appsettings.json`.
 
+Generisanje priče iz teksta koristi Azure AI Speech. Ključ nije obavezan: bez njega se umesto govora dobija tišina odgovarajuće dužine, pa sve ostalo radi. Ko ima ključ, u Docker-u ga upisuje u `.env` (`SPEECH_KEY`, `SPEECH_REGION`), a za lokalni `dotnet run` ga čuva van repozitorijuma:
+
+```
+dotnet user-secrets set "Speech:Key" "<ključ>" --project backend/Host.Api
+```
+
 Korisne komande:
 
 | Komanda | Šta radi |
