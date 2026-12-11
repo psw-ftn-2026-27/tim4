@@ -127,6 +127,8 @@ internal sealed class TourReadRepository : ITourReadRepository
                 // Prices and purchases live in Payment and sessions in their own aggregate, so the
                 // queries class fills these in.
                 null,
+                null,
+                null,
                 false,
                 false))
             .SingleOrDefaultAsync();
@@ -245,8 +247,8 @@ internal sealed class TourReadRepository : ITourReadRepository
         return tours;
     }
 
-    // Price sorting happens in TourBrowsingQueries, because prices live in Payment; here a price
-    // sort leaves the tours newest first.
+    // Sorting by price or discount happens in TourBrowsingQueries, because both live in Payment; here
+    // such a sort leaves the tours newest first.
     private static IQueryable<Tour> Sort(IQueryable<Tour> tours, TourSort? sort)
     {
         // Difficulty is stored as text, so ordering by the column would be alphabetical

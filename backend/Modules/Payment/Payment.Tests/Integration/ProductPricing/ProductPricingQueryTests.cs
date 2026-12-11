@@ -54,4 +54,25 @@ public sealed class ProductPricingQueryTests : BaseIntegrationTest
 
         prices.Should().BeEquivalentTo(expected);
     }
+
+    [Fact]
+    public async Task Only_the_active_discount_of_content_lowers_its_price()
+    {
+        using var scope = Factory.Services.CreateScope();
+        var api = scope.ServiceProvider.GetRequiredService<IPaymentApi>();
+        var discounted = ProductSeed.ExpensiveOffer;
+        var withoutActiveDiscount = ProductSeed.DiscountOffer;
+        var unpriced = Guid.NewGuid();
+        var expected = new Dictionary<Guid, PriceWithDiscount?>
+        {
+            [discounted.EntityId] = new(1000, 900, DiscountSeed.ExplorerActive.Percent),
+            [withoutActiveDiscount.EntityId] = new(withoutActiveDiscount.Price, withoutActiveDiscount.Price, null),
+            [unpriced] = null
+        };
+
+        var prices = await api.GetPricesWithDiscountsByEntityIdsAsync(
+            [discounted.EntityId, withoutActiveDiscount.EntityId, unpriced]);
+
+        prices.Should().BeEquivalentTo(expected);
+    }
 }
