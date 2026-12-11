@@ -1,3 +1,4 @@
+using Exploration.Domain.KeyPointNarrations;
 using Exploration.Domain.TourExecutions;
 using Exploration.Domain.Tours;
 using Shared.Tests;
@@ -16,6 +17,7 @@ internal static class TourExecutionSeed
 
     public static readonly TourExecution ExplorersVineyardsByBicycleWithFirstKeyPointReached;
     public static readonly TourExecution SecondExplorersMonasteriesCompleted;
+    public static readonly TourExecution ExplorersEarlierVineyardsByBicycleAbandonedAfterListening;
     public static readonly TourExecution ExplorersSuboticaCompletedWithFirstDetailFound;
     public static readonly TourExecution ExplorersSuboticaAbandonedAfterFirstKeyPoint;
     public static readonly TourExecution OldTownInProgressWithRetiredQuizKeyPointReached;
@@ -32,6 +34,17 @@ internal static class TourExecutionSeed
         SecondExplorersMonasteriesCompleted = new(TourSeed.PublishedMonasteries.Id, WellKnownUsers.SecondExplorer, new Location(45.121, 19.944), DateTime.UtcNow.AddDays(-2));
         SecondExplorersMonasteriesCompleted.ReachKeyPoint(TourSeed.PublishedMonasteries.KeyPoints[0].Id, null, false, DateTime.UtcNow.AddDays(-2).AddHours(1));
         SecondExplorersMonasteriesCompleted.ReachKeyPoint(TourSeed.PublishedMonasteries.KeyPoints[1].Id, null, true, DateTime.UtcNow.AddDays(-2).AddHours(3));
+
+        // The first story was stopped at 20 s, then replayed to 50 s of its 80 s; the second was heard to the end.
+        var listening = new NarrationListening();
+        var vineyards = TourSeed.PublishedVineyardsByBicycleEasy;
+        ExplorersEarlierVineyardsByBicycleAbandonedAfterListening = new(vineyards.Id, WellKnownUsers.Explorer, new Location(45.2, 19.93), DateTime.UtcNow.AddDays(-5));
+        ExplorersEarlierVineyardsByBicycleAbandonedAfterListening.ReachKeyPoint(vineyards.KeyPoints[0].Id, null, false, DateTime.UtcNow.AddDays(-5).AddMinutes(10));
+        listening.Record(ExplorersEarlierVineyardsByBicycleAbandonedAfterListening, TourSeed.VineyardsStartStoryWithActiveTake, vineyards.KeyPoints[0].Id, 20, DateTime.UtcNow.AddDays(-5).AddMinutes(11));
+        listening.Record(ExplorersEarlierVineyardsByBicycleAbandonedAfterListening, TourSeed.VineyardsStartStoryWithActiveTake, vineyards.KeyPoints[0].Id, 50, DateTime.UtcNow.AddDays(-5).AddMinutes(13));
+        ExplorersEarlierVineyardsByBicycleAbandonedAfterListening.ReachKeyPoint(vineyards.KeyPoints[1].Id, null, false, DateTime.UtcNow.AddDays(-5).AddMinutes(30));
+        listening.Record(ExplorersEarlierVineyardsByBicycleAbandonedAfterListening, TourSeed.VineyardsCellarStoryWithActiveGeneratedTake, vineyards.KeyPoints[1].Id, 45, DateTime.UtcNow.AddDays(-5).AddMinutes(31));
+        ExplorersEarlierVineyardsByBicycleAbandonedAfterListening.Abandon(DateTime.UtcNow.AddDays(-5).AddHours(1));
 
         ExplorersSuboticaCompletedWithFirstDetailFound = new(TourSeed.PublishedSuboticaWithDetails.Id, WellKnownUsers.Explorer, new Location(46.1, 19.665), DateTime.UtcNow.AddDays(-3));
         ExplorersSuboticaCompletedWithFirstDetailFound.ReachKeyPoint(TourSeed.PublishedSuboticaWithDetails.KeyPoints[0].Id, null, false, DateTime.UtcNow.AddDays(-3).AddMinutes(10));
@@ -61,5 +74,5 @@ internal static class TourExecutionSeed
         FutoskiParkInProgressWithChallengeSolvedBeforeTourKeyPointReached.ReachKeyPoint(TourSeed.PublishedFutoskiParkWithFirstKeyPointBoundToActiveLocationChallenge.KeyPoints[0].Id, true, false, DateTime.UtcNow.AddMinutes(-20));
     }
 
-    public static TourExecution[] All => [ExplorersVineyardsByBicycleWithFirstKeyPointReached, SecondExplorersMonasteriesCompleted, ExplorersSuboticaCompletedWithFirstDetailFound, ExplorersSuboticaAbandonedAfterFirstKeyPoint, OldTownInProgressWithRetiredQuizKeyPointReached, FutoskiParkInProgressWithUnsolvedChallengeKeyPointReached, FutoskiParkInProgressWithNothingReached, ExplorersCityChallengesAbandonedWithFirstStoryUnlockedAndSecondLocked, FutoskiParkInProgressWithChallengeSolvedBeforeTourKeyPointReached];
+    public static TourExecution[] All => [ExplorersVineyardsByBicycleWithFirstKeyPointReached, SecondExplorersMonasteriesCompleted, ExplorersSuboticaCompletedWithFirstDetailFound, ExplorersSuboticaAbandonedAfterFirstKeyPoint, OldTownInProgressWithRetiredQuizKeyPointReached, FutoskiParkInProgressWithUnsolvedChallengeKeyPointReached, FutoskiParkInProgressWithNothingReached, ExplorersCityChallengesAbandonedWithFirstStoryUnlockedAndSecondLocked, FutoskiParkInProgressWithChallengeSolvedBeforeTourKeyPointReached, ExplorersEarlierVineyardsByBicycleAbandonedAfterListening];
 }

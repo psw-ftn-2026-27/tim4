@@ -1,3 +1,4 @@
+using Exploration.Domain.KeyPointNarrations;
 using Exploration.Domain.Tours;
 using Games.Tests.Integration.Seeds;
 using Shared.Tests;
@@ -19,6 +20,11 @@ internal static class TourSeed
     public static readonly Tour ArchivedOldTownWalk;
     public static readonly Tour DraftWithKeyPoints;
     public static readonly Tour DraftWithFullyDetailedKeyPoint;
+    public static readonly Tour PublishableLimanWithUnchosenStory;
+    // A story changes only while its tour is a draft, so the stories of a published tour are built
+    // here, before the tour is published. KeyPointNarrationSeed lists them with the other stories.
+    public static readonly KeyPointNarration VineyardsStartStoryWithActiveTake;
+    public static readonly KeyPointNarration VineyardsCellarStoryWithActiveGeneratedTake;
     public static readonly Tour PublishedSuboticaWithDetails;
     public static readonly Tour DraftNearLocationChallenge;
     public static readonly Tour DraftWithBoundLocationChallenge;
@@ -40,6 +46,11 @@ internal static class TourSeed
         DraftWithFullyDetailedKeyPoint.AddKeyPointDetail(DraftWithFullyDetailedKeyPoint.KeyPoints[0].Id, "Gradska kuća", "Zgrada je podignuta 1895. godine.", new DetailFrame(60, 20, 30, 40));
         DraftWithFullyDetailedKeyPoint.AddKeyPointDetail(DraftWithFullyDetailedKeyPoint.KeyPoints[0].Id, "Hotel Vojvodina", "Najstariji hotel u gradu.", new DetailFrame(0, 60, 25, 40));
         DraftWithFullyDetailedKeyPoint.AddKeyPointDetail(DraftWithFullyDetailedKeyPoint.KeyPoints[0].Id, "Palata Tanurdžić", "Palata je zatvarala trg sa juga.", new DetailFrame(70, 70, 30, 30));
+
+        PublishableLimanWithUnchosenStory = new(WellKnownUsers.Explorer, "Kroz Liman", "Šetnja kreće od Univerzitetskog kampusa, vodi kroz Limanski park pored jezerceta i završava se na keju kod Štranda, uz priču o tome kako je nastao novi deo grada.", TourDifficulty.Easy, ["grad"], new RecommendedGroupSize(1, 10));
+        PublishableLimanWithUnchosenStory.AddTransportTime(TransportMode.Walking, 40);
+        PublishableLimanWithUnchosenStory.AddKeyPoint(new KeyPoint("Kampus", "Početak šetnje kroz Liman.", "/images/seed-liman-1.jpg", null, new Location(45.246, 19.851), true), 0);
+        PublishableLimanWithUnchosenStory.AddKeyPoint(new KeyPoint("Limanski park", "Kraj šetnje u parku.", "/images/seed-liman-2.jpg", null, new Location(45.241, 19.846), true), 0.8);
 
         PublishableRiverside = new(WellKnownUsers.Explorer, "Staza uz Dunav", "Staza kreće od Ribarskog ostrva, prati obalu Dunava pored gradske plaže Štrand i završava se kod Mosta slobode, uz više mesta za predah.", TourDifficulty.Easy, ["priroda"], new RecommendedGroupSize(1, 10));
         PublishableRiverside.AddTransportTime(TransportMode.Walking, 90);
@@ -68,7 +79,16 @@ internal static class TourSeed
         PublishedVineyardsByBicycleEasy.AddKeyPoint(new KeyPoint("Polazna tačka", "Početak vožnje kroz vinograde.", "/images/seed-publishedvineyardsbybicycleeasy-1.jpg", "Prva loza je zasađena pre sto godina.", new Location(45.199, 19.93), true), 0);
         PublishedVineyardsByBicycleEasy.AddKeyPoint(new KeyPoint("Stari podrum", "Kratak predah kod starog podruma.", "/images/seed-publishedvineyardsbybicycleeasy-2.jpg", "Ključ podruma visi iza vrata.", new Location(45.195, 19.925), true), 0.7);
         PublishedVineyardsByBicycleEasy.AddKeyPoint(new KeyPoint("Vidikovac", "Kratko zadržavanje kod vidikovca.", "/images/seed-publishedvineyardsbybicycleeasy-3.jpg", "Sa vidikovca se po vedrom danu vidi Beograd.", new Location(45.19, 19.92), true), 1.3);
-        PublishedVineyardsByBicycleEasy.Publish(new TourPricing(TourPricingType.Paid, 60), []);
+        // The last key point of the tour has no story.
+        var editing = new NarrationEditing();
+        var recorded = new DateTime(2026, 12, 1, 10, 0, 0, DateTimeKind.Utc);
+        VineyardsStartStoryWithActiveTake = editing.AddTake(PublishedVineyardsByBicycleEasy, PublishedVineyardsByBicycleEasy.KeyPoints[0].Id, WellKnownUsers.SecondExplorer, null,
+            new NarrationTakeContent(NarrationSource.Recorded, new AudioClip("seed-vinogradi-1.webm", 80), new Transcript("Prvu lozu ovde je zasadio deda današnjeg vlasnika."), null), recorded);
+        editing.ChooseActiveTake(PublishedVineyardsByBicycleEasy, WellKnownUsers.SecondExplorer, VineyardsStartStoryWithActiveTake, VineyardsStartStoryWithActiveTake.Takes[0].Id);
+        VineyardsCellarStoryWithActiveGeneratedTake = editing.AddTake(PublishedVineyardsByBicycleEasy, PublishedVineyardsByBicycleEasy.KeyPoints[1].Id, WellKnownUsers.SecondExplorer, null,
+            new NarrationTakeContent(NarrationSource.Generated, new AudioClip("seed-vinogradi-2.mp3", 45), new Transcript("Podrum je iskopan u lesu i leti i zimi ima istu temperaturu."), new VoiceSettings("sr-RS-zenski", 1)), recorded);
+        editing.ChooseActiveTake(PublishedVineyardsByBicycleEasy, WellKnownUsers.SecondExplorer, VineyardsCellarStoryWithActiveGeneratedTake, VineyardsCellarStoryWithActiveGeneratedTake.Takes[0].Id);
+        new TourPublishing().Publish(PublishedVineyardsByBicycleEasy, [VineyardsStartStoryWithActiveTake, VineyardsCellarStoryWithActiveGeneratedTake], new TourPricing(TourPricingType.Paid, 60), []);
 
         PublishedWineAndHeritageWalk = new(WellKnownUsers.SecondExplorer, "Vino i nasleđe Karlovaca", "Šetnja vodi od Saborne crkve i Patrijaršijskog dvora do Stražilova, uz obilazak starog podruma i priču o istoriji vinarstva u Sremskim Karlovcima.", TourDifficulty.Moderate, ["vino", "istorija"], new RecommendedGroupSize(1, 10));
         PublishedWineAndHeritageWalk.AddTransportTime(TransportMode.Walking, 120);
@@ -142,5 +162,5 @@ internal static class TourSeed
         PublishedCityChallengesWithTwoBoundKeyPoints.Publish(new TourPricing(TourPricingType.Free, null), [new KeyPointChallenge(ChallengeKind.Quiz, QuizSeed.RetiredOldTownQuiz.Id), new KeyPointChallenge(ChallengeKind.LocationChallenge, LocationChallengeSeed.SinglePointChallenge.Id)]);
     }
 
-    public static Tour[] All => [FortressWalk, CityStroll, SecondExplorersTrail, PublishableRiverside, PublishableQuayWithExistingProduct, PublishedVineyards, PublishedMonasteries, PublishedVineyardsByBicycleEasy, PublishedWineAndHeritageWalk, PublishedFortressWithHiddenFirstKeyPoint, ArchivedOldTownWalk, DraftWithKeyPoints, DraftWithFullyDetailedKeyPoint, DraftNearLocationChallenge, DraftWithBoundLocationChallenge, PublishableWithRetiredQuiz, PublishedSuboticaWithDetails, PublishedOldTownWithFirstKeyPointBoundToRetiredQuiz, PublishedFutoskiParkWithFirstKeyPointBoundToActiveLocationChallenge, PublishedCityChallengesWithTwoBoundKeyPoints];
+    public static Tour[] All => [FortressWalk, CityStroll, SecondExplorersTrail, PublishableRiverside, PublishableQuayWithExistingProduct, PublishedVineyards, PublishedMonasteries, PublishedVineyardsByBicycleEasy, PublishedWineAndHeritageWalk, PublishedFortressWithHiddenFirstKeyPoint, ArchivedOldTownWalk, DraftWithKeyPoints, DraftWithFullyDetailedKeyPoint, DraftNearLocationChallenge, DraftWithBoundLocationChallenge, PublishableWithRetiredQuiz, PublishedSuboticaWithDetails, PublishedOldTownWithFirstKeyPointBoundToRetiredQuiz, PublishedFutoskiParkWithFirstKeyPointBoundToActiveLocationChallenge, PublishedCityChallengesWithTwoBoundKeyPoints, PublishableLimanWithUnchosenStory];
 }

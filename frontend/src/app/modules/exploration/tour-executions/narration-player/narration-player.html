@@ -1,0 +1,24 @@
+<section class="player" aria-label="Priča tačke">
+  <div class="player__header">
+    <p class="player__title">
+      🎧 {{ keyPointName() }} <span class="meta">· {{ duration() }}</span>
+    </p>
+    <button class="player__close" type="button" aria-label="Zatvori priču" (click)="close()">
+      ✕
+    </button>
+  </div>
+  <audio
+    controls
+    autoplay
+    [src]="audioAddress()"
+    (play)="onPlay()"
+    (timeupdate)="onTimeUpdate($event)"
+    (ended)="onEnded()"
+  ></audio>
+  <button class="player__toggle" type="button" (click)="transcriptOpen.set(!transcriptOpen())">
+    {{ transcriptOpen() ? 'Sakrij tekst' : 'Prikaži tekst' }}
+  </button>
+  @if (transcriptOpen()) {
+    <p class="player__transcript">{{ story().transcript }}</p>
+  }
+</section>
