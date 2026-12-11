@@ -30,6 +30,10 @@ public sealed class OwnerDiscountsController : ControllerBase
     public async Task<ActionResult<List<OwnerProductDto>>> GetMyDiscountableProducts() =>
         await _queries.GetMyDiscountableProductsAsync(User.GetUserId());
 
+    [HttpGet("success")]
+    public async Task<ActionResult<List<DiscountSuccessDto>>> GetDiscountsSuccess([FromQuery] List<Guid> ids) =>
+        await _queries.GetDiscountsSuccessAsync(User.GetUserId(), ids);
+
     [HttpPost]
     public async Task<ActionResult> CreateDiscount(CreateDiscountDto dto)
     {

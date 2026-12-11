@@ -1,0 +1,46 @@
+@if (loading()) {
+  <p class="state" role="status">Učitavanje uspeha…</p>
+} @else if (error(); as message) {
+  <div class="state state--error" role="alert">
+    <strong>{{ message }}</strong>
+    <button class="button" type="button" (click)="retry.emit()">Pokušaj ponovo</button>
+  </div>
+} @else {
+  <table class="table table--cards" aria-label="Uspeh popusta">
+    <thead>
+      <tr>
+        <th scope="col">Tura</th>
+        <th scope="col" class="col-fit">Tokom popusta</th>
+        <th scope="col" class="col-fit">Pre popusta</th>
+        <th scope="col" class="col-fit">Promena</th>
+      </tr>
+    </thead>
+    <tbody>
+      @for (product of products(); track product.productId) {
+        <tr>
+          <td data-label="Tura">{{ product.productName }}</td>
+          <td class="col-fit" data-label="Tokom popusta">
+            {{ totalText(product.during) }}
+            <p class="meta">{{ averageText(product.during) }}</p>
+          </td>
+          @if (product.before !== null && product.averageChange !== null) {
+            <td class="col-fit" data-label="Pre popusta">
+              {{ totalText(product.before) }}
+              <p class="meta">{{ averageText(product.before) }}</p>
+            </td>
+            <td
+              class="col-fit"
+              data-label="Promena"
+              [class.discount-success__rise]="isRise(product.averageChange)"
+              [class.discount-success__fall]="isFall(product.averageChange)"
+            >
+              {{ changeText(product.averageChange) }}
+            </td>
+          } @else {
+            <td class="col-fit" colspan="2" data-label="Pre popusta">Nema podataka za poređenje</td>
+          }
+        </tr>
+      }
+    </tbody>
+  </table>
+}

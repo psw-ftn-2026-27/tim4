@@ -5,8 +5,15 @@ import { RouterLink } from '@angular/router';
 import { PageResult } from '../../../../shared/api/page-result';
 import { formatDate } from '../../../../shared/util/format';
 import { serverMessage } from '../../../../shared/util/server-message';
-import { DiscountStatus, OwnerDiscountDto, OwnerProductDto } from '../../api/payment-api-types';
+import {
+  DiscountStatus,
+  DiscountSuccessDto,
+  OwnerDiscountDto,
+  OwnerProductDto,
+  ProductSuccessDto,
+} from '../../api/payment-api-types';
 import { DiscountForm, DiscountFormValue, ProductChoice } from '../discount-form/discount-form';
+import { DiscountSuccess } from '../discount-success/discount-success';
 import { OwnerDiscounts } from '../owner-discounts';
 
 const EMPTY_DISCOUNT: DiscountFormValue = {
@@ -35,7 +42,7 @@ function toDay(date: Date): string {
 }
 
 @Component({
-  imports: [DiscountForm, RouterLink],
+  imports: [DiscountForm, DiscountSuccess, RouterLink],
   selector: 'app-my-discounts',
   styleUrl: './my-discounts.scss',
   templateUrl: './my-discounts.html',
@@ -113,6 +120,25 @@ export class MyDiscounts {
   // The discount whose deletion or early end waits for confirmation in its row.
   protected readonly confirmingId = signal<string | null>(null);
 
+  // The finished discounts whose success panel is open, so the owner can compare them.
+  private readonly openedSuccessIds = signal<string[]>([]);
+  // Set by the first opened panel of a page of the list. Closing the panels keeps the loaded data.
+  private readonly successNeeded = signal(false);
+  // One request brings the success of every finished discount in the loaded list.
+  private readonly successUrl = computed(() => {
+    const finished = this.discounts.hasValue()
+      ? this.discounts.value().items.filter((item) => item.status === 'Finished')
+      : [];
+    return this.successNeeded() && finished.length > 0
+      ? `/api/payment/discounts/success?${finished.map((item) => `ids=${item.id}`).join('&')}`
+      : undefined;
+  });
+  protected readonly success = httpResource<DiscountSuccessDto[]>(() => this.successUrl());
+  protected readonly successError = computed(() => {
+    const error = this.success.error();
+    return error ? serverMessage(error, 'Uspeh popusta nije učitan.') : null;
+  });
+
   protected readonly pending = signal(false);
   protected readonly notice = signal<string | null>(null);
   protected readonly formError = signal<string | null>(null);
@@ -161,11 +187,29 @@ export class MyDiscounts {
     this.confirmingId.set(discount.id);
   }
 
+  protected toggleSuccess(discount: OwnerDiscountDto): void {
+    this.successNeeded.set(true);
+    this.openedSuccessIds.update((ids) =>
+      ids.includes(discount.id) ? ids.filter((id) => id !== discount.id) : [...ids, discount.id],
+    );
+  }
+
+  protected isSuccessOpen(discount: OwnerDiscountDto): boolean {
+    return this.openedSuccessIds().includes(discount.id);
+  }
+
+  protected successOf(discount: OwnerDiscountDto): ProductSuccessDto[] {
+    const discounts = this.success.hasValue() ? this.success.value() : [];
+    return discounts.find((item) => item.discountId === discount.id)?.products ?? [];
+  }
+
   protected changePage(change: number): void {
     const page = this.page() + change;
     if (page >= 1 && page <= this.pageCount()) {
       // The edited discount stays on the page that is left; a new one is not tied to a page.
       this.editingId.set(null);
+      this.openedSuccessIds.set([]);
+      this.successNeeded.set(false);
       this.clearMessages();
       this.page.set(page);
     }
