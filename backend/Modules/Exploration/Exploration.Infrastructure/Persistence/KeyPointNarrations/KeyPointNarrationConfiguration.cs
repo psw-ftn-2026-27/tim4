@@ -30,6 +30,8 @@ internal static class KeyPointNarrationConfiguration
             takes.OwnsOne(take => take.Transcript);
             takes.Navigation(take => take.Transcript).IsRequired();
             takes.OwnsOne(take => take.Voice);
+            // Takes stored before trimming existed have no trim in their JSON and play whole.
+            takes.OwnsOne(take => take.Trim);
         });
     }
 }

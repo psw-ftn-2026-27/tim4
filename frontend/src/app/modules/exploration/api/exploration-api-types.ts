@@ -281,6 +281,8 @@ export interface NarrationTakeDto {
   source: NarrationSource;
   audioFileName: string;
   durationInSeconds: number;
+  trimStartInSeconds: number | null;
+  trimEndInSeconds: number | null;
   transcript: string;
   voice: string | null;
   speed: number | null;
@@ -300,6 +302,11 @@ export interface AddNarrationTakeDto {
   transcript: string;
 }
 
+export interface TrimNarrationTakeDto {
+  startInSeconds: number;
+  endInSeconds: number;
+}
+
 export interface GenerateNarrationTakeDto {
   transcript: string;
   voice: string;
@@ -316,6 +323,8 @@ export interface RecordListeningDto {
 export interface PlayableNarrationDto {
   audioFileName: string;
   durationInSeconds: number;
+  trimStartInSeconds: number | null;
+  trimEndInSeconds: number | null;
   transcript: string;
 }
 

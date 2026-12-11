@@ -8,6 +8,7 @@ public sealed record KeyPointListeningAnalyticsDto(
     string KeyPointName,
     NarrationSource Source,
     string AudioFileName,
+    // The part tourists hear, which the heatmap divides; for a trimmed take, shorter than the recording.
     double DurationInSeconds,
     int ReachedCount,
     int PlayCount,

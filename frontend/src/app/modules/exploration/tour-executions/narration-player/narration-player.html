@@ -7,14 +7,12 @@
       ✕
     </button>
   </div>
-  <audio
-    controls
-    autoplay
+  <app-audio-player
     [src]="audioAddress()"
-    (play)="onPlay()"
-    (timeupdate)="onTimeUpdate($event)"
-    (ended)="onEnded()"
-  ></audio>
+    [range]="range()"
+    (positionChange)="onPosition($event)"
+    (playbackEnd)="onPlaybackEnd()"
+  />
   <button class="player__toggle" type="button" (click)="transcriptOpen.set(!transcriptOpen())">
     {{ transcriptOpen() ? 'Sakrij tekst' : 'Prikaži tekst' }}
   </button>

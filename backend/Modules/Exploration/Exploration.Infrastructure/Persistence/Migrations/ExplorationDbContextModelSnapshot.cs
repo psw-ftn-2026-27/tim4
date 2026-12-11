@@ -226,6 +226,24 @@ namespace Exploration.Infrastructure.Persistence.Migrations
                                         .HasForeignKey("NarrationTakeKeyPointNarrationId", "NarrationTake__synthesizedOrdinal");
                                 });
 
+                            b1.OwnsOne("Exploration.Domain.KeyPointNarrations.AudioTrim", "Trim", b2 =>
+                                {
+                                    b2.Property<Guid>("NarrationTakeKeyPointNarrationId");
+
+                                    b2.Property<int>("NarrationTake__synthesizedOrdinal");
+
+                                    b2.Property<double>("EndInSeconds");
+
+                                    b2.Property<double>("StartInSeconds");
+
+                                    b2.HasKey("NarrationTakeKeyPointNarrationId", "NarrationTake__synthesizedOrdinal");
+
+                                    b2.ToTable("KeyPointNarrations", "exploration");
+
+                                    b2.WithOwner()
+                                        .HasForeignKey("NarrationTakeKeyPointNarrationId", "NarrationTake__synthesizedOrdinal");
+                                });
+
                             b1.OwnsOne("Exploration.Domain.KeyPointNarrations.Transcript", "Transcript", b2 =>
                                 {
                                     b2.Property<Guid>("NarrationTakeKeyPointNarrationId");
@@ -267,6 +285,8 @@ namespace Exploration.Infrastructure.Persistence.Migrations
 
                             b1.Navigation("Transcript")
                                 .IsRequired();
+
+                            b1.Navigation("Trim");
 
                             b1.Navigation("Voice");
                         });

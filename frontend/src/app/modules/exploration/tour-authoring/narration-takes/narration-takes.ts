@@ -2,6 +2,7 @@ import { httpResource } from '@angular/common/http';
 import { Component, computed, inject, input, signal } from '@angular/core';
 import { FormField, form, max, maxLength, min, required } from '@angular/forms/signals';
 import { RouterLink } from '@angular/router';
+import { AudioPlayer } from '../../../../shared/audio/audio-player';
 import { formatDate, formatNumber } from '../../../../shared/util/format';
 import { serverMessage } from '../../../../shared/util/server-message';
 import {
@@ -18,6 +19,7 @@ import {
   SpeechVoiceCode,
   VOICE_LABELS,
 } from '../narration-generation/narration-generation';
+import { takeRange } from '../narration-trim/narration-trim';
 import { TourAuthoring } from '../tour-authoring';
 
 // The same limits the server checks; the server repeats every check.
@@ -46,7 +48,7 @@ export const SOURCE_LABELS: Record<NarrationSource, string> = {
 // The author keeps up to five versions of a key point's spoken story, each with its text, and
 // chooses the one tourists hear. Versions change only while the tour is a draft.
 @Component({
-  imports: [FormField, NarrationGeneration, RouterLink],
+  imports: [AudioPlayer, FormField, NarrationGeneration, RouterLink],
   selector: 'app-narration-takes',
   styleUrl: './narration-takes.scss',
   templateUrl: './narration-takes.html',
@@ -78,6 +80,7 @@ export class NarrationTakes {
   );
 
   protected readonly sourceLabels = SOURCE_LABELS;
+  protected readonly range = takeRange;
   protected readonly maxTakes = MAX_TAKES;
 
   // The chosen file, its preview and its length, read by the preview player.

@@ -37,6 +37,22 @@ public sealed class NarrationEditing
         narration.ChooseActiveTake(takeId);
     }
 
+    public void TrimTake(Tour tour, Guid authorId, KeyPointNarration narration, Guid takeId, AudioTrim trim)
+    {
+        EnsureEditable(tour, authorId);
+        EnsureBelongs(tour, narration.KeyPointId, narration);
+
+        narration.TrimTake(takeId, trim);
+    }
+
+    public void RemoveTakeTrim(Tour tour, Guid authorId, KeyPointNarration narration, Guid takeId)
+    {
+        EnsureEditable(tour, authorId);
+        EnsureBelongs(tour, narration.KeyPointId, narration);
+
+        narration.RemoveTakeTrim(takeId);
+    }
+
     private static void EnsureEditable(Tour tour, Guid authorId)
     {
         // Another author's tour is reported as missing, the same as in the rest of tour authoring.

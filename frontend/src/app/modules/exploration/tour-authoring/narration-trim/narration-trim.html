@@ -1,0 +1,104 @@
+<div class="stack">
+  <a
+    class="back-link"
+    [routerLink]="['/exploration/mine', id(), 'key-points', keyPointId(), 'narration']"
+    >← Priča tačke</a
+  >
+
+  @if (keyPoint.error() || narrations.error()) {
+    <div class="state state--error" role="alert">
+      <strong>Verzija priče nije učitana.</strong>
+      <button class="button" type="button" (click)="keyPoint.reload(); narrations.reload()">
+        Pokušaj ponovo
+      </button>
+    </div>
+  } @else if (!keyPoint.hasValue() || !narrations.hasValue()) {
+    <p class="state" role="status">Učitavanje verzije priče…</p>
+  } @else if (take(); as take) {
+    <div class="page-header">
+      <h1>Skraćivanje verzije {{ number() }}: {{ keyPoint.value().keyPointName }}</h1>
+    </div>
+
+    @if (notice(); as message) {
+      <p class="notice notice--success" role="status">✓ {{ message }}</p>
+    }
+
+    @if (!isDraft()) {
+      <p class="state">Priča može da se skraćuje samo dok je tura u pripremi.</p>
+    } @else {
+      <section class="card stack">
+        @if (soundFailed()) {
+          <p class="error" role="alert">
+            ⚠ Talasni oblik nije moguće prikazati, ali verzija može da se sluša i skrati.
+          </p>
+        } @else if (sound(); as decoded) {
+          <app-audio-waveform
+            [peaks]="decoded.peaks"
+            [duration]="decoded.duration"
+            [range]="isValid() ? range() : null"
+            [progress]="progress()"
+            (seek)="seekTo.set($event)"
+          />
+        } @else {
+          <p class="meta" role="status">Učitavanje talasnog oblika…</p>
+        }
+        <app-audio-player
+          [src]="audioAddress(take)"
+          [seekTo]="seekTo()"
+          (positionChange)="progress.set($event)"
+        />
+        <p class="meta">
+          Pustite snimak ili kliknite na talasni oblik, pa označite početak i kraj dela koji turisti
+          čuju. Snimak se ne seče, pa skraćivanje uvek može da se promeni.
+        </p>
+
+        <div class="form-actions">
+          <button class="button" type="button" [disabled]="pending()" (click)="markStart()">
+            Početak ovde
+          </button>
+          <button class="button" type="button" [disabled]="pending()" (click)="markEnd()">
+            Kraj ovde
+          </button>
+          <button
+            class="button"
+            type="button"
+            [disabled]="pending() || range() === null"
+            (click)="playWhole()"
+          >
+            Vrati ceo snimak
+          </button>
+        </div>
+
+        @if (range(); as part) {
+          <p>
+            Turisti čuju od {{ seconds(part.start) }} do {{ seconds(part.end) }}, ukupno
+            {{ seconds(part.end - part.start) }} od {{ seconds(take.durationInSeconds) }}.
+          </p>
+        } @else {
+          <p>Turisti čuju ceo snimak, {{ seconds(take.durationInSeconds) }}.</p>
+        }
+        @if (!isValid()) {
+          <p class="error" role="alert">
+            ⚠ Kraj mora biti bar 1 s posle početka. Pomerite početak ili kraj.
+          </p>
+        }
+
+        @if (error(); as message) {
+          <p class="error" role="alert">⚠ {{ message }}</p>
+        }
+        <div class="form-actions">
+          <button
+            class="button button--primary"
+            type="button"
+            [disabled]="pending() || !isValid() || !isChanged()"
+            (click)="save()"
+          >
+            Sačuvaj skraćivanje
+          </button>
+        </div>
+      </section>
+    }
+  } @else {
+    <p class="state">Ova verzija priče ne postoji. Možda je uklonjena.</p>
+  }
+</div>

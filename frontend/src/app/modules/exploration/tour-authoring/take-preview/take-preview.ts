@@ -1,10 +1,11 @@
-import { Component, input, signal } from '@angular/core';
+import { Component, computed, input, signal } from '@angular/core';
 import { AudioPlayer } from '../../../../shared/audio/audio-player';
 import { AudioWaveform } from '../../../../shared/audio/audio-waveform';
 import { formatDate, formatNumber } from '../../../../shared/util/format';
 import { NarrationTakeDto } from '../../api/exploration-api-types';
 import { SpeechVoiceCode, VOICE_LABELS } from '../narration-generation/narration-generation';
 import { SOURCE_LABELS } from '../narration-takes/narration-takes';
+import { takeRange } from '../narration-trim/narration-trim';
 
 // The waveform of a take, read by the page from its sound; null while it is being read.
 export interface DecodedSound {
@@ -31,6 +32,8 @@ export class TakePreview {
   protected readonly progress = signal<number | null>(null);
   protected readonly seekTo = signal<number | null>(null);
   protected readonly sourceLabels = SOURCE_LABELS;
+  // A trimmed take is heard, and drawn, the way tourists hear it.
+  protected readonly range = computed(() => takeRange(this.take()));
 
   protected audioAddress(): string {
     return `/api/exploration/narration-audio/${this.take().audioFileName}`;
@@ -43,6 +46,10 @@ export class TakePreview {
       `${formatNumber(take.durationInSeconds)} s`,
       formatDate(take.createdAt),
     ];
+    const range = this.range();
+    if (range !== null) {
+      parts.push(`skraćena na ${formatNumber(range.end - range.start)} s`);
+    }
     if (take.voice !== null && take.speed !== null) {
       const name = VOICE_LABELS[take.voice as SpeechVoiceCode] ?? take.voice;
       parts.push(`${name}, brzina ${formatNumber(take.speed)}`);

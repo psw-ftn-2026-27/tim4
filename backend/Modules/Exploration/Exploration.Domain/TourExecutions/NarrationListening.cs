@@ -13,7 +13,8 @@ public sealed class NarrationListening
         var take = ActiveTakeOf(execution, narration, keyPointId)
             ?? throw new DomainException("Ova ključna tačka nema priču.");
 
-        execution.RecordListening(keyPointId, take.Id, take.Audio.DurationInSeconds, listenedSeconds, now);
+        // The seconds count within the part tourists hear, so a trimmed take is measured by its trimmed length.
+        execution.RecordListening(keyPointId, take.Id, take.PlayedDurationInSeconds, listenedSeconds, now);
     }
 
     // A key point without a story says so even before it is reached, so the tourist knows not to wait for one.

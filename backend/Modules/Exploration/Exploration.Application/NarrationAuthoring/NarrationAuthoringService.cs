@@ -82,6 +82,24 @@ public sealed class NarrationAuthoringService
         await _unitOfWork.SaveChangesAsync();
     }
 
+    public async Task TrimTakeAsync(Guid tourId, Guid keyPointId, Guid takeId, Guid authorId, TrimNarrationTakeDto dto)
+    {
+        var tour = await GetOwnedTourAsync(tourId, authorId);
+        var narration = await GetNarrationAsync(keyPointId);
+
+        _narrationEditing.TrimTake(tour, authorId, narration, takeId, new AudioTrim(dto.StartInSeconds, dto.EndInSeconds));
+        await _unitOfWork.SaveChangesAsync();
+    }
+
+    public async Task RemoveTakeTrimAsync(Guid tourId, Guid keyPointId, Guid takeId, Guid authorId)
+    {
+        var tour = await GetOwnedTourAsync(tourId, authorId);
+        var narration = await GetNarrationAsync(keyPointId);
+
+        _narrationEditing.RemoveTakeTrim(tour, authorId, narration, takeId);
+        await _unitOfWork.SaveChangesAsync();
+    }
+
     private async Task StoreTakeAsync(Tour tour, Guid keyPointId, Guid authorId, KeyPointNarration? narration,
         NarrationTakeContent content)
     {

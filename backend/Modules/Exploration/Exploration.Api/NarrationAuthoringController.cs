@@ -50,6 +50,20 @@ public sealed class NarrationAuthoringController : ControllerBase
         return NoContent();
     }
 
+    [HttpPut("{tourId:guid}/key-points/{keyPointId:guid}/narration/takes/{takeId:guid}/trim")]
+    public async Task<ActionResult> TrimTake(Guid tourId, Guid keyPointId, Guid takeId, TrimNarrationTakeDto dto)
+    {
+        await _narrationService.TrimTakeAsync(tourId, keyPointId, takeId, User.GetUserId(), dto);
+        return NoContent();
+    }
+
+    [HttpDelete("{tourId:guid}/key-points/{keyPointId:guid}/narration/takes/{takeId:guid}/trim")]
+    public async Task<ActionResult> RemoveTakeTrim(Guid tourId, Guid keyPointId, Guid takeId)
+    {
+        await _narrationService.RemoveTakeTrimAsync(tourId, keyPointId, takeId, User.GetUserId());
+        return NoContent();
+    }
+
     [HttpGet("mine/{tourId:guid}/narrations")]
     public async Task<ActionResult<List<KeyPointNarrationDto>>> GetByTour(Guid tourId)
     {

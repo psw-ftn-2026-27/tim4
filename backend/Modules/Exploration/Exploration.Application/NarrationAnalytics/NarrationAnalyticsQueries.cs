@@ -49,7 +49,7 @@ public sealed class NarrationAnalyticsQueries
                     tour.GetKeyPoint(keyPoint.KeyPointId).Name,
                     take.Source,
                     take.Audio.Address,
-                    take.Audio.DurationInSeconds,
+                    take.PlayedDurationInSeconds,
                     keyPoint.ReachedCount,
                     keyPoint.PlayCount,
                     keyPoint.CompletionRate,

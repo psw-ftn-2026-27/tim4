@@ -15,6 +15,7 @@
     <app-audio-waveform
       [peaks]="decoded.peaks"
       [duration]="decoded.duration"
+      [range]="range()"
       [progress]="progress()"
       (seek)="seekTo.set($event)"
     />
@@ -23,6 +24,7 @@
   }
   <app-audio-player
     [src]="audioAddress()"
+    [range]="range()"
     [seekTo]="seekTo()"
     (positionChange)="progress.set($event)"
   />

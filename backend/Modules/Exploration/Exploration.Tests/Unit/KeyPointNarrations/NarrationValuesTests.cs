@@ -20,6 +20,19 @@ public class NarrationValuesTests
         create.Should().Throw<DomainException>();
     }
 
+    [Theory]
+    [InlineData(-1, 10)]
+    [InlineData(10, 10.5)]
+    [InlineData(10, 5)]
+    [InlineData(double.NaN, 10)]
+    [InlineData(0, double.PositiveInfinity)]
+    public void Trim_starts_within_the_recording_and_keeps_at_least_one_second(double start, double end)
+    {
+        var create = () => new AudioTrim(start, end);
+
+        create.Should().Throw<DomainException>();
+    }
+
     [Fact]
     public void Audio_can_play_exactly_two_minutes()
     {

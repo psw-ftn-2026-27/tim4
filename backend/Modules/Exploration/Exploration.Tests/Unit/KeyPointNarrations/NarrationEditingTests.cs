@@ -128,6 +128,58 @@ public class NarrationEditingTests
         add.Should().Throw<DomainException>();
     }
 
+    [Fact]
+    public void Trimmed_take_plays_only_its_trimmed_part()
+    {
+        var tour = CreateDraftTour();
+        var narration = AddRecordedTake(tour, tour.KeyPoints[0].Id, null);
+        var take = narration.Takes[0];
+
+        new NarrationEditing().TrimTake(tour, Author, narration, take.Id, new AudioTrim(5, 45));
+
+        take.PlayedDurationInSeconds.Should().Be(40);
+    }
+
+    [Fact]
+    public void Trim_cannot_end_after_the_recording()
+    {
+        var tour = CreateDraftTour();
+        var narration = AddRecordedTake(tour, tour.KeyPoints[0].Id, null);
+        var take = narration.Takes[0];
+
+        var trim = () => new NarrationEditing().TrimTake(tour, Author, narration, take.Id,
+            new AudioTrim(5, Audio.DurationInSeconds + 1));
+
+        trim.Should().Throw<DomainException>();
+        take.Trim.Should().BeNull();
+    }
+
+    [Fact]
+    public void Take_without_its_trim_plays_the_whole_recording_again()
+    {
+        var tour = CreateDraftTour();
+        var narration = AddRecordedTake(tour, tour.KeyPoints[0].Id, null);
+        var take = narration.Takes[0];
+        new NarrationEditing().TrimTake(tour, Author, narration, take.Id, new AudioTrim(5, 45));
+
+        new NarrationEditing().RemoveTakeTrim(tour, Author, narration, take.Id);
+
+        take.PlayedDurationInSeconds.Should().Be(Audio.DurationInSeconds);
+    }
+
+    [Fact]
+    public void Take_cannot_be_trimmed_once_the_tour_is_published()
+    {
+        var tour = CreateDraftTour();
+        var narration = AddRecordedTake(tour, tour.KeyPoints[0].Id, null);
+        var take = narration.Takes[0];
+        tour.Publish(new TourPricing(TourPricingType.Free, null), []);
+
+        var trim = () => new NarrationEditing().TrimTake(tour, Author, narration, take.Id, new AudioTrim(5, 45));
+
+        trim.Should().Throw<DomainException>();
+    }
+
     private static KeyPointNarration CreateNarrationWithTakes(Tour tour, int count)
     {
         var narration = AddRecordedTake(tour, tour.KeyPoints[0].Id, null);

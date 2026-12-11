@@ -18,7 +18,7 @@ public class NarrationAnalyticsQueryTests : BaseIntegrationTest
     {
         var client = Factory.CreateClientFor(WellKnownUsers.SecondExplorer, "explorer");
         var tour = TourSeed.PublishedVineyardsByBicycleEasy;
-        var start = TourSeed.VineyardsStartStoryWithActiveTake;
+        var start = TourSeed.VineyardsStartStoryWithActiveTrimmedTake;
         var cellar = TourSeed.VineyardsCellarStoryWithActiveGeneratedTake;
 
         var response = await client.GetAsync(AnalyticsUrl(tour.Id));
@@ -27,6 +27,7 @@ public class NarrationAnalyticsQueryTests : BaseIntegrationTest
         var body = await response.Content.ReadFromJsonAsync<TourListeningAnalyticsDto>(JsonOptions);
         body!.KeyPoints.Select(keyPoint => keyPoint.KeyPointId).Should().Equal(start.KeyPointId, cellar.KeyPointId);
         body.KeyPoints[1].Source.Should().Be(NarrationSource.Generated);
+        body.KeyPoints[0].DurationInSeconds.Should().Be(start.ActiveTake!.PlayedDurationInSeconds);
         body.KeyPoints[0].StopHeatmap.Should().HaveCount(ListeningAnalytics.HeatmapParts);
         body.WeakestKeyPointId.Should().Be(start.KeyPointId);
     }

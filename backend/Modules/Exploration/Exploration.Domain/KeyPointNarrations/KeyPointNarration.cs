@@ -58,6 +58,16 @@ public sealed class KeyPointNarration : AggregateRoot
         ActiveTakeId = GetTake(takeId).Id;
     }
 
+    internal void TrimTake(Guid takeId, AudioTrim trim)
+    {
+        GetTake(takeId).TrimTo(trim);
+    }
+
+    internal void RemoveTakeTrim(Guid takeId)
+    {
+        GetTake(takeId).RemoveTrim();
+    }
+
     public NarrationTake GetTake(Guid takeId) =>
         _takes.SingleOrDefault(take => take.Id == takeId)
         ?? throw new NotFoundException("Verzija priče ne postoji.");

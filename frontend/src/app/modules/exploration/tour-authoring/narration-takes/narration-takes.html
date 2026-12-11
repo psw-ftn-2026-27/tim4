@@ -53,11 +53,14 @@
             <p class="meta">
               {{ sourceLabels[take.source] }} · {{ seconds(take.durationInSeconds) }} ·
               {{ date(take.createdAt) }}
+              @if (range(take); as part) {
+                · skraćena na {{ seconds(part.end - part.start) }}
+              }
               @if (voice(take); as spoken) {
                 · {{ spoken }}
               }
             </p>
-            <audio controls preload="metadata" [src]="audioAddress(take)"></audio>
+            <app-audio-player [src]="audioAddress(take)" [range]="range(take)" />
             <p class="take__transcript">{{ take.transcript }}</p>
 
             @if (isDraft()) {
@@ -83,6 +86,7 @@
                 </div>
               } @else {
                 <div class="form-actions">
+                  <a class="button" [routerLink]="['takes', take.id, 'trim']">Skrati</a>
                   @if (take.id !== narration()?.activeTakeId) {
                     <button
                       class="button"

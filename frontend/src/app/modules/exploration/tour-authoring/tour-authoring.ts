@@ -12,6 +12,7 @@ import {
   SaveKeyPointDetailDto,
   TourDto,
   TransportTimeDto,
+  TrimNarrationTakeDto,
 } from '../api/exploration-api-types';
 
 const BASE_URL = '/api/exploration/tours';
@@ -157,6 +158,28 @@ export class TourAuthoring {
       this.http.put<void>(
         `${BASE_URL}/${tourId}/key-points/${keyPointId}/narration/active-take/${takeId}`,
         {},
+      ),
+    );
+  }
+
+  async trimNarrationTake(
+    tourId: string,
+    keyPointId: string,
+    takeId: string,
+    dto: TrimNarrationTakeDto,
+  ): Promise<void> {
+    await firstValueFrom(
+      this.http.put<void>(
+        `${BASE_URL}/${tourId}/key-points/${keyPointId}/narration/takes/${takeId}/trim`,
+        dto,
+      ),
+    );
+  }
+
+  async removeNarrationTakeTrim(tourId: string, keyPointId: string, takeId: string): Promise<void> {
+    await firstValueFrom(
+      this.http.delete<void>(
+        `${BASE_URL}/${tourId}/key-points/${keyPointId}/narration/takes/${takeId}/trim`,
       ),
     );
   }
