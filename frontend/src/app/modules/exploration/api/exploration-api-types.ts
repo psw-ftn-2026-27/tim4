@@ -306,3 +306,20 @@ export interface MyDetailsDto {
   mostMissedTour: MostMissedTourDto | null;
   lastFind: LastFindDto | null;
 }
+
+export interface ChallengeFunnelStepDto {
+  keyPointId: string;
+  keyPointName: string;
+  reachedCount: number;
+  unlockedCount: number;
+  unlockRate: number | null;
+  averageMinutesToUnlock: number | null;
+  abandonedWhileLockedCount: number;
+  isHardest: boolean;
+}
+
+export interface ChallengeFunnelDto {
+  tourId: string;
+  tourName: string;
+  steps: ChallengeFunnelStepDto[];
+}
