@@ -312,6 +312,9 @@ guide, with examples, is `backend/Modules/Jobs/README.md`.
 A module sends a mail through `IMailSender` in `Mail.Contracts`, never with its own SMTP code;
 the guide is `backend/Modules/Mail/README.md`.
 
+A module notifies a user through `INotificationsApi` in `Notifications.Contracts`, never with
+its own storage or display of notifications; the guide is `backend/Modules/Notifications/README.md`.
+
 ## Controllers
 
 Attribute-routed API controllers in `<Name>.Api`, one per use-case group, marked

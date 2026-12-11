@@ -2,6 +2,7 @@ import { httpResource } from '@angular/common/http';
 import { Component, computed, inject, signal } from '@angular/core';
 import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { Auth } from './core/auth/auth';
+import type { UnreadCountDto } from './core/notifications/my-notifications-dto';
 import type { ActiveTourDto } from './modules/exploration/api/exploration-api-types';
 import type { CartDto, WalletBalanceDto } from './modules/payment/api/payment-api-types';
 import { Analytics } from './shared/analytics/analytics';
@@ -54,6 +55,17 @@ export class App {
   // 204 No Content when no tour is in progress, which reads as null.
   private readonly activeTour = httpResource<ActiveTourDto | null>(
     this.explorerUrl('/api/exploration/tour-executions/active'),
+  );
+
+  // The unread count on the bell, for every signed-in role, read like the cart count.
+  private readonly unread = httpResource<UnreadCountDto>(() => {
+    this.router.lastSuccessfulNavigation();
+    this.barRefresh.changed();
+    return this.role() === 'guest' ? undefined : '/api/notifications/unread-count';
+  });
+
+  protected readonly unreadCount = computed(() =>
+    this.unread.hasValue() ? this.unread.value().count : 0,
   );
 
   protected readonly cartCount = computed(() =>

@@ -32,6 +32,8 @@ frontend/src/
                              register), home (the tourist's start page reads
                              module endpoints, see below), not-found, design-preview
                              (style guide), jobs (the administrator's jobs page),
+                             notifications (every signed-in user's notifications
+                             page, read by the bell in the bar),
                              app.routes.ts                                    [platform]
     shared/
       util/                  serverMessage; format: dates, numbers, lengths     [platform]
@@ -45,9 +47,10 @@ frontend/src/
                              see its README, example at /design-preview/map    [platform]
       analytics/             Analytics (Google Analytics 4): consent, page views,
                              the event catalog; see "Analytics" below          [platform]
-      bar/                   BarRefresh: a command that changes the cart, the
-                             balance or the tour in progress without leaving
-                             the page tells the bar to read them again         [platform]
+      bar/                   BarRefresh: a command that changes the unread
+                             notifications, the cart, the balance or the tour
+                             in progress without leaving the page tells the
+                             bar to read them again                            [platform]
       position/              PositionSimulation: the command that sets the tourist's
                              position; repeatEvery: a page's periodic check;
                              see its README, example at /design-preview/map    [platform]
@@ -168,7 +171,9 @@ construct means adding a lesson, so treat it as a platform decision.
   `httpResource`s that repeat after every navigation (`Router.lastSuccessfulNavigation`).
   It imports only those modules' `api/` types. A module never does this; a module's group
   service calls `BarRefresh.refresh()` (`shared/bar`) right after a command that changes the
-  cart, the balance or the tour in progress while the user stays on the page.
+  cart, the balance or the tour in progress while the user stays on the page. The shell
+  reads the platform's unread notification count for the bell the same way, for every
+  signed-in role, and the commands of `core/notifications` call `BarRefresh.refresh()` too.
 - The tourist's start page (`core/home/tourist-start`) is the second place outside a module
   that reads module endpoints: the tour in progress, the wallet and gift cards, the
   position and preference, published tours, and the three challenge maps, to answer "what

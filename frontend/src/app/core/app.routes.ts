@@ -5,6 +5,7 @@ import { Login } from './auth/login/login';
 import { Register } from './auth/register/register';
 import { JobList } from './jobs/job-list/job-list';
 import { NotFound } from './not-found/not-found';
+import { NotificationList } from './notifications/notification-list/notification-list';
 
 export const routes: Routes = [
   { path: '', component: Home },
@@ -29,6 +30,8 @@ export const routes: Routes = [
   },
   // The jobs of every module; its endpoints are administrator-only.
   { path: 'jobs', component: JobList, canActivate: [requireRole('administrator')] },
+  // The signed-in user's notifications from every module; open to every role.
+  { path: 'notifications', component: NotificationList, canActivate: [requireRole()] },
   {
     path: 'design-preview',
     loadChildren: () =>
