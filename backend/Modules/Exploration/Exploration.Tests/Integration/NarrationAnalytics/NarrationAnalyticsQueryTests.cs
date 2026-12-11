@@ -28,6 +28,9 @@ public class NarrationAnalyticsQueryTests : BaseIntegrationTest
         body!.KeyPoints.Select(keyPoint => keyPoint.KeyPointId).Should().Equal(start.KeyPointId, cellar.KeyPointId);
         body.KeyPoints[1].Source.Should().Be(NarrationSource.Generated);
         body.KeyPoints[0].DurationInSeconds.Should().Be(start.ActiveTake!.PlayedDurationInSeconds);
+        body.KeyPoints[0].TrimStartInSeconds.Should().Be(start.ActiveTake.Trim!.StartInSeconds);
+        body.KeyPoints[0].TrimEndInSeconds.Should().Be(start.ActiveTake.Trim.EndInSeconds);
+        body.KeyPoints[1].TrimStartInSeconds.Should().BeNull();
         body.KeyPoints[0].StopHeatmap.Should().HaveCount(ListeningAnalytics.HeatmapParts);
         body.WeakestKeyPointId.Should().Be(start.KeyPointId);
     }

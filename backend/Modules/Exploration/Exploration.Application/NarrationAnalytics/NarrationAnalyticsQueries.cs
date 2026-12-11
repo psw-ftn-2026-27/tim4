@@ -50,6 +50,8 @@ public sealed class NarrationAnalyticsQueries
                     take.Source,
                     take.Audio.Address,
                     take.PlayedDurationInSeconds,
+                    take.Trim?.StartInSeconds,
+                    take.Trim?.EndInSeconds,
                     keyPoint.ReachedCount,
                     keyPoint.PlayCount,
                     keyPoint.CompletionRate,

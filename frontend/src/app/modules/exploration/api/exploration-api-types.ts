@@ -341,6 +341,8 @@ export interface KeyPointListeningAnalyticsDto {
   source: NarrationSource;
   audioFileName: string;
   durationInSeconds: number;
+  trimStartInSeconds: number | null;
+  trimEndInSeconds: number | null;
   reachedCount: number;
   playCount: number;
   completionRate: number | null;

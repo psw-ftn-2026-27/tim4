@@ -1,28 +1,25 @@
 import { httpResource } from '@angular/common/http';
-import { Component, computed, input } from '@angular/core';
+import { Component, computed, input, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { decodePeaks } from '../../../../shared/audio/decode-peaks';
 import { formatNumber, formatProgress } from '../../../../shared/util/format';
 import {
   KeyPointListeningAnalyticsDto,
   TourListeningAnalyticsDto,
 } from '../../api/exploration-api-types';
+import { HeatmapStrip, ListeningDetail } from '../listening-detail/listening-detail';
 import { SOURCE_LABELS } from '../narration-takes/narration-takes';
+import { DecodedSound } from '../take-preview/take-preview';
 
-// One strip of a story's heatmap: the stretch of the story it covers and how many tourists
-// stopped listening in it.
-interface HeatmapStrip {
-  from: string;
-  to: string;
-  stops: number;
-  // From 0 (no stops) to 1 (the most stops of the story), the strip's colour strength.
-  strength: number;
-}
+// How many bars the waveform has.
+const PEAK_COUNT = 160;
 
 // How tourists listen to the stories of the author's published tour: six figures for each key
 // point with a story, the author's own voice against generated audio, the weakest story, and
 // where in each story listeners stop. The server computes every figure; the page only shows them.
+// A row opens to the story's waveform with its heatmap under it, to hear where tourists stop.
 @Component({
-  imports: [RouterLink],
+  imports: [ListeningDetail, RouterLink],
   selector: 'app-listening-analytics',
   styleUrl: './listening-analytics.scss',
   templateUrl: './listening-analytics.html',
@@ -38,6 +35,12 @@ export class ListeningAnalytics {
   protected readonly keyPoints = computed(() =>
     this.analytics.hasValue() ? this.analytics.value().keyPoints : [],
   );
+
+  // The key point whose row is open; one at a time.
+  protected readonly openKeyPointId = signal<string | null>(null);
+  // Each story's waveform, read once from its sound when its row first opens.
+  protected readonly sounds = signal<Record<string, DecodedSound>>({});
+  protected readonly failedSounds = signal<string[]>([]);
 
   protected readonly sourceLabels = SOURCE_LABELS;
   protected readonly formatNumber = formatNumber;
@@ -61,10 +64,36 @@ export class ListeningAnalytics {
     const most = Math.max(...keyPoint.stopHeatmap);
     const partSeconds = keyPoint.durationInSeconds / parts;
     return keyPoint.stopHeatmap.map((stops, index) => ({
+      start: index * partSeconds,
       from: formatNumber(index * partSeconds),
       to: formatNumber((index + 1) * partSeconds),
       stops,
       strength: most === 0 ? 0 : stops / most,
     }));
+  }
+
+  protected async toggle(keyPoint: KeyPointListeningAnalyticsDto): Promise<void> {
+    if (this.openKeyPointId() === keyPoint.keyPointId) {
+      this.openKeyPointId.set(null);
+      return;
+    }
+    this.openKeyPointId.set(keyPoint.keyPointId);
+    await this.readSound(keyPoint);
+  }
+
+  private async readSound(keyPoint: KeyPointListeningAnalyticsDto): Promise<void> {
+    const id = keyPoint.keyPointId;
+    if (this.sounds()[id] || this.failedSounds().includes(id)) {
+      return;
+    }
+    try {
+      const decoded = await decodePeaks(
+        `/api/exploration/narration-audio/${keyPoint.audioFileName}`,
+        PEAK_COUNT,
+      );
+      this.sounds.update((sounds) => ({ ...sounds, [id]: decoded }));
+    } catch {
+      this.failedSounds.update((failed) => [...failed, id]);
+    }
   }
 }
