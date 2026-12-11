@@ -1,0 +1,19 @@
+<div class="page--narrow stack">
+  <a class="back-link" routerLink="/games/admin/treasure-hunts">← Potrage</a>
+  <div class="page-header">
+    <h1>Nova potraga</h1>
+  </div>
+  <p class="meta">
+    Potraga je niz izazova: prvo kviz, čija je lokacija početna tačka potrage, a zatim najmanje dva
+    lokacijska izazova. Redni broj izazova je njegovo mesto u formi.
+  </p>
+
+  <div class="card">
+    <app-treasure-hunt-form
+      [huntForm]="form"
+      [pending]="pending()"
+      [error]="error()"
+      (save)="save($event)"
+    />
+  </div>
+</div>

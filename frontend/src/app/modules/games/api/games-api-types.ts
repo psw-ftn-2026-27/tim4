@@ -107,6 +107,101 @@ export interface CheckLocationDto {
   longitude: number | null;
 }
 
+export type TreasureHuntStatus = 'Draft' | 'Published' | 'Retired' | 'Archived';
+
+export interface TreasureHuntDto {
+  id: string;
+  name: string;
+  status: TreasureHuntStatus;
+  xpReward: number;
+}
+
+export interface TreasureHuntDetailsDto {
+  id: string;
+  name: string;
+  description: string;
+  xpReward: number;
+  status: TreasureHuntStatus;
+  quiz: HuntQuizDto;
+  locationChallenges: HuntLocationChallengeDto[];
+}
+
+export interface HuntQuizDto {
+  questions: HuntQuestionDto[];
+  latitude: number;
+  longitude: number;
+  rangeInMeters: number;
+}
+
+export interface HuntQuestionDto {
+  id: string;
+  text: string;
+  options: HuntAnswerOptionDto[];
+}
+
+export interface HuntAnswerOptionDto {
+  text: string;
+  isCorrect: boolean;
+}
+
+export interface HuntLocationChallengeDto {
+  orderNumber: number;
+  startLatitude: number;
+  startLongitude: number;
+  hiddenLocations: HuntHiddenLocationDto[];
+}
+
+export interface HuntHiddenLocationDto {
+  pointId: string;
+  latitude: number;
+  longitude: number;
+  imageAddress: string;
+}
+
+export interface TreasureHuntContentDto {
+  name: string;
+  description: string;
+  xpReward: number;
+  quiz: HuntQuizContentDto;
+  locationChallenges: HuntLocationChallengeContentDto[] | null;
+}
+
+export interface HuntQuizContentDto {
+  questions: HuntQuestionContentDto[] | null;
+  latitude: number;
+  longitude: number;
+  rangeInMeters: number;
+}
+
+export interface HuntQuestionContentDto {
+  text: string;
+  options: HuntAnswerOptionDto[] | null;
+}
+
+export interface HuntLocationChallengeContentDto {
+  startLatitude: number | null;
+  startLongitude: number | null;
+  hiddenLocations: HuntHiddenLocationContentDto[] | null;
+}
+
+export interface HuntHiddenLocationContentDto {
+  latitude: number | null;
+  longitude: number | null;
+  image: File | null;
+  pointId: string | null;
+}
+
+export type HuntPricingType = 'Free' | 'Paid';
+
+export interface PublishTreasureHuntDto {
+  pricingType: HuntPricingType | null;
+  pricingAmount: number | null;
+}
+
+export interface ArchivedHuntDto {
+  awardedBadgeCount: number;
+}
+
 export interface LocationChallengePlayDto {
   challenge: LocationChallengeDto;
   attempt: LocationChallengeProgressDto | null;
@@ -227,6 +322,16 @@ export interface TitleProgressDto {
   thresholds: TitleThresholdDto[];
 }
 
+export interface BadgeDto {
+  id: string;
+  name: string;
+  imageUrl: string;
+  place: number;
+  huntId: string;
+  huntName: string;
+  awardedAt: string;
+}
+
 export type GoalType =
   'Experience' | 'SocialChallenges' | 'Quizzes' | 'LocationChallenges' | 'TreasureHunts';
 export type GoalStatus = 'Active' | 'Fulfilled' | 'Expired';
@@ -259,4 +364,94 @@ export interface CreateGoalDto {
 export interface UpdateGoalDto {
   target: number;
   deadline: string;
+}
+
+export interface PublishedTreasureHuntDto {
+  id: string;
+  name: string;
+  description: string;
+  xpReward: number;
+  challengeCount: number;
+  price: number | null;
+  isPurchased: boolean;
+}
+
+export interface TreasureHuntPlayDto {
+  id: string;
+  name: string;
+  description: string;
+  xpReward: number;
+  challengeCount: number;
+  price: number | null;
+  isPurchased: boolean;
+  isRetired: boolean;
+  startPoint: HuntStartPointDto | null;
+  attempt: HuntAttemptDto | null;
+}
+
+export interface HuntStartPointDto {
+  latitude: number;
+  longitude: number;
+  rangeInMeters: number;
+}
+
+export type TreasureHuntAttemptStatus = 'InProgress' | 'Completed' | 'Abandoned';
+
+export interface HuntAttemptDto {
+  status: TreasureHuntAttemptStatus;
+  deadline: string;
+  startedAt: string;
+  currentOrder: number;
+  quiz: HuntQuizPlayDto | null;
+  locationChallenges: HuntLocationChallengePlayDto[];
+  completion: HuntCompletionDto | null;
+}
+
+export interface HuntQuizPlayDto {
+  questions: HuntQuizQuestionDto[];
+  answeredCount: number;
+  correctAnswerCount: number;
+  isRoundFailed: boolean;
+}
+
+export interface HuntQuizQuestionDto {
+  id: string;
+  text: string;
+  options: string[];
+}
+
+export interface HuntLocationChallengePlayDto {
+  orderNumber: number;
+  isSolved: boolean;
+  points: HuntPointPlayDto[];
+}
+
+export interface HuntPointPlayDto {
+  pointId: string;
+  imageAddress: string;
+  isFound: boolean;
+}
+
+// duration is a TimeSpan, which the server writes as "[d.]hh:mm:ss[.fffffff]".
+export interface HuntCompletionDto {
+  completedAt: string;
+  duration: string;
+  earnedXp: number;
+  newTitle: PlayerTitle | null;
+}
+
+export interface LeaderboardEntryDto {
+  userId: string;
+  email: string | null;
+  duration: string;
+  completedAt: string;
+}
+
+export interface HuntPositionDto {
+  latitude: number;
+  longitude: number;
+}
+
+export interface HuntQuestionAnswerDto {
+  selectedOptions: number[] | null;
 }

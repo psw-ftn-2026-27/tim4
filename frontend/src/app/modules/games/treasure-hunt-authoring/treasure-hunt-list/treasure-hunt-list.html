@@ -1,0 +1,230 @@
+<app-admin-tabs
+  current="hunt"
+  actionLabel="Nova potraga"
+  actionLink="/games/admin/treasure-hunts/create"
+/>
+
+@if (notice(); as message) {
+  <p class="notice notice--success" role="status">✓ {{ message }}</p>
+}
+
+@if (hunts.error()) {
+  <div class="state state--error" role="alert">
+    <strong>Potrage nisu učitane.</strong>
+    <button class="button" type="button" (click)="hunts.reload()">Pokušaj ponovo</button>
+  </div>
+} @else if (!hunts.hasValue()) {
+  <p class="state" role="status">Učitavanje potraga…</p>
+} @else if (hunts.value(); as list) {
+  @if (list.length === 0) {
+    <div class="state">
+      <strong>Još nema potraga.</strong>
+      <span>Potraga je niz izazova: prvo kviz, a zatim najmanje dva lokacijska izazova.</span>
+    </div>
+  } @else {
+    <div class="table-wrap">
+      <table class="table">
+        <thead>
+          <tr>
+            <th scope="col">Naziv</th>
+            <th scope="col" class="col-fit">Stanje</th>
+            <th scope="col" class="col-fit">Nagrada</th>
+            <th scope="col" class="col-actions" colspan="2">Radnje</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (hunt of list; track hunt.id) {
+            <tr>
+              <td>
+                <a [routerLink]="['/games/admin/treasure-hunts', hunt.id]">{{ hunt.name }}</a>
+              </td>
+              <td class="col-fit">
+                <span [class]="statusLabels[hunt.status].badge">{{
+                  statusLabels[hunt.status].label
+                }}</span>
+              </td>
+              <td class="col-fit">
+                <span class="badge badge--xp">★ {{ hunt.xpReward }} XP</span>
+              </td>
+              @if (isOpen(hunt.id, 'publish')) {
+                <td colspan="2">
+                  <form class="stack" novalidate (submit)="publish($event, hunt.id)">
+                    <div class="field">
+                      <span>Da li se potraga „{{ hunt.name }}” plaća?</span>
+                      <label class="choice">
+                        <input type="radio" value="Free" [formField]="pricingForm.pricingType" />
+                        Besplatna
+                      </label>
+                      <label class="choice">
+                        <input type="radio" value="Paid" [formField]="pricingForm.pricingType" />
+                        Plaća se
+                      </label>
+                      @if (
+                        pricingForm.pricingType().dirty() || pricingForm.pricingType().touched()
+                      ) {
+                        @for (
+                          message of pricingForm.pricingType().errors().slice(0, 1);
+                          track $index
+                        ) {
+                          <p class="error">{{ message.message }}</p>
+                        }
+                      }
+                    </div>
+
+                    @if (pricingForm.pricingType().value() === 'Paid') {
+                      <div class="field">
+                        <label for="hunt-price">Cena (EC)</label>
+                        <input
+                          id="hunt-price"
+                          type="number"
+                          step="1"
+                          [formField]="pricingForm.amount"
+                          [attr.aria-invalid]="
+                            (pricingForm.amount().dirty() || pricingForm.amount().touched()) &&
+                            pricingForm.amount().invalid()
+                          "
+                        />
+                        @if (pricingForm.amount().dirty() || pricingForm.amount().touched()) {
+                          @for (
+                            message of pricingForm.amount().errors().slice(0, 1);
+                            track $index
+                          ) {
+                            <p class="error">{{ message.message }}</p>
+                          }
+                        }
+                      </div>
+                    }
+
+                    <div class="form-actions">
+                      <button class="button button--primary" type="submit" [disabled]="pending()">
+                        Objavi
+                      </button>
+                      <button
+                        class="button"
+                        type="button"
+                        [disabled]="pending()"
+                        (click)="cancel()"
+                      >
+                        Odustani
+                      </button>
+                    </div>
+                    @if (error(); as message) {
+                      <p class="error" role="alert">⚠ {{ message }}</p>
+                    }
+                  </form>
+                </td>
+              } @else if (isOpen(hunt.id, 'retire')) {
+                <td colspan="2">
+                  <div class="confirm">
+                    <p>Povući potragu „{{ hunt.name }}”? Ovo ne može da se poništi.</p>
+                    <button
+                      class="button button--danger"
+                      type="button"
+                      [disabled]="pending()"
+                      (click)="retire(hunt.id)"
+                    >
+                      Povuci
+                    </button>
+                    <button class="button" type="button" [disabled]="pending()" (click)="cancel()">
+                      Odustani
+                    </button>
+                  </div>
+                  @if (error(); as message) {
+                    <p class="error" role="alert">⚠ {{ message }}</p>
+                  }
+                </td>
+              } @else if (isOpen(hunt.id, 'archive')) {
+                <td colspan="2">
+                  <div class="confirm">
+                    <p>Arhivirati potragu „{{ hunt.name }}”? Ovo ne može da se poništi.</p>
+                    <button
+                      class="button button--danger"
+                      type="button"
+                      [disabled]="pending()"
+                      (click)="archive(hunt.id)"
+                    >
+                      Arhiviraj
+                    </button>
+                    <button class="button" type="button" [disabled]="pending()" (click)="cancel()">
+                      Odustani
+                    </button>
+                  </div>
+                  @if (error(); as message) {
+                    <p class="error" role="alert">⚠ {{ message }}</p>
+                  }
+                </td>
+              } @else if (isOpen(hunt.id, 'delete')) {
+                <td colspan="2">
+                  <div class="confirm">
+                    <p>Obrisati potragu „{{ hunt.name }}”? Ovo ne može da se poništi.</p>
+                    <button
+                      class="button button--danger"
+                      type="button"
+                      [disabled]="pending()"
+                      (click)="remove(hunt.id)"
+                    >
+                      Obriši
+                    </button>
+                    <button class="button" type="button" [disabled]="pending()" (click)="cancel()">
+                      Odustani
+                    </button>
+                  </div>
+                  @if (error(); as message) {
+                    <p class="error" role="alert">⚠ {{ message }}</p>
+                  }
+                </td>
+              } @else {
+                <td class="col-actions">
+                  @switch (hunt.status) {
+                    @case ('Draft') {
+                      <button
+                        class="button"
+                        type="button"
+                        [disabled]="pending()"
+                        (click)="ask(hunt.id, 'publish')"
+                      >
+                        Objavi…
+                      </button>
+                    }
+                    @case ('Published') {
+                      <button
+                        class="button"
+                        type="button"
+                        [disabled]="pending()"
+                        (click)="ask(hunt.id, 'retire')"
+                      >
+                        Povuci…
+                      </button>
+                    }
+                    @case ('Retired') {
+                      <button
+                        class="button"
+                        type="button"
+                        [disabled]="pending()"
+                        (click)="ask(hunt.id, 'archive')"
+                      >
+                        Arhiviraj…
+                      </button>
+                    }
+                  }
+                </td>
+                <td class="col-actions">
+                  @if (hunt.status === 'Draft' || hunt.status === 'Archived') {
+                    <button
+                      class="button"
+                      type="button"
+                      [disabled]="pending()"
+                      (click)="ask(hunt.id, 'delete')"
+                    >
+                      Obriši…
+                    </button>
+                  }
+                </td>
+              }
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+}

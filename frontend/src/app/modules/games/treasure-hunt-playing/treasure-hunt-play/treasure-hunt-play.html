@@ -1,0 +1,343 @@
+<a class="back-link" routerLink="/games/treasure-hunts">← Potrage za blagom</a>
+
+@if (huntMissing()) {
+  <div class="state">
+    <strong>Potraga nije pronađena.</strong>
+    <a class="button" routerLink="/games/treasure-hunts">Potrage za blagom</a>
+  </div>
+} @else if (hunt.error()) {
+  <div class="state state--error" role="alert">
+    <strong>Potraga nije učitana.</strong>
+    <button class="button" type="button" (click)="hunt.reload()">Pokušaj ponovo</button>
+  </div>
+} @else if (!hunt.hasValue()) {
+  <p class="state" role="status">Učitavanje potrage…</p>
+} @else {
+  @let data = hunt.value();
+  @if (!data.startPoint) {
+    <!-- ===== Not purchased: the basics, the leaderboard and the cart ===== -->
+    <section class="locked">
+      <div class="page-header">
+        <h1>{{ data.name }}</h1>
+        <button
+          class="button button--primary"
+          type="button"
+          [disabled]="pending() || cartAdded()"
+          (click)="addToCart()"
+        >
+          Dodaj u korpu
+        </button>
+      </div>
+      @if (cartError(); as message) {
+        <p class="error" role="alert">⚠ {{ message }}</p>
+      }
+      @if (cartAdded()) {
+        <p class="notice notice--success" role="status">
+          ✓ Potraga je dodata u korpu. <a routerLink="/payment/cart">Otvori korpu</a>
+        </p>
+      }
+      <p class="facts">
+        <span class="badge badge--xp">★ {{ data.xpReward }} XP</span>
+        <span class="badge badge--ec">{{ data.price }} EC</span>
+        <span class="meta">Izazova: {{ data.challengeCount }}</span>
+      </p>
+      <p>{{ data.description }}</p>
+      <p class="meta">
+        Početnu tačku i izazove potrage vidite kada je kupite.
+      </p>
+
+      <h2>Rang lista</h2>
+      @if (leaderboard.error()) {
+        <div class="state state--error" role="alert">
+          <strong>Rang lista nije učitana.</strong>
+          <button class="button" type="button" (click)="leaderboard.reload()">Pokušaj ponovo</button>
+        </div>
+      } @else if (!leaderboard.hasValue()) {
+        <p class="state" role="status">Učitavanje rang liste…</p>
+      } @else {
+        <app-hunt-leaderboard
+          [rows]="leaderboardRows()"
+          [page]="leaderboardPage()"
+          [pageCount]="leaderboardPageCount()"
+          (pageChange)="changeLeaderboardPage($event)"
+        />
+      }
+    </section>
+  } @else {
+    <!-- ===== Free or purchased: the hunt beside its map ===== -->
+    <div class="split">
+      <section class="split__side" aria-labelledby="hunt-title">
+        <header class="head">
+          <span class="kind">Potraga za blagom</span>
+          <h1 id="hunt-title">{{ data.name }}</h1>
+          <p class="facts">
+            <span class="badge badge--xp">★ {{ data.xpReward }} XP</span>
+            <span class="meta">Izazova: {{ data.challengeCount }}</span>
+          </p>
+        </header>
+
+        @if (isAbandoned()) {
+          <p class="notice" role="status">Potraga je napuštena. Možete je započeti ponovo.</p>
+        }
+        @if (feedback(); as message) {
+          <p class="notice notice--success" role="status">✓ {{ message }}</p>
+        }
+        @if (positionError(); as message) {
+          <p class="error" role="alert">⚠ {{ message }}</p>
+        }
+        @if (position.error()) {
+          <div class="state state--error" role="alert">
+            <strong>Pozicija nije učitana.</strong>
+            <button class="button" type="button" (click)="position.reload()">Pokušaj ponovo</button>
+          </div>
+        }
+
+        <div class="split__list steps">
+          @if (attempt(); as run) {
+            @if (run.status === 'Completed' && run.completion; as completion) {
+              <!-- ===== Completed ===== -->
+              <div class="won" role="status">
+                <span class="won__xp">+{{ completion.earnedXp }} XP</span>
+                <strong>Čestitamo, potraga je završena!</strong>
+                <p>
+                  Trajanje: {{ durationText(completion.duration) }}. Završeno
+                  {{ formatDateTime(completion.completedAt) }}.
+                </p>
+                @if (completion.newTitle; as title) {
+                  <p>Dostigli ste novu titulu „{{ titleLabels[title] }}“.</p>
+                }
+              </div>
+            } @else {
+              <!-- ===== In progress ===== -->
+              <div class="progress">
+                <span class="progress__bar" aria-hidden="true">
+                  <span
+                    class="progress__fill"
+                    [style.width.%]="((run.currentOrder - 1) / data.challengeCount) * 100"
+                  ></span>
+                </span>
+                <span>Izazov {{ run.currentOrder }} od {{ data.challengeCount }}</span>
+              </div>
+              <p class="meta">Sledeći izazov rešite do {{ formatDateTime(run.deadline) }}.</p>
+              @if (confirmingAbandon()) {
+                <div class="confirm" role="group" aria-label="Potvrda napuštanja potrage">
+                  <p>Napustiti potragu? Napredak se gubi.</p>
+                  <button
+                    class="button button--danger"
+                    type="button"
+                    [disabled]="pending()"
+                    (click)="abandon()"
+                  >
+                    Napusti
+                  </button>
+                  <button
+                    class="button"
+                    type="button"
+                    [disabled]="pending()"
+                    (click)="confirmingAbandon.set(false); abandonError.set(null)"
+                  >
+                    Odustani
+                  </button>
+                  @if (abandonError(); as message) {
+                    <p class="error" role="alert">⚠ {{ message }}</p>
+                  }
+                </div>
+              } @else {
+                <div class="form-actions">
+                  <button
+                    class="button"
+                    type="button"
+                    [disabled]="pending()"
+                    (click)="confirmingAbandon.set(true)"
+                  >
+                    Napusti potragu…
+                  </button>
+                </div>
+              }
+              <p class="meta">
+                Potraga je započeta {{ formatDateTime(run.startedAt) }}; vreme teče dok je ne
+                završite.
+              </p>
+
+              @if (!run.quiz) {
+                <ul class="solved">
+                  <li>✓ Kviz je rešen</li>
+                  @for (challenge of solvedChallenges(); track challenge.orderNumber) {
+                    <li>✓ Izazov {{ challenge.orderNumber }} je rešen</li>
+                  }
+                </ul>
+              }
+
+              @if (run.quiz; as quiz) {
+                <!-- ===== The quiz ===== -->
+                @if (question(); as current) {
+                  <fieldset class="question">
+                    <legend>
+                      <span class="meta">
+                        Pitanje {{ (questionIndex() ?? 0) + 1 }} od {{ quiz.questions.length }}
+                      </span>
+                      <span class="question__text">{{ current.text }}</span>
+                    </legend>
+                    <p class="meta">Označite sve tačne odgovore. Može ih biti više od jednog.</p>
+                    <div class="options">
+                      @for (option of current.options; track $index) {
+                        <label class="option" [class.option--on]="selected().includes($index)">
+                          <input
+                            type="checkbox"
+                            [checked]="selected().includes($index)"
+                            (change)="toggle($index)"
+                          />
+                          <span>{{ option }}</span>
+                        </label>
+                      }
+                    </div>
+                    <div class="form-actions">
+                      <button
+                        class="button button--primary"
+                        type="button"
+                        [disabled]="pending() || selected().length === 0"
+                        (click)="answer(current.id)"
+                      >
+                        Odgovori
+                      </button>
+                      @if (answerError(); as message) {
+                        <p class="error" role="alert">⚠ {{ message }}</p>
+                      }
+                    </div>
+                  </fieldset>
+                  <p class="meta">
+                    Kviz je rešen kada tačno odgovorite na najmanje polovinu pitanja.
+                  </p>
+                } @else if (quiz.isRoundFailed) {
+                  <div class="notice notice--muted" role="status">
+                    Kviz nije rešen: tačno ste odgovorili na {{ quiz.correctAnswerCount }} od
+                    {{ quiz.questions.length }} pitanja, a potrebna je najmanje polovina. Vreme
+                    potrage teče.
+                  </div>
+                  <button class="button button--primary" type="button" (click)="retry()">
+                    Pokušaj ponovo
+                  </button>
+                }
+              } @else if (currentChallenge(); as challenge) {
+                <!-- ===== The current location challenge ===== -->
+                <h2>Izazov {{ challenge.orderNumber }}: skrivena mesta</h2>
+                <div class="progress">
+                  <span class="progress__bar" aria-hidden="true">
+                    <span
+                      class="progress__fill"
+                      [style.width.%]="(foundCount() / challenge.points.length) * 100"
+                    ></span>
+                  </span>
+                  <span>{{ foundCount() }} od {{ challenge.points.length }} mesta pronađeno</span>
+                </div>
+                <p class="meta">
+                  Na mapi kliknite na mesto sa fotografije, pa kliknite „Ovde sam” ispod nje. Mesto
+                  se priznaje ako ste na najviše 20 m od skrivene tačke.
+                </p>
+                @if (savedPosition() === null) {
+                  <p class="meta">
+                    📍 Pozicija nije postavljena — kliknite na mapu da označite gde se nalazite.
+                  </p>
+                }
+                <ul class="photos">
+                  @for (point of challenge.points; track point.pointId; let number = $index) {
+                    <li class="photo" [class.photo--found]="point.isFound">
+                      <img
+                        [src]="point.imageAddress"
+                        [alt]="'Fotografija skrivenog mesta ' + (number + 1)"
+                        loading="lazy"
+                      />
+                      <span class="photo__foot">
+                        <strong>Mesto {{ number + 1 }}</strong>
+                        @if (point.isFound) {
+                          <span class="badge badge--success">✓ Pronađeno</span>
+                        } @else {
+                          <button
+                            class="button"
+                            type="button"
+                            [disabled]="!canSendPosition()"
+                            [attr.aria-label]="'Ovde sam, mesto ' + (number + 1)"
+                            (click)="check(point.pointId)"
+                          >
+                            Ovde sam
+                          </button>
+                        }
+                      </span>
+                      @if (checkError(); as failure) {
+                        @if (failure.pointId === point.pointId) {
+                          <p class="error photo__error" role="alert">⚠ {{ failure.message }}</p>
+                        }
+                      }
+                    </li>
+                  }
+                </ul>
+              }
+            }
+          } @else {
+            <!-- ===== Not started ===== -->
+            <p>{{ data.description }}</p>
+            <ol class="rules">
+              <li>
+                Stanite na početnu tačku potrage (do {{ data.startPoint.rangeInMeters }} m od nje).
+              </li>
+              <li>Započnite potragu: prvi izazov je kviz, a vreme počinje da teče.</li>
+              <li>Svaki rešen izazov otkriva fotografije skrivenih mesta sledećeg.</li>
+            </ol>
+            @if (savedPosition() === null) {
+              <p class="meta">
+                📍 Pozicija nije postavljena — kliknite na mapu da označite gde se nalazite.
+              </p>
+            }
+            @if (data.isRetired) {
+              <p class="notice notice--muted" role="status">
+                Potraga je povučena i ne može se ponovo započeti.
+              </p>
+            } @else {
+              <div class="form-actions">
+                <button
+                  class="button button--primary"
+                  type="button"
+                  [disabled]="!canSendPosition()"
+                  (click)="start()"
+                >
+                  Započni potragu
+                </button>
+                @if (startError(); as message) {
+                  <p class="error" role="alert">⚠ {{ message }}</p>
+                }
+              </div>
+            }
+          }
+
+          <h2>Rang lista</h2>
+          @if (leaderboard.error()) {
+            <div class="state state--error" role="alert">
+              <strong>Rang lista nije učitana.</strong>
+              <button class="button" type="button" (click)="leaderboard.reload()">Pokušaj ponovo</button>
+            </div>
+          } @else if (!leaderboard.hasValue()) {
+            <p class="state" role="status">Učitavanje rang liste…</p>
+          } @else {
+            <app-hunt-leaderboard
+              [rows]="leaderboardRows()"
+              [page]="leaderboardPage()"
+              [pageCount]="leaderboardPageCount()"
+              (pageChange)="changeLeaderboardPage($event)"
+            />
+          }
+        </div>
+      </section>
+
+      <aside class="split__map" aria-label="Mapa potrage">
+        <app-location-map
+          [locations]="locations()"
+          [fill]="true"
+          [area]="area()"
+          [position]="savedPosition()"
+          [selectable]="!busy() && attempt()?.status !== 'Completed'"
+          (selectedChange)="setPosition($event)"
+        />
+      </aside>
+    </div>
+  }
+}
