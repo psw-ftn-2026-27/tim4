@@ -1,0 +1,117 @@
+<a class="back-link" routerLink="/payment/administration/refunds">Zahtevi za povracaj</a>
+<div class="page-header"><h1>Obrada zahteva za povracaj</h1></div>
+@if (notice(); as message) {
+  <p class="notice notice--success" role="status">{{ message }}</p>
+}
+@if (detail.error()) {
+  <div class="state state--error" role="alert">
+    <strong>{{ serverMessage(detail.error(), 'Zahtev nije ucitan.') }}</strong>
+    <button class="button" type="button" (click)="detail.reload()">Pokusaj ponovo</button>
+  </div>
+} @else if (!detail.hasValue()) {
+  <p class="state" role="status">Ucitavanje zahteva...</p>
+} @else {
+  <div class="stack">
+    <section class="card stack">
+      <h2>{{ detail.value().request.name }}</h2>
+      <p>Kupac: {{ detail.value().buyerEmail ?? detail.value().buyerId }}</p>
+      <p>
+        <span [class]="statuses[detail.value().request.status].badge">{{ statuses[detail.value().request.status].label }}</span>
+        <span class="badge badge--ec">{{ number(detail.value().request.paidAmount) }} EC placeno</span>
+      </p>
+      <p class="meta">Kupovina: {{ dateTime(detail.value().request.purchasedAt) }}</p>
+      <p class="meta">Zahtev: {{ dateTime(detail.value().request.submittedAt) }}</p>
+      <h3>{{ reasons[detail.value().request.reason] }}</h3>
+      <p class="text">{{ detail.value().request.description }}</p>
+      @if (detail.value().request.reason === 'PersonalCircumstances') {
+        <p class="notice notice--muted">
+          @if (detail.value().tourStarted === null) {
+            Provera pocetka ture trenutno nije dostupna.
+          } @else {
+            {{ detail.value().tourStarted ? 'Kupac je zapoceo turu.' : 'Kupac nije zapoceo turu.' }}
+          }
+        </p>
+      }
+      @if (detail.value().request.decisionExplanation; as explanation) {
+        <h3>Obrazlozenje odluke</h3>
+        <p class="text">{{ explanation }}</p>
+        @if (detail.value().request.decidedAt; as decidedAt) {
+          <p class="meta">Odluka doneta: {{ dateTime(decidedAt) }}</p>
+        }
+      }
+    </section>
+    <section class="stack" aria-labelledby="conversation-title">
+      <div class="conversation__head">
+        <h2 id="conversation-title">Prepiska</h2>
+        <button class="button" type="button" [disabled]="pending()" (click)="detail.reload()">Osvezi</button>
+      </div>
+      @for (message of detail.value().request.messages; track message.id) {
+        <article class="card">
+          <p class="meta">{{ message.senderId === detail.value().buyerId ? 'Kupac' : 'Administrator' }} - {{ dateTime(message.sentAt) }}</p>
+          <p class="text">{{ message.content }}</p>
+        </article>
+      } @empty {
+        <p class="state">Jos nema poruka uz ovaj zahtev.</p>
+      }
+      @if (messageError(); as error) {
+        <p class="error" role="alert">{{ error }}</p>
+      }
+      @if (detail.value().request.status === 'Pending') {
+        <p class="meta">Rok za odgovor kupca: {{ dateTime(detail.value().request.responseDeadline) }}</p>
+        <form class="stack" (submit)="send($event)">
+          <div class="field">
+            <label for="clarification">Pitanje kupcu</label>
+            <textarea id="clarification" rows="4" [formField]="message.content" [attr.aria-invalid]="(message.content().dirty() || message.content().touched()) && !message.content().valid()"></textarea>
+            @if (message.content().dirty() || message.content().touched()) {
+              @for (error of message.content().errors(); track $index) {
+                <p class="error">{{ error.message }}</p>
+              }
+            }
+          </div>
+          <div class="form-actions">
+            <button class="button button--primary" type="submit" [disabled]="pending()">Posalji pitanje</button>
+          </div>
+        </form>
+      }
+    </section>
+    <section class="card stack" aria-labelledby="decision-title">
+      <h2 id="decision-title">Odluka</h2>
+      @if (decisionError(); as error) {
+        <p class="error" role="alert">{{ error }}</p>
+      }
+      @if (detail.value().request.status === 'Pending') {
+        @if (!detail.value().canDecide) {
+          <p class="notice notice--muted">Sacekajte odgovor kupca ili istek roka za odgovor. Ako je rok upravo istekao, osvezite zahtev.</p>
+        }
+        @if (detail.value().approvalUnavailableReason; as reason) {
+          <p class="notice notice--muted">{{ reason }}</p>
+        }
+        <form class="stack" (submit)="$event.preventDefault()">
+          <div class="field">
+            <label for="decision-explanation">Obrazlozenje odluke</label>
+            <textarea id="decision-explanation" rows="4" [formField]="decision.explanation" [attr.aria-invalid]="(decision.explanation().dirty() || decision.explanation().touched()) && !decision.explanation().valid()"></textarea>
+            @if (decision.explanation().dirty() || decision.explanation().touched()) {
+              @for (error of decision.explanation().errors(); track $index) {
+                <p class="error">{{ error.message }}</p>
+              }
+            }
+          </div>
+          <div class="form-actions">
+            @if (confirming() === null) {
+              <button class="button button--primary" type="button" [disabled]="pending() || !detail.value().canDecide || detail.value().approvalUnavailableReason !== null" (click)="askDecision('approve')">Odobri povraćaj</button>
+              <button class="button button--danger" type="button" [disabled]="pending() || !detail.value().canDecide" (click)="askDecision('reject')">Odbij zahtev</button>
+            } @else {
+              <div class="confirm">
+                <p>{{ confirming() === 'approve' ? 'Odobriti povracaj placenih EC i ukinuti pristup po ovoj kupovini?' : 'Odbiti ovaj zahtev za povracaj?' }} Odluka ne moze da se ponisti.</p>
+                <button class="button" [class.button--primary]="confirming() === 'approve'" [class.button--danger]="confirming() === 'reject'" type="button" [disabled]="pending() || !detail.value().canDecide" (click)="decide()">{{ confirming() === 'approve' ? 'Da, odobri povraćaj' : 'Da, odbij zahtev' }}</button>
+                <button class="button" type="button" [disabled]="pending()" (click)="confirming.set(null)">Odustani</button>
+              </div>
+            }
+          </div>
+        </form>
+      } @else {
+        <p class="notice notice--muted">Zahtev je zavrsen. Dalja obrada nije dostupna.</p>
+      }
+    </section>
+  </div>
+}

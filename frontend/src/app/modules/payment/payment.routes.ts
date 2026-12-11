@@ -11,8 +11,20 @@ import { requireRole } from '../../core/auth/require-role';
 import { RequestRefund } from './refund/request-refund/request-refund';
 import { MyRefundRequests } from './refund/my-refund-requests/my-refund-requests';
 import { RefundRequestDetail } from './refund/refund-request-detail/refund-request-detail';
+import { RefundRequests } from './refund-administration/refund-requests/refund-requests';
+import { AdminRefundDetail } from './refund-administration/admin-refund-detail/admin-refund-detail';
 
 export const paymentRoutes: Routes = [
+  {
+    path: 'administration/refunds',
+    component: RefundRequests,
+    canActivate: [requireRole('administrator')],
+  },
+  {
+    path: 'administration/refunds/:id',
+    component: AdminRefundDetail,
+    canActivate: [requireRole('administrator')],
+  },
   {
     path: 'refunds/new/:purchaseId/:purchaseItemId',
     component: RequestRefund,

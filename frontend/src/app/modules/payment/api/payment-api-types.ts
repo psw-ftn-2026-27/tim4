@@ -1,5 +1,5 @@
 export type TransactionStatus = 'Available' | 'Cancelled';
-export type TransactionKind = 'Credit' | 'Purchase' | 'GiftCard';
+export type TransactionKind = 'Credit' | 'Purchase' | 'GiftCard' | 'Refund';
 
 export interface WalletBalanceDto {
   availableBalance: number;
@@ -256,4 +256,27 @@ export interface RequestRefundDto {
 
 export interface SendRefundMessageDto {
   content: string;
+}
+
+export interface AdminRefundSummaryDto {
+  request: RefundSummaryDto;
+  buyerId: string;
+  buyerEmail: string | null;
+}
+
+export interface AdminRefundRequestDto {
+  request: RefundRequestDto;
+  buyerId: string;
+  buyerEmail: string | null;
+  canDecide: boolean;
+  tourStarted: boolean | null;
+  approvalUnavailableReason: string | null;
+}
+
+export interface RefundClarificationDto {
+  content: string;
+}
+
+export interface RefundDecisionDto {
+  explanation: string;
 }

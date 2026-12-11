@@ -51,7 +51,9 @@ export class PersonalWallet {
   protected readonly shown = computed(() => {
     const filter = this.filter();
     return (this.transactions.value()?.items ?? []).filter(
-      (transaction) => filter === 'all' || (filter === 'in') === (transaction.kind === 'Credit'),
+      (transaction) =>
+        filter === 'all' ||
+        (filter === 'in') === (transaction.kind === 'Credit' || transaction.kind === 'Refund'),
     );
   });
 

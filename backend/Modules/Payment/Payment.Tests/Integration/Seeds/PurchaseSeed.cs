@@ -24,6 +24,9 @@ internal static class PurchaseSeed
     public static readonly ShoppingCart GiftCardCart;
     public static readonly Wallet GiftCardWallet;
     public static readonly Purchase CompletedWithGiftCard;
+    public static readonly Guid RefundedBuyer = Guid.Parse("20000000-0000-0000-0000-000000000019");
+    public static readonly Wallet RefundedWallet;
+    public static readonly Purchase RefundedPurchase;
     public static readonly Purchase[] All;
 
     static PurchaseSeed()
@@ -66,6 +69,13 @@ internal static class PurchaseSeed
         GiftCardWallet.Credit(100, WellKnownUsers.Administrator, now.AddHours(-1));
         CompletedWithGiftCard = new Purchasing().Complete(GiftCardCart, GiftCardWallet, giftCardCheckout, null,
             RedeemedGiftCard, GiftCardCart.TotalToPay, [], now);
-        All = [Completed, CompletedFree, CompletedWithCoupon, CompletedWithGiftCard];
+        var refundCart = new ShoppingCart(RefundedBuyer);
+        refundCart.Add(ProductSeed.ExistingOffer);
+        var refundCheckout = refundCart.PrepareCheckout([ProductSeed.ExistingOffer]);
+        RefundedWallet = new Wallet(RefundedBuyer);
+        RefundedWallet.Credit(100, WellKnownUsers.Administrator, now.AddHours(-1));
+        RefundedPurchase = new Purchasing().Complete(refundCart, RefundedWallet, refundCheckout, null, null,
+            refundCart.TotalToPay, [], now);
+        All = [Completed, CompletedFree, CompletedWithCoupon, CompletedWithGiftCard, RefundedPurchase];
     }
 }

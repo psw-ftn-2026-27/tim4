@@ -49,6 +49,6 @@ internal static class WalletSeed
         All = [ExplorerWithPayments, SecondExplorerWithPayment, EmptyAdministratorWallet, PurchaseSeed.CompletedWallet,
             MultiItemWallet, CouponBuyerWalletWithDiscountedPrice, ExpiredCouponBuyerWallet, PurchaseSeed.CouponWallet,
             GiftCardSeed.GiverWallet, AppliedGiftCardBuyerWithPriceToPay, ExpiredGiftCardBuyerWithFullPrice,
-            PurchaseSeed.GiftCardWallet, PurchaseSeed.GiftCardGiverWallet];
+            PurchaseSeed.GiftCardWallet, PurchaseSeed.GiftCardGiverWallet, PurchaseSeed.RefundedWallet];
     }
 }

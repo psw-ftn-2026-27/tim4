@@ -194,6 +194,9 @@ namespace Payment.Infrastructure.Persistence.Migrations
                     b.Property<Guid>("PurchaseId")
                         .HasColumnType("uuid");
 
+                    b.Property<bool>("Refunded")
+                        .HasColumnType("boolean");
+
                     b.HasKey("Id");
 
                     b.HasIndex("PurchaseId");
@@ -393,6 +396,12 @@ namespace Payment.Infrastructure.Persistence.Migrations
                         .HasDefaultValue(0);
 
                     b.Property<Guid?>("PurchaseId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid?>("PurchaseItemId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid?>("RefundRequestId")
                         .HasColumnType("uuid");
 
                     b.Property<DateTime>("SubmittedAt")

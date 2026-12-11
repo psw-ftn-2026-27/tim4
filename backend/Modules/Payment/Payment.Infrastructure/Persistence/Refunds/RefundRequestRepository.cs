@@ -10,6 +10,9 @@ internal sealed class RefundRequestRepository : IRefundRequestRepository
 
     public RefundRequestRepository(PaymentDbContext context) { _context = context; }
 
+    public Task<RefundRequest?> GetByIdAsync(Guid requestId) => _context.RefundRequests
+        .Include(request => request.Messages).SingleOrDefaultAsync(request => request.Id == requestId);
+
     public Task<RefundRequest?> GetOwnedAsync(Guid userId, Guid requestId) => _context.RefundRequests
         .Include(request => request.Messages)
         .SingleOrDefaultAsync(request => request.Id == requestId && request.BuyerId == userId);

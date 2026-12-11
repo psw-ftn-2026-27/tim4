@@ -71,4 +71,18 @@ public sealed class Wallet : AggregateRoot
     }
 
     public long GetAvailableBalance() => Balance;
+
+    public void Refund(Guid requestId, Guid purchaseId, Guid itemId, Guid entityId, long amount,
+        Guid administratorId, DateTime now)
+    {
+        var transaction = new WalletTransaction(requestId, purchaseId, itemId, entityId, amount, administratorId, now);
+        if (_transactions.Any(existing => existing.RefundRequestId == requestId
+            || existing.Kind == TransactionKind.Refund && existing.PurchaseItemId == itemId))
+            throw new DomainException("Za ovu stavku je vec izvrsen povracaj.");
+        if (Balance > long.MaxValue - amount)
+            throw new DomainException("Stanje novcanika premasuje dozvoljenu vrednost.");
+        Balance += amount;
+        _transactions.Add(transaction);
+        Version = Guid.NewGuid();
+    }
 }

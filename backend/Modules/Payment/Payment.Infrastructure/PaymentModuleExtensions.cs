@@ -31,6 +31,7 @@ using Payment.Application.Discounts;
 using Payment.Application.OwnerDiscounts;
 using Payment.Domain.Discounts;
 using Payment.Infrastructure.Persistence.Discounts;
+using Payment.Application.RefundAdministration;
 using Payment.Application.Refund;
 using Payment.Application.Refunds;
 using Payment.Domain.Refunds;
@@ -86,6 +87,9 @@ public static class PaymentModuleExtensions
         services.AddScoped<ITourExecutionLookup, UnavailableTourExecutionLookup>();
         services.AddScoped<RefundRequesting>();
         services.AddScoped<RefundService>();
+        services.AddScoped<RefundAdministrationService>();
+        services.AddScoped<RefundAdministrationQueries>();
+        services.AddScoped<Payment.Domain.Refunds.RefundApproval>();
         services.AddScoped<RefundQueries>();
 
         return services;

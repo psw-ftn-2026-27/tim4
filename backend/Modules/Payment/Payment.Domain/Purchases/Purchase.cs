@@ -28,10 +28,23 @@ public sealed class Purchase : AggregateRoot
             ?? throw new NotFoundException("Kupljena stavka ne postoji.");
         if (now < PurchasedAt || now > PurchasedAt.AddDays(7))
             throw new DomainException("Rok od sedam dana za podnosenje zahteva je istekao.");
+        if (item.Refunded) throw new DomainException("Stavka je vec refundirana.");
         if (item.Price == 0)
             throw new DomainException("Za stavku bez placenih EC nije moguc povracaj.");
         return item;
     }
+
+    public PurchaseItem GetItemForRefund(Guid buyerId, Guid itemId)
+    {
+        if (buyerId != UserId) throw new DomainException("Zahtev ne pripada kupcu ove kupovine.");
+        var item = _items.SingleOrDefault(item => item.Id == itemId)
+            ?? throw new NotFoundException("Kupljena stavka ne postoji.");
+        if (item.Refunded || item.Price <= 0)
+            throw new DomainException("Stavka je vec refundirana ili nema placene EC.");
+        return item;
+    }
+
+    public void RefundItem(Guid buyerId, Guid itemId) => GetItemForRefund(buyerId, itemId).MarkRefunded();
 
     internal Purchase(Guid userId, Guid checkoutId, IReadOnlyCollection<OrderItem> items,
         AppliedCoupon? appliedCoupon, AppliedGiftCard? appliedGiftCard, long giftCardDiscount, DateTime purchasedAt)

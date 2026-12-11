@@ -7,6 +7,8 @@ internal static class RefundRequestSeed
 {
     public static readonly RefundRequest Pending;
     public static readonly RefundRequest Rejected;
+    public static readonly RefundRequest Ready;
+    public static readonly RefundRequest Approved;
     public static readonly RefundRequest[] All;
 
     static RefundRequestSeed()
@@ -19,6 +21,14 @@ internal static class RefundRequestSeed
         Rejected = new RefundRequesting().Request(PurchaseSeed.Completed, PurchaseSeed.Completed.Items[0].Id,
             PurchaseSeed.Buyer, RefundReason.ContentMismatch, "Problem sa sadrzajem.", [], null, now);
         Rejected.RecordDecision(WellKnownUsers.Administrator, RefundStatus.Rejected, "Nedovoljno podataka.", now);
-        All = [Pending, Rejected];
+        Ready = new RefundRequesting().Request(PurchaseSeed.CompletedWithGiftCard,
+            PurchaseSeed.CompletedWithGiftCard.Items[1].Id, PurchaseSeed.GiftCardBuyer,
+            RefundReason.ContentMismatch, "Problem sa sadrzajem ture.", [], null, now);
+        Approved = new RefundRequesting().Request(PurchaseSeed.RefundedPurchase,
+            PurchaseSeed.RefundedPurchase.Items[0].Id, PurchaseSeed.RefundedBuyer,
+            RefundReason.TechnicalProblem, "Neispravan sadrzaj.", [], null, now);
+        new RefundApproval().Approve(Approved, PurchaseSeed.RefundedPurchase, PurchaseSeed.RefundedWallet,
+            WellKnownUsers.Administrator, "Odobren povracaj.", null, now);
+        All = [Pending, Rejected, Ready, Approved];
     }
 }

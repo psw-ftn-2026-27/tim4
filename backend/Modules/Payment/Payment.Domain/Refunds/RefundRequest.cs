@@ -50,10 +50,20 @@ public sealed class RefundRequest : AggregateRoot
         Version = Guid.NewGuid();
     }
 
-    // The future approval command must save this decision together with the wallet and purchase changes.
-    public void RecordDecision(Guid administratorId, RefundStatus decision, string explanation, DateTime now)
+    public bool CanDecideAt(DateTime now) => Status == RefundStatus.Pending
+        && (LastAdministratorMessageAt is null || now >= ResponseDeadline
+            || _messages.Any(message => message.SenderId == BuyerId && message.SentAt >= LastAdministratorMessageAt));
+
+    public void EnsureCanDecide(DateTime now)
     {
         EnsurePending();
+        if (!CanDecideAt(now))
+            throw new DomainException("Sacekajte odgovor kupca ili istek roka za odgovor.");
+    }
+
+    public void RecordDecision(Guid administratorId, RefundStatus decision, string explanation, DateTime now)
+    {
+        EnsureCanDecide(now);
         if (administratorId == Guid.Empty || decision == RefundStatus.Pending || !Enum.IsDefined(decision)
             || string.IsNullOrWhiteSpace(explanation))
             throw new DomainException("Odluka mora da ima administratora, konacan status i obrazlozenje.");
