@@ -58,6 +58,7 @@ public static class ExplorationModuleExtensions
         services.AddScoped<DetailFinding>();
         services.AddScoped<StoryUnlocking>();
         services.AddScoped<DetailFindingOverview>();
+        services.AddScoped<ChallengeAnalytics>();
 
         services.AddScoped<TourAuthoringService>();
         services.AddScoped<TourAuthoringQueries>();

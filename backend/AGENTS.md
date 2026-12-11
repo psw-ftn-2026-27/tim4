@@ -312,6 +312,33 @@ guide, with examples, is `backend/Modules/Jobs/README.md`.
 A module sends a mail through `IMailSender` in `Mail.Contracts`, never with its own SMTP code;
 the guide is `backend/Modules/Mail/README.md`.
 
+A module notifies a user through `INotificationsApi` in `Notifications.Contracts`, never with
+its own storage or display of notifications; the guide is `backend/Modules/Notifications/README.md`.
+
+## Live delivery (SignalR)
+
+The server pushes to the browser only through a SignalR hub, and today there is one:
+`NotificationsHub` in `Notifications.Api`, mapped by `Host.Api` at `/api/notifications/hub`.
+A hub is an entry point like a controller, not a command or a query: it is marked
+`[Authorize]`, holds no state, reads no database, and sends a signal without data, after
+which the client reads through the existing queries. SignalR identifies a connection's user
+by the same claim `User.GetUserId()` reads, so `Clients.User(id)` reaches every open
+connection of that user and nobody else; a user ID sent by the client is never trusted.
+A browser cannot set a header on a WebSocket connection, so `Host.Api` reads the JWT from
+the `access_token` query parameter, and only for the hub's path; every other request still
+needs the `Authorization` header.
+
+An application service that must push asks through a port interface declared in its
+`Application` (`ILiveNotifications`), because `Application` must not name ASP.NET types
+such as `IHubContext`. The adapter implementing that port is the one exception to
+"implemented in `Infrastructure`": it lives in `<Name>.Api`, next to its hub, because only
+`Api` may name ASP.NET types, and it is registered in `Add<Name>Controllers`. The service
+calls the port after `SaveChangesAsync`. The adapter catches and logs any exception, so a
+failed live delivery never fails the command; the data is already saved and the client
+sees it on its next read. The adapter is a thin wrapper and gets no test of its own; the
+module's integration tests connect to the hub with `Microsoft.AspNetCore.SignalR.Client`
+over the test server and pass the token in the query string, as a browser does.
+
 ## Controllers
 
 Attribute-routed API controllers in `<Name>.Api`, one per use-case group, marked

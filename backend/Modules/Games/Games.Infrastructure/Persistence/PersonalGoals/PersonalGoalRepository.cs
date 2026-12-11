@@ -24,6 +24,18 @@ internal sealed class PersonalGoalRepository : IPersonalGoalRepository
         return _context.PersonalGoals.SingleOrDefaultAsync(goal => goal.Id == id && goal.UserId == userId);
     }
 
+    public Task<PersonalGoal?> GetByIdAsync(Guid id)
+    {
+        return _context.PersonalGoals.SingleOrDefaultAsync(goal => goal.Id == id);
+    }
+
+    public Task<List<PersonalGoal>> GetOverdueWithoutExpirationJobAsync(DateTime now)
+    {
+        return _context.PersonalGoals
+            .Where(goal => goal.Status == GoalStatus.Active && !goal.HasExpirationJob && goal.Deadline <= now)
+            .ToListAsync();
+    }
+
     public void Add(PersonalGoal goal)
     {
         _context.PersonalGoals.Add(goal);

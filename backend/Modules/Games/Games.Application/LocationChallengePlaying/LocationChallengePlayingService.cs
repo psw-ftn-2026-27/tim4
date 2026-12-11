@@ -45,12 +45,9 @@ public sealed class LocationChallengePlayingService
         var challenge = await GetChallengeAsync(challengeId);
         var award = attempt.CheckLocation(challenge, pointId,
             new ChallengeLocation(position.Latitude, position.Longitude), DateTime.UtcNow);
-        if (award is not null)
-        {
-            await _xpRecording.RecordAsync(award);
-        }
-
+        var fulfilledGoals = await _xpRecording.RecordAsync(award is null ? [] : [award]);
         await _unitOfWork.SaveChangesAsync();
+        await _xpRecording.CancelExpirationsAsync(fulfilledGoals);
     }
 
     private async Task<LocationChallenge> GetChallengeAsync(Guid challengeId)

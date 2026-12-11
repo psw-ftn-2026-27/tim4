@@ -31,7 +31,7 @@ internal sealed class DiscountReadRepository : IDiscountReadRepository
                     .Select(product => new OwnerProductDto(product.Id, product.Name)).ToList(),
                 discount.Percent,
                 discount.Period.FirstDay,
-                discount.Period.LastDay,
+                discount.EndedAt == null ? discount.Period.LastDay : DateOnly.FromDateTime(discount.EndedAt.Value),
                 Discount.StatusAt(discount.Period.FirstDay, discount.Period.LastDay, discount.EndedAt, now)))
             .ToListAsync();
 

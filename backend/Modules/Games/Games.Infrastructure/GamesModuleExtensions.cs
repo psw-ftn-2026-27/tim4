@@ -27,6 +27,7 @@ using Games.Infrastructure.Persistence.QuizAttempts;
 using Games.Infrastructure.Persistence.SocialChallengeRuns;
 using Games.Infrastructure.Persistence.Quizzes;
 using Games.Infrastructure.Persistence.SocialChallenges;
+using Jobs.Contracts;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Shared.Infrastructure;
@@ -51,6 +52,8 @@ public static class GamesModuleExtensions
         services.AddScoped<IPersonalGoalReadRepository, PersonalGoalReadRepository>();
         services.AddScoped<GoalsService>();
         services.AddScoped<GoalsQueries>();
+        services.AddScoped<IJobHandler, GoalExpirationHandler>();
+        services.AddScoped<IJobHandler, LegacyGoalExpirationHandler>();
         services.AddScoped<IQuizRepository, QuizRepository>();
         services.AddScoped<IQuizReadRepository, QuizReadRepository>();
 

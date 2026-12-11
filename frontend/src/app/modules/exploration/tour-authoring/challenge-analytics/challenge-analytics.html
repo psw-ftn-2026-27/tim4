@@ -1,0 +1,72 @@
+<a class="back-link" routerLink="/exploration/mine">← Autorski studio</a>
+
+@if (funnel.error()) {
+  <div class="state state--error" role="alert">
+    <strong>{{ loadError() }}</strong>
+    <button class="button" type="button" (click)="funnel.reload()">Pokušaj ponovo</button>
+  </div>
+} @else if (!funnel.hasValue()) {
+  <p class="state" role="status">Učitavanje analitike…</p>
+} @else {
+  <div class="page-header">
+    <h1>Analitika izazova: {{ funnel.value().tourName }}</h1>
+  </div>
+
+  @if (funnel.value().steps.length === 0) {
+    <div class="state">Ova tura nema tačaka sa izazovom.</div>
+  } @else {
+    <div class="table-wrap">
+      <table class="table">
+        <thead>
+          <tr>
+            <th scope="col">Tačka</th>
+            <th scope="col" class="funnel">Stiglo izvedbi</th>
+            <th scope="col" class="col-fit">Otključano</th>
+            <th scope="col" class="col-fit">Stopa otključavanja</th>
+            <th scope="col" class="col-fit">Prosečno vreme</th>
+            <th scope="col" class="col-fit">Napušteno zaključano</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (step of funnel.value().steps; track step.keyPointId; let index = $index) {
+            <tr>
+              <td>
+                {{ index + 1 }}. {{ step.keyPointName }}
+                @if (step.isHardest) {
+                  <span class="badge badge--hard">Najteža</span>
+                }
+              </td>
+              <td class="funnel">
+                <p class="progress">
+                  <span class="progress__bar" aria-hidden="true"
+                    ><span
+                      class="progress__fill"
+                      [style.width]="formatProgress(step.reachedCount, mostReached())"
+                    ></span
+                  ></span>
+                  {{ step.reachedCount }} od {{ mostReached() }}
+                </p>
+              </td>
+              <td class="col-fit">{{ step.unlockedCount }}</td>
+              <td class="col-fit">
+                @if (step.unlockRate === null) {
+                  <span class="meta">nema stope</span>
+                } @else {
+                  {{ rate(step.unlockRate) }}
+                }
+              </td>
+              <td class="col-fit">
+                @if (step.averageMinutesToUnlock === null) {
+                  <span class="meta">nije mereno</span>
+                } @else {
+                  {{ formatMinutes(step.averageMinutesToUnlock) }}
+                }
+              </td>
+              <td class="col-fit">{{ step.abandonedWhileLockedCount }}</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+}

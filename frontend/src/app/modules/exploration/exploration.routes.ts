@@ -1,4 +1,5 @@
 import { Routes } from '@angular/router';
+import { ChallengeAnalytics } from './tour-authoring/challenge-analytics/challenge-analytics';
 import { CreateTour } from './tour-authoring/create-tour/create-tour';
 import { DetailMarking } from './tour-authoring/detail-marking/detail-marking';
 import { ListeningAnalytics } from './tour-authoring/listening-analytics/listening-analytics';
@@ -39,6 +40,11 @@ export const explorationRoutes: Routes = [
   },
   { path: 'mine/:id/times', component: TourTimes, canActivate: [requireRole('explorer')] },
   { path: 'mine/:id/publish', component: TourPublish, canActivate: [requireRole('explorer')] },
+  {
+    path: 'mine/:id/analytics',
+    component: ChallengeAnalytics,
+    canActivate: [requireRole('explorer')],
+  },
   { path: 'create', component: CreateTour, canActivate: [requireRole('explorer')] },
   { path: 'preferences', component: Preferences, canActivate: [requireRole('explorer')] },
   { path: 'journeys', component: MyJourneys, canActivate: [requireRole('explorer')] },
