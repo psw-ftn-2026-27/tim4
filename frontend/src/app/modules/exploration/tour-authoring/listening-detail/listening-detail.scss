@@ -1,0 +1,19 @@
+// The heatmap of stops: equal strips side by side, under the part of the waveform tourists hear.
+.stops {
+  display: flex;
+  height: var(--space-5);
+}
+
+.stops__strip {
+  background: var(--color-danger);
+  border: none;
+  border-right: 1px solid var(--color-surface);
+  cursor: pointer;
+  flex: 1;
+  padding: 0;
+}
+
+.stops__strip:hover,
+.stops__strip:focus-visible {
+  outline: 1px solid var(--color-text);
+}

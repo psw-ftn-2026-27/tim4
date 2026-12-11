@@ -281,6 +281,8 @@ export interface NarrationTakeDto {
   source: NarrationSource;
   audioFileName: string;
   durationInSeconds: number;
+  trimStartInSeconds: number | null;
+  trimEndInSeconds: number | null;
   transcript: string;
   voice: string | null;
   speed: number | null;
@@ -300,6 +302,17 @@ export interface AddNarrationTakeDto {
   transcript: string;
 }
 
+export interface TrimNarrationTakeDto {
+  startInSeconds: number;
+  endInSeconds: number;
+}
+
+export interface GenerateNarrationTakeDto {
+  transcript: string;
+  voice: string;
+  speed: number;
+}
+
 export type NarrationStatus = 'NoStory' | 'Unreached' | 'NotListened' | 'Listened';
 
 export interface RecordListeningDto {
@@ -310,6 +323,8 @@ export interface RecordListeningDto {
 export interface PlayableNarrationDto {
   audioFileName: string;
   durationInSeconds: number;
+  trimStartInSeconds: number | null;
+  trimEndInSeconds: number | null;
   transcript: string;
 }
 
@@ -326,6 +341,8 @@ export interface KeyPointListeningAnalyticsDto {
   source: NarrationSource;
   audioFileName: string;
   durationInSeconds: number;
+  trimStartInSeconds: number | null;
+  trimEndInSeconds: number | null;
   reachedCount: number;
   playCount: number;
   completionRate: number | null;

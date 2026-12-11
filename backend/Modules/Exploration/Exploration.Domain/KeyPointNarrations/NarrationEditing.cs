@@ -12,13 +12,25 @@ public sealed class NarrationEditing
     public KeyPointNarration AddTake(Tour tour, Guid keyPointId, Guid authorId, KeyPointNarration? narration,
         NarrationTakeContent content, DateTime now)
     {
-        EnsureEditable(tour, authorId);
-        var keyPoint = tour.GetKeyPoint(keyPointId);
+        EnsureCanAddTake(tour, keyPointId, authorId, narration);
 
-        narration ??= new KeyPointNarration(tour.Id, keyPoint.Id);
-        EnsureBelongs(tour, keyPoint.Id, narration);
+        narration ??= new KeyPointNarration(tour.Id, keyPointId);
         narration.AddTake(content, now);
         return narration;
+    }
+
+    // The same checks AddTake makes, for a caller that must know before it pays for the audio:
+    // speech synthesis costs money, so a take that would be refused is not synthesized.
+    public void EnsureCanAddTake(Tour tour, Guid keyPointId, Guid authorId, KeyPointNarration? narration)
+    {
+        EnsureEditable(tour, authorId);
+        tour.GetKeyPoint(keyPointId);
+
+        if (narration is not null)
+        {
+            EnsureBelongs(tour, keyPointId, narration);
+            narration.EnsureRoomForTake();
+        }
     }
 
     public void RemoveTake(Tour tour, Guid authorId, KeyPointNarration narration, Guid takeId)
@@ -35,6 +47,22 @@ public sealed class NarrationEditing
         EnsureBelongs(tour, narration.KeyPointId, narration);
 
         narration.ChooseActiveTake(takeId);
+    }
+
+    public void TrimTake(Tour tour, Guid authorId, KeyPointNarration narration, Guid takeId, AudioTrim trim)
+    {
+        EnsureEditable(tour, authorId);
+        EnsureBelongs(tour, narration.KeyPointId, narration);
+
+        narration.TrimTake(takeId, trim);
+    }
+
+    public void RemoveTakeTrim(Tour tour, Guid authorId, KeyPointNarration narration, Guid takeId)
+    {
+        EnsureEditable(tour, authorId);
+        EnsureBelongs(tour, narration.KeyPointId, narration);
+
+        narration.RemoveTakeTrim(takeId);
     }
 
     private static void EnsureEditable(Tour tour, Guid authorId)

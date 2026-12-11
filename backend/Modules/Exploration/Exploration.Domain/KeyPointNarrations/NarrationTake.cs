@@ -12,6 +12,11 @@ public sealed class NarrationTake : Entity
     // Only a generated take has them.
     public VoiceSettings? Voice { get; private set; }
     public DateTime CreatedAt { get; private set; }
+    // Null plays the whole recording, as every take did before trimming existed.
+    public AudioTrim? Trim { get; private set; }
+
+    // How long tourists listen: the trimmed part, or the whole recording.
+    public double PlayedDurationInSeconds => Trim?.LengthInSeconds ?? Audio.DurationInSeconds;
 
     private NarrationTake()
     {
@@ -44,5 +49,20 @@ public sealed class NarrationTake : Entity
         Transcript = content.Transcript;
         Voice = content.Voice;
         CreatedAt = now;
+    }
+
+    internal void TrimTo(AudioTrim trim)
+    {
+        if (trim.EndInSeconds > Audio.DurationInSeconds)
+        {
+            throw new DomainException("Skraćena priča ne može da se završi posle kraja snimka.");
+        }
+
+        Trim = trim;
+    }
+
+    internal void RemoveTrim()
+    {
+        Trim = null;
     }
 }

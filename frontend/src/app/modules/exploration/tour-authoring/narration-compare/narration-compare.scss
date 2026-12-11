@@ -1,0 +1,7 @@
+// The two versions side by side, one above the other when the window is narrow.
+.compare {
+  align-items: start;
+  display: grid;
+  gap: var(--space-4);
+  grid-template-columns: repeat(auto-fit, minmax(20rem, 1fr));
+}

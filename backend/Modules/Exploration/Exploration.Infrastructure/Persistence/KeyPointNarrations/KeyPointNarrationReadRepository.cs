@@ -33,6 +33,8 @@ internal sealed class KeyPointNarrationReadRepository : IKeyPointNarrationReadRe
                         take.Source,
                         take.Audio.Address,
                         take.Audio.DurationInSeconds,
+                        take.Trim == null ? null : take.Trim.StartInSeconds,
+                        take.Trim == null ? null : take.Trim.EndInSeconds,
                         take.Transcript.Text,
                         take.Voice == null ? null : take.Voice.Voice,
                         take.Voice == null ? null : take.Voice.Speed,

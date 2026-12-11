@@ -1,0 +1,62 @@
+<form class="card stack" novalidate (input)="changed.emit()" (submit)="submit($event)">
+  <h2>Generiši iz teksta</h2>
+
+  <div class="field">
+    <label for="generation-transcript">Tekst priče</label>
+    <textarea
+      id="generation-transcript"
+      rows="5"
+      [formField]="fields().transcript"
+      [attr.aria-invalid]="
+        (fields().transcript().dirty() || fields().transcript().touched()) &&
+        fields().transcript().errors().length > 0
+      "
+    ></textarea>
+    <p class="meta">Ovaj tekst se izgovara, a turisti ga čitaju kada ne mogu da slušaju.</p>
+    @if (fields().transcript().dirty() || fields().transcript().touched()) {
+      @for (message of fields().transcript().errors(); track $index) {
+        <p class="error">{{ message.message }}</p>
+      }
+    }
+  </div>
+
+  <div class="grid">
+    <div class="field">
+      <label for="generation-voice">Glas</label>
+      <select id="generation-voice" [formField]="fields().voice">
+        @for (voice of voices; track voice[0]) {
+          <option [value]="voice[0]">{{ voice[1] }}</option>
+        }
+      </select>
+    </div>
+
+    <div class="field">
+      <label for="generation-speed">Brzina govora</label>
+      <input
+        id="generation-speed"
+        type="number"
+        step="0.1"
+        [formField]="fields().speed"
+        [attr.aria-invalid]="
+          (fields().speed().dirty() || fields().speed().touched()) &&
+          fields().speed().errors().length > 0
+        "
+      />
+      <p class="meta">1 je uobičajena brzina glasa.</p>
+      @if (fields().speed().dirty() || fields().speed().touched()) {
+        @for (message of fields().speed().errors().slice(0, 1); track $index) {
+          <p class="error">{{ message.kind === 'parse' ? 'Unesite broj.' : message.message }}</p>
+        }
+      }
+    </div>
+  </div>
+
+  <div class="form-actions">
+    <button class="button button--primary" type="submit" [disabled]="pending()">
+      {{ pending() ? 'Generisanje…' : 'Generiši verziju' }}
+    </button>
+  </div>
+  @if (error(); as message) {
+    <p class="error" role="alert">⚠ {{ message }}</p>
+  }
+</form>

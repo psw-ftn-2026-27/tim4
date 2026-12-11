@@ -6,11 +6,13 @@ import {
   AddNarrationTakeDto,
   AttachChallengeDto,
   CreateTourDto,
+  GenerateNarrationTakeDto,
   KeyPointDetailsDto,
   PublishTourDto,
   SaveKeyPointDetailDto,
   TourDto,
   TransportTimeDto,
+  TrimNarrationTakeDto,
 } from '../api/exploration-api-types';
 
 const BASE_URL = '/api/exploration/tours';
@@ -129,6 +131,20 @@ export class TourAuthoring {
     );
   }
 
+  // The server speaks the text itself, so only the fields are sent.
+  async generateNarrationTake(
+    tourId: string,
+    keyPointId: string,
+    dto: GenerateNarrationTakeDto,
+  ): Promise<void> {
+    await firstValueFrom(
+      this.http.post<void>(
+        `${BASE_URL}/${tourId}/key-points/${keyPointId}/narration/generated-takes`,
+        dto,
+      ),
+    );
+  }
+
   async removeNarrationTake(tourId: string, keyPointId: string, takeId: string): Promise<void> {
     await firstValueFrom(
       this.http.delete<void>(
@@ -142,6 +158,28 @@ export class TourAuthoring {
       this.http.put<void>(
         `${BASE_URL}/${tourId}/key-points/${keyPointId}/narration/active-take/${takeId}`,
         {},
+      ),
+    );
+  }
+
+  async trimNarrationTake(
+    tourId: string,
+    keyPointId: string,
+    takeId: string,
+    dto: TrimNarrationTakeDto,
+  ): Promise<void> {
+    await firstValueFrom(
+      this.http.put<void>(
+        `${BASE_URL}/${tourId}/key-points/${keyPointId}/narration/takes/${takeId}/trim`,
+        dto,
+      ),
+    );
+  }
+
+  async removeNarrationTakeTrim(tourId: string, keyPointId: string, takeId: string): Promise<void> {
+    await firstValueFrom(
+      this.http.delete<void>(
+        `${BASE_URL}/${tourId}/key-points/${keyPointId}/narration/takes/${takeId}/trim`,
       ),
     );
   }

@@ -44,6 +44,7 @@
               <th class="col-fit">Prosečan prekid</th>
               <th class="col-fit">Ponovna slušanja</th>
               <th>Gde turisti prekidaju</th>
+              <th scope="col" class="col-actions">Radnje</th>
             </tr>
           </thead>
           <tbody>
@@ -81,7 +82,33 @@
                     <span>{{ formatNumber(keyPoint.durationInSeconds) }} s</span>
                   </span>
                 </td>
+                <td class="col-actions">
+                  <button
+                    class="button"
+                    type="button"
+                    [attr.aria-expanded]="openKeyPointId() === keyPoint.keyPointId"
+                    (click)="toggle(keyPoint)"
+                  >
+                    {{
+                      openKeyPointId() === keyPoint.keyPointId
+                        ? 'Sakrij'
+                        : 'Preslušaj mesta prekida'
+                    }}
+                  </button>
+                </td>
               </tr>
+              @if (openKeyPointId() === keyPoint.keyPointId) {
+                <tr>
+                  <td colspan="9">
+                    <app-listening-detail
+                      [keyPoint]="keyPoint"
+                      [strips]="strips(keyPoint)"
+                      [sound]="sounds()[keyPoint.keyPointId] ?? null"
+                      [failed]="failedSounds().includes(keyPoint.keyPointId)"
+                    />
+                  </td>
+                </tr>
+              }
             }
           </tbody>
         </table>

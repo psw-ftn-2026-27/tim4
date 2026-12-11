@@ -31,12 +31,17 @@ public sealed class KeyPointNarration : AggregateRoot
         KeyPointId = keyPointId;
     }
 
-    internal NarrationTake AddTake(NarrationTakeContent content, DateTime now)
+    internal void EnsureRoomForTake()
     {
         if (_takes.Count >= MaximumTakes)
         {
             throw new DomainException($"Ključna tačka može imati najviše {MaximumTakes} verzija priče.");
         }
+    }
+
+    internal NarrationTake AddTake(NarrationTakeContent content, DateTime now)
+    {
+        EnsureRoomForTake();
 
         var take = new NarrationTake(content, now);
         _takes.Add(take);
@@ -56,6 +61,16 @@ public sealed class KeyPointNarration : AggregateRoot
     internal void ChooseActiveTake(Guid takeId)
     {
         ActiveTakeId = GetTake(takeId).Id;
+    }
+
+    internal void TrimTake(Guid takeId, AudioTrim trim)
+    {
+        GetTake(takeId).TrimTo(trim);
+    }
+
+    internal void RemoveTakeTrim(Guid takeId)
+    {
+        GetTake(takeId).RemoveTrim();
     }
 
     public NarrationTake GetTake(Guid takeId) =>

@@ -75,6 +75,29 @@ public class NarrationListeningTests
         execution.ListenedNarrations.Should().BeEmpty();
     }
 
+    [Theory]
+    [InlineData(35, false)]
+    [InlineData(36, true)]
+    public void Listening_to_a_trimmed_take_is_complete_at_ninety_percent_of_its_trimmed_part(double seconds, bool isCompleted)
+    {
+        var execution = SessionWithFirstKeyPointReached();
+
+        _listening.Record(execution, StoryWithActiveTrimmedTake(_firstKeyPointId), _firstKeyPointId, seconds, DateTime.UtcNow);
+
+        execution.GetListening(_firstKeyPointId)!.IsCompleted.Should().Be(isCompleted);
+    }
+
+    [Fact]
+    public void Seconds_heard_cannot_be_longer_than_the_trimmed_part_of_the_take()
+    {
+        var execution = SessionWithFirstKeyPointReached();
+
+        var record = () => _listening.Record(execution, StoryWithActiveTrimmedTake(_firstKeyPointId), _firstKeyPointId, 41, DateTime.UtcNow);
+
+        record.Should().Throw<DomainException>();
+        execution.ListenedNarrations.Should().BeEmpty();
+    }
+
     [Fact]
     public void Story_of_a_key_point_that_is_not_reached_cannot_be_listened_to()
     {
@@ -207,6 +230,14 @@ public class NarrationListeningTests
         var narration = editing.AddTake(tour, keyPointId, Author, null,
             new NarrationTakeContent(NarrationSource.Recorded, new AudioClip("prica.webm", TakeDuration), new Transcript("Ovde je nekada bila pijaca."), null), DateTime.UtcNow);
         editing.ChooseActiveTake(tour, Author, narration, narration.Takes[0].Id);
+        return narration;
+    }
+
+    // The take is 100 s long; tourists hear its 40 s from the 10th to the 50th second.
+    private KeyPointNarration StoryWithActiveTrimmedTake(Guid keyPointId)
+    {
+        var narration = StoryWithActiveTake(keyPointId);
+        new NarrationEditing().TrimTake(_tour, Author, narration, narration.Takes[0].Id, new AudioTrim(10, 50));
         return narration;
     }
 

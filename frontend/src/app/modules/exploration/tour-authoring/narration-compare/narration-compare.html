@@ -1,0 +1,67 @@
+<div class="stack">
+  <a
+    class="back-link"
+    [routerLink]="['/exploration/mine', id(), 'key-points', keyPointId(), 'narration']"
+    >← Priča tačke</a
+  >
+
+  @if (keyPoint.error() || narrations.error()) {
+    <div class="state state--error" role="alert">
+      <strong>Verzije priče nisu učitane.</strong>
+      <button class="button" type="button" (click)="keyPoint.reload(); narrations.reload()">
+        Pokušaj ponovo
+      </button>
+    </div>
+  } @else if (!keyPoint.hasValue() || !narrations.hasValue()) {
+    <p class="state" role="status">Učitavanje verzija priče…</p>
+  } @else {
+    <div class="page-header">
+      <h1>Poređenje verzija: {{ keyPoint.value().keyPointName }}</h1>
+    </div>
+
+    @if (takes().length < 2) {
+      <p class="state">Za poređenje su potrebne bar dve verzije priče.</p>
+    } @else {
+      <div class="grid">
+        <div class="field">
+          <label for="compare-first">Prva verzija</label>
+          <select id="compare-first" [formField]="choice.first" (change)="onChoose()">
+            <option value="">Izaberite verziju</option>
+            @for (take of takes(); track take.id; let index = $index) {
+              <option [value]="take.id">
+                Verzija {{ index + 1 }}{{ isActive(take) ? ' (aktivna)' : '' }}
+              </option>
+            }
+          </select>
+        </div>
+        <div class="field">
+          <label for="compare-second">Druga verzija</label>
+          <select id="compare-second" [formField]="choice.second" (change)="onChoose()">
+            <option value="">Izaberite verziju</option>
+            @for (take of takes(); track take.id; let index = $index) {
+              <option [value]="take.id">
+                Verzija {{ index + 1 }}{{ isActive(take) ? ' (aktivna)' : '' }}
+              </option>
+            }
+          </select>
+        </div>
+      </div>
+
+      <div class="compare">
+        @for (compared of compared(); track $index + (compared?.take?.id ?? '')) {
+          @if (compared; as chosen) {
+            <app-take-preview
+              [take]="chosen.take"
+              [number]="chosen.number"
+              [isActive]="isActive(chosen.take)"
+              [sound]="sounds()[chosen.take.id] ?? null"
+              [failed]="failedSounds().includes(chosen.take.id)"
+            />
+          } @else {
+            <p class="state">Izaberite verziju iznad.</p>
+          }
+        }
+      </div>
+    }
+  }
+</div>

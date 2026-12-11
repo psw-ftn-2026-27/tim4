@@ -33,13 +33,14 @@ public class NarrationPlaybackQueryTests : BaseIntegrationTest
     {
         var client = Factory.CreateClientFor(WellKnownUsers.Explorer, "explorer");
         var execution = TourExecutionSeed.ExplorersVineyardsByBicycleWithFirstKeyPointReached;
-        var reachedTake = TourSeed.VineyardsStartStoryWithActiveTake.ActiveTake!;
+        var reachedTake = TourSeed.VineyardsStartStoryWithActiveTrimmedTake.ActiveTake!;
         var unreached = TourSeed.VineyardsCellarStoryWithActiveGeneratedTake;
 
         var body = await client.GetFromJsonAsync<List<ExecutionNarrationDto>>(NarrationsUrl(execution.Id), JsonOptions);
 
-        body!.Single(story => story.KeyPointId == TourSeed.VineyardsStartStoryWithActiveTake.KeyPointId).Story
-            .Should().Be(new PlayableNarrationDto(reachedTake.Audio.Address, reachedTake.Audio.DurationInSeconds, reachedTake.Transcript.Text));
+        body!.Single(story => story.KeyPointId == TourSeed.VineyardsStartStoryWithActiveTrimmedTake.KeyPointId).Story
+            .Should().Be(new PlayableNarrationDto(reachedTake.Audio.Address, reachedTake.PlayedDurationInSeconds,
+                reachedTake.Trim!.StartInSeconds, reachedTake.Trim.EndInSeconds, reachedTake.Transcript.Text));
         body!.Single(story => story.KeyPointId == unreached.KeyPointId).Story.Should().BeNull();
     }
 

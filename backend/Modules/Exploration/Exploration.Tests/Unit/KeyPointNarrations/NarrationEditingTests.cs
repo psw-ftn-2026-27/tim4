@@ -80,6 +80,28 @@ public class NarrationEditingTests
     }
 
     [Fact]
+    public void Full_story_is_refused_before_the_audio_of_a_new_take_is_made()
+    {
+        var tour = CreateDraftTour();
+        var narration = CreateNarrationWithTakes(tour, KeyPointNarration.MaximumTakes);
+
+        var check = () => new NarrationEditing().EnsureCanAddTake(tour, tour.KeyPoints[0].Id, Author, narration);
+
+        check.Should().Throw<DomainException>();
+    }
+
+    [Fact]
+    public void Story_of_a_published_tour_is_refused_before_the_audio_of_a_new_take_is_made()
+    {
+        var tour = CreateDraftTour();
+        tour.Publish(new TourPricing(TourPricingType.Free, null), []);
+
+        var check = () => new NarrationEditing().EnsureCanAddTake(tour, tour.KeyPoints[0].Id, Author, null);
+
+        check.Should().Throw<DomainException>();
+    }
+
+    [Fact]
     public void Chosen_take_is_the_one_tourists_hear()
     {
         var tour = CreateDraftTour();
@@ -123,9 +145,61 @@ public class NarrationEditingTests
         var tour = CreateDraftTour();
 
         var add = () => new NarrationEditing().AddTake(tour, tour.KeyPoints[0].Id, Author, null,
-            new NarrationTakeContent(source, Audio, Text, new VoiceSettings("sr-RS-Sophie", 1)), DateTime.UtcNow);
+            new NarrationTakeContent(source, Audio, Text, new VoiceSettings("sr-zenski", 1)), DateTime.UtcNow);
 
         add.Should().Throw<DomainException>();
+    }
+
+    [Fact]
+    public void Trimmed_take_plays_only_its_trimmed_part()
+    {
+        var tour = CreateDraftTour();
+        var narration = AddRecordedTake(tour, tour.KeyPoints[0].Id, null);
+        var take = narration.Takes[0];
+
+        new NarrationEditing().TrimTake(tour, Author, narration, take.Id, new AudioTrim(5, 45));
+
+        take.PlayedDurationInSeconds.Should().Be(40);
+    }
+
+    [Fact]
+    public void Trim_cannot_end_after_the_recording()
+    {
+        var tour = CreateDraftTour();
+        var narration = AddRecordedTake(tour, tour.KeyPoints[0].Id, null);
+        var take = narration.Takes[0];
+
+        var trim = () => new NarrationEditing().TrimTake(tour, Author, narration, take.Id,
+            new AudioTrim(5, Audio.DurationInSeconds + 1));
+
+        trim.Should().Throw<DomainException>();
+        take.Trim.Should().BeNull();
+    }
+
+    [Fact]
+    public void Take_without_its_trim_plays_the_whole_recording_again()
+    {
+        var tour = CreateDraftTour();
+        var narration = AddRecordedTake(tour, tour.KeyPoints[0].Id, null);
+        var take = narration.Takes[0];
+        new NarrationEditing().TrimTake(tour, Author, narration, take.Id, new AudioTrim(5, 45));
+
+        new NarrationEditing().RemoveTakeTrim(tour, Author, narration, take.Id);
+
+        take.PlayedDurationInSeconds.Should().Be(Audio.DurationInSeconds);
+    }
+
+    [Fact]
+    public void Take_cannot_be_trimmed_once_the_tour_is_published()
+    {
+        var tour = CreateDraftTour();
+        var narration = AddRecordedTake(tour, tour.KeyPoints[0].Id, null);
+        var take = narration.Takes[0];
+        tour.Publish(new TourPricing(TourPricingType.Free, null), []);
+
+        var trim = () => new NarrationEditing().TrimTake(tour, Author, narration, take.Id, new AudioTrim(5, 45));
+
+        trim.Should().Throw<DomainException>();
     }
 
     private static KeyPointNarration CreateNarrationWithTakes(Tour tour, int count)

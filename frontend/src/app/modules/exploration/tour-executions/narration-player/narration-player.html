@@ -11,7 +11,7 @@
     controls
     autoplay
     [src]="audioAddress()"
-    (play)="onPlay()"
+    (play)="onPlay($event)"
     (timeupdate)="onTimeUpdate($event)"
     (ended)="onEnded()"
   ></audio>

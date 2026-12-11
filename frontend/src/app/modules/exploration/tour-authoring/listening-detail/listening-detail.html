@@ -1,0 +1,47 @@
+<div class="stack">
+  @if (failed()) {
+    <p class="error" role="alert">
+      ⚠ Talasni oblik nije moguće prikazati, ali priča može da se sluša.
+    </p>
+  } @else if (sound(); as decoded) {
+    <div>
+      <app-audio-waveform
+        [peaks]="decoded.peaks"
+        [duration]="decoded.duration"
+        [range]="range()"
+        [progress]="progress()"
+        (seek)="seekTo.set($event)"
+      />
+      <!-- The heatmap lies under the part tourists hear; the darker, the more tourists stopped there. -->
+      <div
+        class="stops"
+        role="group"
+        aria-label="Mesta prekida slušanja"
+        [style.margin-left.%]="offset(decoded)"
+        [style.width.%]="width(decoded)"
+      >
+        @for (strip of strips(); track $index) {
+          <button
+            class="stops__strip"
+            type="button"
+            [style.opacity]="0.1 + strip.strength * 0.9"
+            [title]="strip.from + '–' + strip.to + ' s: prekida ' + strip.stops"
+            [attr.aria-label]="'Pusti od ' + strip.from + ' s, prekida ' + strip.stops"
+            (click)="playFrom(strip)"
+          ></button>
+        }
+      </div>
+    </div>
+  } @else {
+    <p class="meta" role="status">Učitavanje talasnog oblika…</p>
+  }
+  <app-audio-player
+    [src]="audioAddress()"
+    [range]="range()"
+    [seekTo]="seekTo()"
+    (positionChange)="progress.set($event)"
+  />
+  <p class="meta">
+    Tamniji deo znači da je tu prekinulo više turista. Kliknite na deo da ga preslušate.
+  </p>
+</div>

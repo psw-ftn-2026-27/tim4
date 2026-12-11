@@ -18,7 +18,7 @@ public class NarrationPlaybackCommandTests : BaseIntegrationTest
     {
         var client = Factory.CreateClientFor(WellKnownUsers.Explorer, "explorer");
         var execution = TourExecutionSeed.ExplorersVineyardsByBicycleWithFirstKeyPointReached;
-        var narration = TourSeed.VineyardsStartStoryWithActiveTake;
+        var narration = TourSeed.VineyardsStartStoryWithActiveTrimmedTake;
 
         var response = await client.PostAsJsonAsync(ListeningsUrl(execution.Id), new RecordListeningDto(narration.KeyPointId, 30));
 
@@ -36,7 +36,7 @@ public class NarrationPlaybackCommandTests : BaseIntegrationTest
     {
         var client = Factory.CreateClientFor(WellKnownUsers.Explorer, "explorer");
         var execution = TourExecutionSeed.ExplorersVineyardsByBicycleWithFirstKeyPointReached;
-        var narration = TourSeed.VineyardsStartStoryWithActiveTake;
+        var narration = TourSeed.VineyardsStartStoryWithActiveTrimmedTake;
         RemoveStoredListenedNarrationsOfExecution(execution.Id);
 
         var response = await client.PostAsJsonAsync(ListeningsUrl(execution.Id), new RecordListeningDto(narration.KeyPointId, 30));
@@ -54,7 +54,7 @@ public class NarrationPlaybackCommandTests : BaseIntegrationTest
         var execution = TourExecutionSeed.ExplorersVineyardsByBicycleWithFirstKeyPointReached;
 
         var response = await client.PostAsJsonAsync(ListeningsUrl(execution.Id),
-            new RecordListeningDto(TourSeed.VineyardsStartStoryWithActiveTake.KeyPointId, 30));
+            new RecordListeningDto(TourSeed.VineyardsStartStoryWithActiveTrimmedTake.KeyPointId, 30));
 
         response.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
     }
@@ -66,7 +66,7 @@ public class NarrationPlaybackCommandTests : BaseIntegrationTest
         var execution = TourExecutionSeed.ExplorersVineyardsByBicycleWithFirstKeyPointReached;
 
         var response = await client.PostAsJsonAsync(ListeningsUrl(execution.Id),
-            new RecordListeningDto(TourSeed.VineyardsStartStoryWithActiveTake.KeyPointId, 30));
+            new RecordListeningDto(TourSeed.VineyardsStartStoryWithActiveTrimmedTake.KeyPointId, 30));
 
         response.StatusCode.Should().Be(HttpStatusCode.Forbidden);
     }
@@ -78,7 +78,7 @@ public class NarrationPlaybackCommandTests : BaseIntegrationTest
         var othersExecution = TourExecutionSeed.ExplorersVineyardsByBicycleWithFirstKeyPointReached;
 
         var response = await client.PostAsJsonAsync(ListeningsUrl(othersExecution.Id),
-            new RecordListeningDto(TourSeed.VineyardsStartStoryWithActiveTake.KeyPointId, 30));
+            new RecordListeningDto(TourSeed.VineyardsStartStoryWithActiveTrimmedTake.KeyPointId, 30));
 
         response.StatusCode.Should().Be(HttpStatusCode.NotFound);
         using var assertContext = Factory.CreateContext<ExplorationDbContext>();
@@ -86,12 +86,12 @@ public class NarrationPlaybackCommandTests : BaseIntegrationTest
     }
 
     [Fact]
-    public async Task Seconds_heard_longer_than_the_active_take_are_rejected_and_nothing_is_stored()
+    public async Task Seconds_heard_longer_than_the_trimmed_part_of_the_active_take_are_rejected_and_nothing_is_stored()
     {
         var client = Factory.CreateClientFor(WellKnownUsers.Explorer, "explorer");
         var execution = TourExecutionSeed.ExplorersVineyardsByBicycleWithFirstKeyPointReached;
-        var narration = TourSeed.VineyardsStartStoryWithActiveTake;
-        var tooLong = narration.ActiveTake!.Audio.DurationInSeconds + 1;
+        var narration = TourSeed.VineyardsStartStoryWithActiveTrimmedTake;
+        var tooLong = narration.ActiveTake!.PlayedDurationInSeconds + 1;
 
         var response = await client.PostAsJsonAsync(ListeningsUrl(execution.Id), new RecordListeningDto(narration.KeyPointId, tooLong));
 
