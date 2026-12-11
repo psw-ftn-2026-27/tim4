@@ -80,6 +80,28 @@ public class NarrationEditingTests
     }
 
     [Fact]
+    public void Full_story_is_refused_before_the_audio_of_a_new_take_is_made()
+    {
+        var tour = CreateDraftTour();
+        var narration = CreateNarrationWithTakes(tour, KeyPointNarration.MaximumTakes);
+
+        var check = () => new NarrationEditing().EnsureCanAddTake(tour, tour.KeyPoints[0].Id, Author, narration);
+
+        check.Should().Throw<DomainException>();
+    }
+
+    [Fact]
+    public void Story_of_a_published_tour_is_refused_before_the_audio_of_a_new_take_is_made()
+    {
+        var tour = CreateDraftTour();
+        tour.Publish(new TourPricing(TourPricingType.Free, null), []);
+
+        var check = () => new NarrationEditing().EnsureCanAddTake(tour, tour.KeyPoints[0].Id, Author, null);
+
+        check.Should().Throw<DomainException>();
+    }
+
+    [Fact]
     public void Chosen_take_is_the_one_tourists_hear()
     {
         var tour = CreateDraftTour();

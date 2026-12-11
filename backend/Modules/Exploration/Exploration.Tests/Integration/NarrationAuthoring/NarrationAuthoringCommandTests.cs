@@ -166,6 +166,19 @@ public class NarrationAuthoringCommandTests : BaseIntegrationTest
     }
 
     [Fact]
+    public async Task Take_is_not_generated_for_a_published_tour()
+    {
+        var client = Factory.CreateClientFor(WellKnownUsers.SecondExplorer, "explorer");
+        var narration = TourSeed.VineyardsCellarStoryWithActiveGeneratedTake;
+
+        var response = await client.PostAsJsonAsync(GeneratedTakesUrl(narration.TourId, narration.KeyPointId), ValidGeneration);
+
+        response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        using var assertContext = Factory.CreateContext<ExplorationDbContext>();
+        assertContext.KeyPointNarrations.Single(stored => stored.Id == narration.Id).Takes.Should().HaveCount(narration.Takes.Count);
+    }
+
+    [Fact]
     public async Task Chosen_take_becomes_the_one_tourists_hear()
     {
         var client = Factory.CreateClientFor(WellKnownUsers.Explorer, "explorer");

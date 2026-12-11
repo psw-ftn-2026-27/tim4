@@ -49,9 +49,11 @@ public sealed class NarrationAuthoringService
     {
         var tour = await GetOwnedTourAsync(tourId, authorId);
         var narration = await _narrationRepository.GetByKeyPointAsync(keyPointId);
-        // Built before the speech service is called, so a blank text or an unknown voice costs no synthesis.
+        // Checked before the speech service is called, so a take that would be refused (a blank text, an
+        // unknown voice, a published tour, a full story) costs no synthesis.
         var transcript = new Transcript(dto.Transcript);
         var voice = new VoiceSettings(dto.Voice, dto.Speed);
+        _narrationEditing.EnsureCanAddTake(tour, keyPointId, authorId, narration);
         var speech = await _speechSynthesizer.SynthesizeAsync(transcript.Text, voice.Voice, voice.Speed);
         var fileName = await _audioStorage.SaveAsync(new AudioFile(speech.Content));
         // The length comes from the synthesizer, not from the client.
