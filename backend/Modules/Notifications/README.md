@@ -19,6 +19,8 @@ Task SendAsync(Guid recipientId, NotificationType type, string title, string tex
 
 Nova notifikacija je nepročitana i nosi vreme kreiranja.
 
+Korisnik na stranici `/notifications/settings` može da isključi tipove koje ne želi da prima. Notifikacija tipa koji je primalac isključio se ne pravi i ne javlja uživo, a poziv `SendAsync` ipak uspeva isto kao inače: modul koji šalje ne zna i ne treba da zna za podešavanja primaoca.
+
 Primer je skica: pokazuje redosled poziva u komandi modula koji šalje, a nazivi klasa i
 metoda su izmišljeni i ne postoje u modulu Payment. Komanda koja završava kupovinu obaveštava
 kupca:
