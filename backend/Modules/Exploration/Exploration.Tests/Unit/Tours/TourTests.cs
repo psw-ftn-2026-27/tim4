@@ -11,6 +11,8 @@ public class TourTests
     private static readonly string LongDescription = new('o', 100);
     private static readonly TourPricing FreePricing = new(TourPricingType.Free, null);
     private static readonly DetailFrame Frame = new(10, 20, 30, 40);
+    private static readonly KeyPointChallenge Quiz = new(ChallengeKind.Quiz, Guid.NewGuid());
+    private static readonly KeyPointChallenge LocationChallenge = new(ChallengeKind.LocationChallenge, Guid.NewGuid());
 
     private static Tour CreateTour(string description) =>
         new(WellKnownUsers.Explorer, "Šetnja tvrđavom", description, TourDifficulty.Easy, ["istorija"], new RecommendedGroupSize(1, 10));
@@ -83,7 +85,7 @@ public class TourTests
         tour.AddTransportTime(TransportMode.Bicycle, 45);
         AddKeyPoints(tour, 2);
 
-        tour.Publish(FreePricing);
+        tour.Publish(FreePricing, []);
 
         tour.Status.Should().Be(TourStatus.Published);
         tour.PublishedAt.Should().NotBeNull();
@@ -96,7 +98,7 @@ public class TourTests
         tour.AddTransportTime(TransportMode.Walking, 120);
         AddKeyPoints(tour, 2);
 
-        var publishing = () => tour.Publish(FreePricing);
+        var publishing = () => tour.Publish(FreePricing, []);
 
         publishing.Should().Throw<DomainException>();
     }
@@ -107,7 +109,7 @@ public class TourTests
         var tour = CreateTour(LongDescription);
         AddKeyPoints(tour, 2);
 
-        var publishing = () => tour.Publish(FreePricing);
+        var publishing = () => tour.Publish(FreePricing, []);
 
         publishing.Should().Throw<DomainException>();
     }
@@ -121,7 +123,7 @@ public class TourTests
         tour.AddTransportTime(TransportMode.Walking, 120);
         AddKeyPoints(tour, keyPointCount);
 
-        var publishing = () => tour.Publish(FreePricing);
+        var publishing = () => tour.Publish(FreePricing, []);
 
         publishing.Should().Throw<DomainException>();
     }
@@ -132,9 +134,9 @@ public class TourTests
         var tour = CreateTour(LongDescription);
         tour.AddTransportTime(TransportMode.Car, 30);
         AddKeyPoints(tour, 2);
-        tour.Publish(FreePricing);
+        tour.Publish(FreePricing, []);
 
-        var publishing = () => tour.Publish(FreePricing);
+        var publishing = () => tour.Publish(FreePricing, []);
 
         publishing.Should().Throw<DomainException>();
     }
@@ -144,7 +146,7 @@ public class TourTests
     {
         var tour = CreateArchivedTour();
 
-        var publishing = () => tour.Publish(FreePricing);
+        var publishing = () => tour.Publish(FreePricing, []);
 
         publishing.Should().Throw<DomainException>();
     }
@@ -369,6 +371,114 @@ public class TourTests
         tour.KeyPoints[0].Details.Select(detail => detail.Id).Should().Equal(detailIds);
     }
 
+    [Fact]
+    public void Binding_a_new_challenge_to_a_key_point_of_a_draft_replaces_the_challenge_bound_before()
+    {
+        var tour = CreateDraftWithKeyPoints(2);
+        var keyPointId = tour.KeyPoints[0].Id;
+        tour.AttachChallenge(keyPointId, Quiz, true);
+
+        tour.AttachChallenge(keyPointId, LocationChallenge, true);
+
+        tour.KeyPoints[0].Challenge.Should().Be(LocationChallenge);
+    }
+
+    [Fact]
+    public void Challenge_that_is_not_active_near_the_key_point_is_not_bound()
+    {
+        var tour = CreateDraftWithKeyPoints(2);
+
+        var binding = () => tour.AttachChallenge(tour.KeyPoints[0].Id, Quiz, false);
+
+        binding.Should().Throw<DomainException>();
+        tour.KeyPoints[0].Challenge.Should().BeNull();
+    }
+
+    [Fact]
+    public void Challenge_bound_to_one_key_point_is_not_bound_to_another_key_point_of_the_same_tour()
+    {
+        var tour = CreateDraftWithKeyPoints(3);
+        tour.AttachChallenge(tour.KeyPoints[0].Id, Quiz, true);
+
+        var binding = () => tour.AttachChallenge(tour.KeyPoints[1].Id, Quiz, true);
+
+        binding.Should().Throw<DomainException>();
+        tour.KeyPoints[1].Challenge.Should().BeNull();
+    }
+
+    [Fact]
+    public void Challenge_is_not_bound_to_a_key_point_of_a_tour_that_is_not_a_draft()
+    {
+        var tour = CreatePublishedTour();
+
+        var binding = () => tour.AttachChallenge(tour.KeyPoints[0].Id, Quiz, true);
+
+        binding.Should().Throw<DomainException>();
+    }
+
+    [Fact]
+    public void Challenge_is_not_removed_from_a_key_point_of_a_tour_that_is_not_a_draft()
+    {
+        var tour = CreatePublishableTour(2);
+        tour.AttachChallenge(tour.KeyPoints[0].Id, Quiz, true);
+        tour.Publish(FreePricing, [Quiz]);
+
+        var removal = () => tour.DetachChallenge(tour.KeyPoints[0].Id);
+
+        removal.Should().Throw<DomainException>();
+        tour.KeyPoints[0].Challenge.Should().Be(Quiz);
+    }
+
+    [Fact]
+    public void Challenge_is_not_bound_to_the_last_key_point_of_a_tour()
+    {
+        var tour = CreateDraftWithKeyPoints(2);
+
+        var binding = () => tour.AttachChallenge(tour.KeyPoints[^1].Id, Quiz, true);
+
+        binding.Should().Throw<DomainException>();
+        tour.KeyPoints[^1].Challenge.Should().BeNull();
+    }
+
+    [Fact]
+    public void Tour_whose_bound_challenge_is_not_among_the_available_ones_cannot_be_published()
+    {
+        var tour = CreatePublishableTour(2);
+        tour.AttachChallenge(tour.KeyPoints[0].Id, Quiz, true);
+
+        var publishing = () => tour.Publish(FreePricing, [LocationChallenge]);
+
+        publishing.Should().Throw<DomainException>();
+        tour.Status.Should().Be(TourStatus.Draft);
+    }
+
+    [Fact]
+    public void Tour_whose_last_key_point_kept_a_challenge_after_a_key_point_was_removed_cannot_be_published()
+    {
+        var tour = CreatePublishableTour(3);
+        tour.AttachChallenge(tour.KeyPoints[1].Id, Quiz, true);
+        tour.RemoveKeyPoint(tour.KeyPoints[2].Id, 1);
+
+        var publishing = () => tour.Publish(FreePricing, [Quiz]);
+
+        publishing.Should().Throw<DomainException>();
+        tour.Status.Should().Be(TourStatus.Draft);
+    }
+
+    private static Tour CreateDraftWithKeyPoints(int keyPointCount)
+    {
+        var tour = CreateTour(LongDescription);
+        AddKeyPoints(tour, keyPointCount);
+        return tour;
+    }
+
+    private static Tour CreatePublishableTour(int keyPointCount)
+    {
+        var tour = CreateDraftWithKeyPoints(keyPointCount);
+        tour.AddTransportTime(TransportMode.Walking, 60);
+        return tour;
+    }
+
     private static void AddKeyPoints(Tour tour, int count)
     {
         for (var index = 0; index < count; index++)
@@ -385,7 +495,7 @@ public class TourTests
         var tour = CreateTour(LongDescription);
         tour.AddTransportTime(TransportMode.Walking, 60);
         AddKeyPoints(tour, 2);
-        tour.Publish(FreePricing);
+        tour.Publish(FreePricing, []);
         return tour;
     }
 
@@ -403,7 +513,7 @@ public class TourTests
         tour.AddTransportTime(TransportMode.Walking, 60);
         AddKeyPoints(tour, 2);
         AddDetails(tour, tour.KeyPoints[0].Id, 1);
-        tour.Publish(FreePricing);
+        tour.Publish(FreePricing, []);
         return tour;
     }
 

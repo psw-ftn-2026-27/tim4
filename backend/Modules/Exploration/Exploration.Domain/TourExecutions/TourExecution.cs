@@ -10,6 +10,12 @@ namespace Exploration.Domain.TourExecutions;
 public sealed class TourExecution : AggregateRoot
 {
     private readonly List<ReachedKeyPoint> _reachedKeyPoints = [];
+    // Sessions stored before details could be found have no found details in their row, and loading
+    // such a session leaves this field null. Every member below treats null as an empty list.
+    private List<FoundDetail>? _foundDetails = [];
+    // Sessions stored before stories could be unlocked have no unlocked key points in their row, and
+    // loading such a session leaves this field null. Every member below treats null as an empty list.
+    private List<UnlockedKeyPoint>? _unlockedKeyPoints = [];
 
     public Guid TourId { get; private set; }
     public Guid TouristId { get; private set; }
@@ -22,6 +28,13 @@ public sealed class TourExecution : AggregateRoot
     // In the order they were reached.
     public IReadOnlyList<ReachedKeyPoint> ReachedKeyPoints => _reachedKeyPoints;
     public int ReachedKeyPointCount => _reachedKeyPoints.Count;
+    // In the order they were found.
+    public IReadOnlyList<FoundDetail> FoundDetails => _foundDetails ?? [];
+    // In the order they were unlocked.
+    public IReadOnlyList<UnlockedKeyPoint> UnlockedKeyPoints => _unlockedKeyPoints ?? [];
+    // Changes with every change of the session, so that of two requests that loaded the same session,
+    // the second save fails instead of overwriting the first one's change.
+    public Guid Version { get; private set; }
 
     private TourExecution()
     {
@@ -42,6 +55,7 @@ public sealed class TourExecution : AggregateRoot
         StartedAt = now;
         StartLocation = startLocation;
         LastActivityAt = now;
+        Version = Guid.NewGuid();
     }
 
     public void Continue(DateTime now)
@@ -52,6 +66,7 @@ public sealed class TourExecution : AggregateRoot
         }
 
         LastActivityAt = now;
+        Version = Guid.NewGuid();
     }
 
     public void RecordActivity(DateTime now)
@@ -59,10 +74,12 @@ public sealed class TourExecution : AggregateRoot
         EnsureInProgress();
 
         LastActivityAt = now;
+        Version = Guid.NewGuid();
     }
 
-    // Reaching the last key point of the tour completes the session.
-    public void ReachKeyPoint(Guid keyPointId, bool isLast, DateTime now)
+    // Reaching the last key point of the tour completes the session. wasChallengeSolvedWhenReached is
+    // null for a key point without a challenge.
+    public void ReachKeyPoint(Guid keyPointId, bool? wasChallengeSolvedWhenReached, bool isLast, DateTime now)
     {
         EnsureInProgress();
         if (HasReached(keyPointId))
@@ -70,12 +87,13 @@ public sealed class TourExecution : AggregateRoot
             throw new DomainException("Ova ključna tačka je već dostignuta.");
         }
 
-        _reachedKeyPoints.Add(new ReachedKeyPoint(keyPointId, now));
+        _reachedKeyPoints.Add(new ReachedKeyPoint(keyPointId, now, wasChallengeSolvedWhenReached));
         if (isLast)
         {
             Status = TourExecutionStatus.Completed;
             CompletedAt = now;
         }
+        Version = Guid.NewGuid();
     }
 
     // The key points reached so far stay recorded in the abandoned session.
@@ -85,10 +103,59 @@ public sealed class TourExecution : AggregateRoot
 
         Status = TourExecutionStatus.Abandoned;
         AbandonedAt = now;
+        Version = Guid.NewGuid();
+    }
+
+    // The tourist states that they found a detail of a reached key point. A completed session still
+    // accepts it, because reaching the last key point completes the session at once; an abandoned
+    // one does not. Whether the detail belongs to the key point is checked by DetailFinding.
+    public void FindDetail(Guid keyPointId, Guid detailId, DateTime now)
+    {
+        if (Status == TourExecutionStatus.Abandoned)
+        {
+            throw new DomainException("U napuštenoj turi detalji ne mogu da se potvrde.");
+        }
+        if (!HasReached(keyPointId))
+        {
+            throw new DomainException("Detalj može da se potvrdi tek kada stignete do njegove tačke.");
+        }
+        if (HasFound(detailId))
+        {
+            throw new DomainException("Ovaj detalj ste već pronašli.");
+        }
+
+        _foundDetails ??= [];
+        _foundDetails.Add(new FoundDetail(keyPointId, detailId, now));
+        Version = Guid.NewGuid();
+    }
+
+    // The tourist unlocks the story of a reached key point. Whether the key point has a challenge, and
+    // whether the challenge lets the story be unlocked, is checked by StoryUnlocking.
+    public void UnlockStory(Guid keyPointId, StoryUnlockMethod by, DateTime now)
+    {
+        EnsureInProgress();
+        if (!HasReached(keyPointId))
+        {
+            throw new DomainException("Priča može da se otključa tek kada stignete do njene tačke.");
+        }
+        if (HasUnlocked(keyPointId))
+        {
+            throw new DomainException("Priča ove tačke je već otključana.");
+        }
+
+        _unlockedKeyPoints ??= [];
+        _unlockedKeyPoints.Add(new UnlockedKeyPoint(keyPointId, now, by));
+        Version = Guid.NewGuid();
     }
 
     public bool HasReached(Guid keyPointId) =>
         _reachedKeyPoints.Any(reached => reached.KeyPointId == keyPointId);
+
+    public bool HasFound(Guid detailId) =>
+        FoundDetails.Any(found => found.DetailId == detailId);
+
+    public bool HasUnlocked(Guid keyPointId) =>
+        UnlockedKeyPoints.Any(unlocked => unlocked.KeyPointId == keyPointId);
 
     // The first key point of the tour, in tour order, that this session has not reached yet.
     public Guid NextKeyPointId(IReadOnlyList<Guid> keyPointIds)

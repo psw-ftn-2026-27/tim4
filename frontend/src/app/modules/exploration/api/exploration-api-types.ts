@@ -35,6 +35,28 @@ export interface KeyPointDto {
   longitude: number;
   isVisibleWithoutPurchase: boolean;
   detailCount: number;
+  challenge: KeyPointChallengeDto | null;
+}
+
+export type ChallengeKind = 'Quiz' | 'LocationChallenge';
+
+export interface KeyPointChallengeDto {
+  kind: ChallengeKind;
+  challengeId: string;
+  name: string | null;
+  isAvailable: boolean;
+}
+
+export interface ChallengeSuggestionDto {
+  kind: ChallengeKind;
+  challengeId: string;
+  name: string;
+  distanceInMeters: number;
+}
+
+export interface AttachChallengeDto {
+  kind: ChallengeKind;
+  challengeId: string;
 }
 
 export interface KeyPointDetailDto {
@@ -166,6 +188,7 @@ export interface PurchasedTourDto {
   tour: TourDto;
   pinLocation: LocationDto;
   isInProgress: boolean;
+  lastCompletedExecutionId: string | null;
 }
 
 export interface RecordLocationSearchDto {
@@ -188,11 +211,15 @@ export interface StartTourDto {
   longitude: number;
 }
 
+export type StoryState = 'NotReached' | 'NoChallenge' | 'Locked' | 'Unlocked';
+
 export interface ActiveKeyPointDto {
   id: string;
   name: string;
   latitude: number;
   longitude: number;
+  storyState: StoryState;
+  challenge: KeyPointChallengeDto | null;
 }
 
 export interface ActiveTourDto {
@@ -209,6 +236,28 @@ export interface ReachedKeyPointDto {
   id: string;
   name: string;
   secret: string | null;
+  imageAddress: string;
+  details: ReachedKeyPointDetailDto[];
+}
+
+export interface ReachedKeyPointDetailDto {
+  id: string;
+  name: string;
+  left: number;
+  top: number;
+  width: number;
+  height: number;
+  isFound: boolean;
+  story: string | null;
+}
+
+export interface FindDetailDto {
+  keyPointId: string;
+  detailId: string;
+}
+
+export interface UnlockStoryDto {
+  keyPointId: string;
 }
 
 export interface CheckPositionDto {
@@ -229,4 +278,54 @@ export interface TourExecutionDto {
   tourName: string;
   status: TourExecutionStatus;
   reachedKeyPoints: ReachedKeyPointDto[];
+}
+
+export interface TourFindingDto {
+  tourId: string;
+  tourName: string;
+  executionId: string;
+  foundCount: number;
+  detailCount: number;
+  foundPercent: number;
+}
+
+export interface MostMissedTourDto {
+  tourId: string;
+  tourName: string;
+  executionId: string;
+  missedCount: number;
+}
+
+export interface LastFindDto {
+  detailName: string;
+  tourName: string;
+  foundAt: string;
+}
+
+export interface MyDetailsDto {
+  visitedTourCount: number;
+  foundCount: number;
+  detailCount: number;
+  foundPercent: number;
+  tours: TourFindingDto[];
+  averageMinutesToFind: number | null;
+  mostMissedTour: MostMissedTourDto | null;
+  lastFind: LastFindDto | null;
+}
+
+export interface ChallengeFunnelStepDto {
+  keyPointId: string;
+  keyPointName: string;
+  reachedCount: number;
+  unlockedCount: number;
+  unlockRate: number | null;
+  averageMinutesToUnlock: number | null;
+  abandonedWhileLockedCount: number;
+  isHardest: boolean;
+}
+
+export interface ChallengeFunnelDto {
+  tourId: string;
+  tourName: string;
+  steps: ChallengeFunnelStepDto[];
 }

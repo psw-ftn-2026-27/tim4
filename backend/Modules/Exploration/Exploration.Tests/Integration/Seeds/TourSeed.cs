@@ -1,4 +1,5 @@
 using Exploration.Domain.Tours;
+using Games.Tests.Integration.Seeds;
 using Shared.Tests;
 
 namespace Exploration.Tests.Integration.Seeds;
@@ -19,6 +20,13 @@ internal static class TourSeed
     public static readonly Tour ArchivedOldTownWalk;
     public static readonly Tour DraftWithKeyPoints;
     public static readonly Tour DraftWithFullyDetailedKeyPoint;
+    public static readonly Tour PublishedSuboticaWithDetails;
+    public static readonly Tour DraftNearLocationChallenge;
+    public static readonly Tour DraftWithBoundLocationChallenge;
+    public static readonly Tour PublishableWithRetiredQuiz;
+    public static readonly Tour PublishedOldTownWithFirstKeyPointBoundToRetiredQuiz;
+    public static readonly Tour PublishedFutoskiParkWithFirstKeyPointBoundToActiveLocationChallenge;
+    public static readonly Tour PublishedCityChallengesWithTwoBoundKeyPoints;
 
     static TourSeed()
     {
@@ -48,46 +56,98 @@ internal static class TourSeed
         PublishedVineyards.AddTransportTime(TransportMode.Bicycle, 60);
         PublishedVineyards.AddKeyPoint(new KeyPoint("Porodični podrum", "Prvi podrum na turi.", "/images/seed-publishedvineyards-1.jpg", "Podrum je star dva veka.", new Location(45.201, 19.935), true), 0);
         PublishedVineyards.AddKeyPoint(new KeyPoint("Degustacija bermeta", "Završetak u Sremskim Karlovcima.", "/images/seed-publishedvineyards-2.jpg", "Recept bermeta čuva jedna porodica.", new Location(45.203, 19.933), false), 0.3);
-        PublishedVineyards.Publish(new TourPricing(TourPricingType.Paid, 30));
+        PublishedVineyards.Publish(new TourPricing(TourPricingType.Paid, 30), []);
 
         PublishedMonasteries = new(WellKnownUsers.Explorer, "Fruškogorski manastiri", "Tura obilazi tri fruškogorska manastira: Krušedol, Grgeteg i Novo Hopovo, sa pauzom za ručak u podnožju nacionalnog parka.", TourDifficulty.Hard, ["istorija"], new RecommendedGroupSize(1, 10));
         PublishedMonasteries.AddTransportTime(TransportMode.Car, 45);
         PublishedMonasteries.AddKeyPoint(new KeyPoint("Krušedol", "Prvi manastir na turi.", "/images/seed-publishedmonasteries-1.jpg", "U porti je zakopana kapsula iz 1901. godine.", new Location(45.121, 19.944), true), 0);
         PublishedMonasteries.AddKeyPoint(new KeyPoint("Novo Hopovo", "Poslednji manastir na turi.", "/images/seed-publishedmonasteries-2.jpg", "Zvono sa kule se čuje do Iriga.", new Location(45.15, 19.864), true), 7.2);
-        PublishedMonasteries.Publish(new TourPricing(TourPricingType.Free, null));
+        PublishedMonasteries.Publish(new TourPricing(TourPricingType.Free, null), []);
 
         PublishedVineyardsByBicycleEasy = new(WellKnownUsers.SecondExplorer, "Laka vožnja kroz vinograde", "Laka vožnja biciklom vodi ravnim putem kroz vinograde podno Fruške gore, uz kratko zadržavanje kod vidikovca i povratak istim putem do polazne tačke.", TourDifficulty.Easy, ["vino", "priroda"], new RecommendedGroupSize(1, 10));
         PublishedVineyardsByBicycleEasy.AddTransportTime(TransportMode.Bicycle, 40);
         PublishedVineyardsByBicycleEasy.AddKeyPoint(new KeyPoint("Polazna tačka", "Početak vožnje kroz vinograde.", "/images/seed-publishedvineyardsbybicycleeasy-1.jpg", "Prva loza je zasađena pre sto godina.", new Location(45.199, 19.93), true), 0);
         PublishedVineyardsByBicycleEasy.AddKeyPoint(new KeyPoint("Stari podrum", "Kratak predah kod starog podruma.", "/images/seed-publishedvineyardsbybicycleeasy-2.jpg", "Ključ podruma visi iza vrata.", new Location(45.195, 19.925), true), 0.7);
         PublishedVineyardsByBicycleEasy.AddKeyPoint(new KeyPoint("Vidikovac", "Kratko zadržavanje kod vidikovca.", "/images/seed-publishedvineyardsbybicycleeasy-3.jpg", "Sa vidikovca se po vedrom danu vidi Beograd.", new Location(45.19, 19.92), true), 1.3);
-        PublishedVineyardsByBicycleEasy.Publish(new TourPricing(TourPricingType.Paid, 60));
+        PublishedVineyardsByBicycleEasy.Publish(new TourPricing(TourPricingType.Paid, 60), []);
 
         PublishedWineAndHeritageWalk = new(WellKnownUsers.SecondExplorer, "Vino i nasleđe Karlovaca", "Šetnja vodi od Saborne crkve i Patrijaršijskog dvora do Stražilova, uz obilazak starog podruma i priču o istoriji vinarstva u Sremskim Karlovcima.", TourDifficulty.Moderate, ["vino", "istorija"], new RecommendedGroupSize(1, 10));
         PublishedWineAndHeritageWalk.AddTransportTime(TransportMode.Walking, 120);
         PublishedWineAndHeritageWalk.AddKeyPoint(new KeyPoint("Saborna crkva", "Početak šetnje.", "/images/seed-publishedwineandheritagewalk-1.jpg", null, new Location(45.2025, 19.933), true), 0);
         PublishedWineAndHeritageWalk.AddKeyPoint(new KeyPoint("Stražilovo", "Kraj šetnje.", "/images/seed-publishedwineandheritagewalk-2.jpg", null, new Location(45.189, 19.915), true), 2.1);
-        PublishedWineAndHeritageWalk.Publish(new TourPricing(TourPricingType.Free, null));
+        PublishedWineAndHeritageWalk.Publish(new TourPricing(TourPricingType.Free, null), []);
 
         PublishedFortressWithHiddenFirstKeyPoint = new(WellKnownUsers.SecondExplorer, "Tajne Petrovaradina", "Tura počinje u podzemnim galerijama Petrovaradinske tvrđave, čija se tačna lokacija otkriva tek posle kupovine, a završava se šetnjom kroz Dunavski park.", TourDifficulty.Moderate, ["istorija"], new RecommendedGroupSize(1, 10));
         PublishedFortressWithHiddenFirstKeyPoint.AddTransportTime(TransportMode.Walking, 60);
         PublishedFortressWithHiddenFirstKeyPoint.AddKeyPoint(new KeyPoint("Podzemne galerije", "Skriveni početak ture.", "/images/seed-publishedfortresswithhiddenfirstkeypoint-1.jpg", "Ulaz je iza treće kapije.", new Location(45.2523, 19.8616), false), 0);
         PublishedFortressWithHiddenFirstKeyPoint.AddKeyPoint(new KeyPoint("Dunavski park", "Kraj ture u parku.", "/images/seed-publishedfortresswithhiddenfirstkeypoint-2.jpg", null, new Location(45.2556, 19.8494), true), 1.0);
-        PublishedFortressWithHiddenFirstKeyPoint.Publish(new TourPricing(TourPricingType.Paid, 40));
+        PublishedFortressWithHiddenFirstKeyPoint.Publish(new TourPricing(TourPricingType.Paid, 40), []);
 
         PublishedLakes = new(WellKnownUsers.SecondExplorer, "Jezera Fruške gore", "Tura povezuje Ledinačko i Beočinsko jezero šumskim putem preko grebena Fruške gore, uz predah na proplanku i pogled na ravnicu sa druge strane Dunava.", TourDifficulty.Moderate, ["priroda"], new RecommendedGroupSize(1, 10));
         PublishedLakes.AddTransportTime(TransportMode.Walking, 180);
         PublishedLakes.AddKeyPoint(new KeyPoint("Ledinačko jezero", "Početak ture kraj jezera.", "/images/seed-publishedlakes-1.jpg", null, new Location(45.196, 19.792), true), 0);
         PublishedLakes.AddKeyPoint(new KeyPoint("Beočinsko jezero", "Kraj ture kraj jezera.", "/images/seed-publishedlakes-2.jpg", null, new Location(45.18, 19.73), true), 8.5);
-        PublishedLakes.Publish(new TourPricing(TourPricingType.Paid, 70));
+        PublishedLakes.Publish(new TourPricing(TourPricingType.Paid, 70), []);
 
         ArchivedOldTownWalk = new(WellKnownUsers.Explorer, "Stari grad zimi", "Zimska šetnja vodi od Trga slobode kroz Dunavsku i Zmaj Jovinu ulicu do Katoličke porte, uz priču o starim zanatskim radnjama i gradskim kafanama.", TourDifficulty.Easy, ["grad", "istorija"], new RecommendedGroupSize(1, 10));
         ArchivedOldTownWalk.AddTransportTime(TransportMode.Walking, 75);
         ArchivedOldTownWalk.AddKeyPoint(new KeyPoint("Trg slobode", "Početak zimske šetnje.", "/images/seed-archivedoldtownwalk-1.jpg", null, new Location(45.2551, 19.8452), true), 0);
         ArchivedOldTownWalk.AddKeyPoint(new KeyPoint("Katolička porta", "Kraj zimske šetnje.", "/images/seed-archivedoldtownwalk-2.jpg", null, new Location(45.256, 19.844), true), 0.2);
-        ArchivedOldTownWalk.Publish(new TourPricing(TourPricingType.Paid, 20));
+        ArchivedOldTownWalk.Publish(new TourPricing(TourPricingType.Paid, 20), []);
         ArchivedOldTownWalk.Archive();
+
+        // The first key points lie about 70 m from the start of the published location challenge in Games.
+        DraftNearLocationChallenge = new(WellKnownUsers.Explorer, "Kroz Futoški park", "Kratak opis ture pored lokacijskog izazova.", TourDifficulty.Easy, ["grad"], new RecommendedGroupSize(1, 10));
+        DraftNearLocationChallenge.AddKeyPoint(new KeyPoint("Futoški park", "Početak ture u parku.", "/images/seed-futoski-park.jpg", "Najstarije drvo u parku je platan.", new Location(45.2505, 19.8505), true), 0);
+        DraftNearLocationChallenge.AddKeyPoint(new KeyPoint("Trg slobode", "Kraj ture na trgu.", "/images/seed-futoski-trg.jpg", null, new Location(45.2551, 19.8452), true), 0.7);
+
+        DraftWithBoundLocationChallenge = new(WellKnownUsers.Explorer, "Izazovi Futoškog parka", "Kratak opis ture sa vezanim izazovom.", TourDifficulty.Easy, ["grad"], new RecommendedGroupSize(1, 10));
+        DraftWithBoundLocationChallenge.AddKeyPoint(new KeyPoint("Ulaz u park", "Početak ture kod ulaza.", "/images/seed-izazovi-ulaz.jpg", "Kapija je iz 1910. godine.", new Location(45.2505, 19.8505), true), 0);
+        DraftWithBoundLocationChallenge.AddKeyPoint(new KeyPoint("Jezerce", "Predah kod jezerceta.", "/images/seed-izazovi-jezerce.jpg", "U jezercetu žive kornjače.", new Location(45.2495, 19.8495), true), 0.1);
+        DraftWithBoundLocationChallenge.AddKeyPoint(new KeyPoint("Trg slobode", "Kraj ture na trgu.", "/images/seed-izazovi-trg.jpg", null, new Location(45.2551, 19.8452), true), 0.8);
+        DraftWithBoundLocationChallenge.AttachChallenge(DraftWithBoundLocationChallenge.KeyPoints[0].Id, new KeyPointChallenge(ChallengeKind.LocationChallenge, LocationChallengeSeed.SinglePointChallenge.Id), true);
+
+        // The quiz was active when it was bound and has been retired in Games since.
+        PublishableWithRetiredQuiz = new(WellKnownUsers.Explorer, "Kviz starog grada", "Šetnja počinje na Trgu slobode uz kviz o starom gradu, vodi kroz Zmaj Jovinu i Dunavsku ulicu i završava se u Dunavskom parku pored jezerceta.", TourDifficulty.Easy, ["grad"], new RecommendedGroupSize(1, 10));
+        PublishableWithRetiredQuiz.AddTransportTime(TransportMode.Walking, 40);
+        PublishableWithRetiredQuiz.AddKeyPoint(new KeyPoint("Trg slobode", "Početak šetnje uz kviz.", "/images/seed-kviz-trg.jpg", "Ispod spomenika je stara kapsula.", new Location(45.2551, 19.8452), true), 0);
+        PublishableWithRetiredQuiz.AddKeyPoint(new KeyPoint("Dunavski park", "Kraj šetnje u parku.", "/images/seed-kviz-park.jpg", null, new Location(45.2556, 19.8494), true), 0.4);
+        PublishableWithRetiredQuiz.AttachChallenge(PublishableWithRetiredQuiz.KeyPoints[0].Id, new KeyPointChallenge(ChallengeKind.Quiz, QuizSeed.RetiredOldTownQuiz.Id), true);
+
+        PublishedSuboticaWithDetails = new(WellKnownUsers.SecondExplorer, "Secesija Subotice", "Šetnja vodi od Gradske kuće do Rajhlove palate, uz traženje secesijskih detalja na fasadama: majolike, kovanih ograda i cvetnih motiva koje su graditelji ostavili pre više od sto godina.", TourDifficulty.Easy, ["istorija", "grad"], new RecommendedGroupSize(1, 10));
+        PublishedSuboticaWithDetails.AddTransportTime(TransportMode.Walking, 45);
+        PublishedSuboticaWithDetails.AddKeyPoint(new KeyPoint("Gradska kuća", "Početak šetnje.", "/images/seed-publishedsuboticawithdetails-1.jpg", "Sa tornja se vidi Palić.", new Location(46.1003, 19.6656), true), 0);
+        PublishedSuboticaWithDetails.AddKeyPoint(new KeyPoint("Rajhlova palata", "Kraj šetnje.", "/images/seed-publishedsuboticawithdetails-2.jpg", null, new Location(46.0991, 19.6612), true), 0.4);
+        PublishedSuboticaWithDetails.AddKeyPointDetail(PublishedSuboticaWithDetails.KeyPoints[0].Id, "Majolika na krovu", "Crep je doneo Žolnai iz Pečuja.", new DetailFrame(10, 5, 30, 20));
+        PublishedSuboticaWithDetails.AddKeyPointDetail(PublishedSuboticaWithDetails.KeyPoints[0].Id, "Vitraž iznad ulaza", "Vitraž prikazuje mađarske vladare.", new DetailFrame(40, 50, 20, 30));
+        PublishedSuboticaWithDetails.AddKeyPointDetail(PublishedSuboticaWithDetails.KeyPoints[1].Id, "Srce na fasadi", "Arhitekta je palatu gradio za svoj dom.", new DetailFrame(30, 20, 25, 25));
+        PublishedSuboticaWithDetails.Publish(new TourPricing(TourPricingType.Free, null), []);
+
+        // The quiz was active when the tour was published and has been retired in Games since.
+        PublishedOldTownWithFirstKeyPointBoundToRetiredQuiz = new(WellKnownUsers.SecondExplorer, "Priče starog grada", "Šetnja počinje na Trgu slobode, gde priču otključava kviz o starom gradu, i vodi kroz Zmaj Jovinu ulicu do Dunavskog parka i njegovog jezerceta.", TourDifficulty.Easy, ["grad"], new RecommendedGroupSize(1, 10));
+        PublishedOldTownWithFirstKeyPointBoundToRetiredQuiz.AddTransportTime(TransportMode.Walking, 40);
+        PublishedOldTownWithFirstKeyPointBoundToRetiredQuiz.AddKeyPoint(new KeyPoint("Trg slobode", "Početak šetnje uz kviz.", "/images/seed-price-trg.jpg", "Ispod spomenika je stara kapsula.", new Location(45.2551, 19.8452), true), 0);
+        PublishedOldTownWithFirstKeyPointBoundToRetiredQuiz.AddKeyPoint(new KeyPoint("Dunavski park", "Kraj šetnje u parku.", "/images/seed-price-park.jpg", null, new Location(45.2556, 19.8494), true), 0.4);
+        PublishedOldTownWithFirstKeyPointBoundToRetiredQuiz.AttachChallenge(PublishedOldTownWithFirstKeyPointBoundToRetiredQuiz.KeyPoints[0].Id, new KeyPointChallenge(ChallengeKind.Quiz, QuizSeed.RetiredOldTownQuiz.Id), true);
+        PublishedOldTownWithFirstKeyPointBoundToRetiredQuiz.Publish(new TourPricing(TourPricingType.Free, null), [new KeyPointChallenge(ChallengeKind.Quiz, QuizSeed.RetiredOldTownQuiz.Id)]);
+
+        PublishedFutoskiParkWithFirstKeyPointBoundToActiveLocationChallenge = new(WellKnownUsers.SecondExplorer, "Tajne Futoškog parka", "Šetnja počinje kod ulaza u Futoški park, gde priču otključava lokacijski izazov skrivenih mesta, i završava se na Trgu slobode u centru grada.", TourDifficulty.Easy, ["grad", "priroda"], new RecommendedGroupSize(1, 10));
+        PublishedFutoskiParkWithFirstKeyPointBoundToActiveLocationChallenge.AddTransportTime(TransportMode.Walking, 30);
+        PublishedFutoskiParkWithFirstKeyPointBoundToActiveLocationChallenge.AddKeyPoint(new KeyPoint("Ulaz u Futoški park", "Početak šetnje uz izazov.", "/images/seed-tajne-ulaz.jpg", "Kapija parka je iz 1910. godine.", new Location(45.2505, 19.8505), true), 0);
+        PublishedFutoskiParkWithFirstKeyPointBoundToActiveLocationChallenge.AddKeyPoint(new KeyPoint("Trg slobode", "Kraj šetnje na trgu.", "/images/seed-tajne-trg.jpg", null, new Location(45.2551, 19.8452), true), 0.7);
+        PublishedFutoskiParkWithFirstKeyPointBoundToActiveLocationChallenge.AttachChallenge(PublishedFutoskiParkWithFirstKeyPointBoundToActiveLocationChallenge.KeyPoints[0].Id, new KeyPointChallenge(ChallengeKind.LocationChallenge, LocationChallengeSeed.SinglePointChallenge.Id), true);
+        PublishedFutoskiParkWithFirstKeyPointBoundToActiveLocationChallenge.Publish(new TourPricing(TourPricingType.Free, null), [new KeyPointChallenge(ChallengeKind.LocationChallenge, LocationChallengeSeed.SinglePointChallenge.Id)]);
+
+        // The first key point is bound to the quiz retired in Games since, the second to the active location challenge.
+        PublishedCityChallengesWithTwoBoundKeyPoints = new(WellKnownUsers.SecondExplorer, "Gradski izazovi", "Šetnja povezuje Trg slobode i Futoški park, gde priče dveju tačaka otključavaju kviz i lokacijski izazov, i završava se u Dunavskom parku pored jezerceta.", TourDifficulty.Easy, ["grad"], new RecommendedGroupSize(1, 10));
+        PublishedCityChallengesWithTwoBoundKeyPoints.AddTransportTime(TransportMode.Walking, 60);
+        PublishedCityChallengesWithTwoBoundKeyPoints.AddKeyPoint(new KeyPoint("Trg slobode", "Početak šetnje uz kviz.", "/images/seed-izazovi-grad-trg.jpg", "Sat na Gradskoj kući kasni minut.", new Location(45.2551, 19.8452), true), 0);
+        PublishedCityChallengesWithTwoBoundKeyPoints.AddKeyPoint(new KeyPoint("Futoški park", "Predah uz lokacijski izazov.", "/images/seed-izazovi-grad-park.jpg", "Najstarije drvo u parku je platan.", new Location(45.2505, 19.8505), true), 0.7);
+        PublishedCityChallengesWithTwoBoundKeyPoints.AddKeyPoint(new KeyPoint("Dunavski park", "Kraj šetnje kod jezerceta.", "/images/seed-izazovi-grad-jezerce.jpg", null, new Location(45.2556, 19.8494), true), 1.4);
+        PublishedCityChallengesWithTwoBoundKeyPoints.AttachChallenge(PublishedCityChallengesWithTwoBoundKeyPoints.KeyPoints[0].Id, new KeyPointChallenge(ChallengeKind.Quiz, QuizSeed.RetiredOldTownQuiz.Id), true);
+        PublishedCityChallengesWithTwoBoundKeyPoints.AttachChallenge(PublishedCityChallengesWithTwoBoundKeyPoints.KeyPoints[1].Id, new KeyPointChallenge(ChallengeKind.LocationChallenge, LocationChallengeSeed.SinglePointChallenge.Id), true);
+        PublishedCityChallengesWithTwoBoundKeyPoints.Publish(new TourPricing(TourPricingType.Free, null), [new KeyPointChallenge(ChallengeKind.Quiz, QuizSeed.RetiredOldTownQuiz.Id), new KeyPointChallenge(ChallengeKind.LocationChallenge, LocationChallengeSeed.SinglePointChallenge.Id)]);
     }
 
-    public static Tour[] All => [FortressWalk, CityStroll, SecondExplorersTrail, PublishableRiverside, PublishableQuayWithExistingProduct, PublishedVineyards, PublishedMonasteries, PublishedVineyardsByBicycleEasy, PublishedWineAndHeritageWalk, PublishedFortressWithHiddenFirstKeyPoint, PublishedLakes, ArchivedOldTownWalk, DraftWithKeyPoints, DraftWithFullyDetailedKeyPoint];
+    public static Tour[] All => [FortressWalk, CityStroll, SecondExplorersTrail, PublishableRiverside, PublishableQuayWithExistingProduct, PublishedVineyards, PublishedMonasteries, PublishedVineyardsByBicycleEasy, PublishedWineAndHeritageWalk, PublishedFortressWithHiddenFirstKeyPoint, PublishedLakes, ArchivedOldTownWalk, DraftWithKeyPoints, DraftWithFullyDetailedKeyPoint, DraftNearLocationChallenge, DraftWithBoundLocationChallenge, PublishableWithRetiredQuiz, PublishedSuboticaWithDetails, PublishedOldTownWithFirstKeyPointBoundToRetiredQuiz, PublishedFutoskiParkWithFirstKeyPointBoundToActiveLocationChallenge, PublishedCityChallengesWithTwoBoundKeyPoints];
 }

@@ -1,5 +1,10 @@
 <Project Sdk="Microsoft.NET.Sdk.Web">
 
+  <PropertyGroup>
+    <!-- Local secrets (the speech service key) live outside the repository: dotnet user-secrets. -->
+    <UserSecretsId>explorer-host-api</UserSecretsId>
+  </PropertyGroup>
+
   <ItemGroup>
     <PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" />
     <PackageReference Include="Microsoft.AspNetCore.OpenApi" />
@@ -23,6 +28,8 @@
     <ProjectReference Include="..\Modules\Positions\Positions.Infrastructure\Positions.Infrastructure.csproj" />
     <ProjectReference Include="..\Modules\Jobs\Jobs.Api\Jobs.Api.csproj" />
     <ProjectReference Include="..\Modules\Jobs\Jobs.Infrastructure\Jobs.Infrastructure.csproj" />
+    <ProjectReference Include="..\Modules\Mail\Mail.Api\Mail.Api.csproj" />
+    <ProjectReference Include="..\Modules\Mail\Mail.Infrastructure\Mail.Infrastructure.csproj" />
   </ItemGroup>
 
 </Project>

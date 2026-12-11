@@ -1,7 +1,9 @@
 import { Routes } from '@angular/router';
+import { requireRole } from './auth/require-role';
 import { Home } from './home/home';
 import { Login } from './auth/login/login';
 import { Register } from './auth/register/register';
+import { JobList } from './jobs/job-list/job-list';
 import { NotFound } from './not-found/not-found';
 
 export const routes: Routes = [
@@ -25,6 +27,8 @@ export const routes: Routes = [
     path: 'payment',
     loadChildren: () => import('../modules/payment/payment.routes').then((m) => m.paymentRoutes),
   },
+  // The jobs of every module; its endpoints are administrator-only.
+  { path: 'jobs', component: JobList, canActivate: [requireRole('administrator')] },
   {
     path: 'design-preview',
     loadChildren: () =>

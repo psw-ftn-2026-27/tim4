@@ -52,6 +52,26 @@ public sealed class TourExecutionsController : ControllerBase
         return NoContent();
     }
 
+    [HttpPost("{id:guid}/found-details")]
+    public async Task<ActionResult> FindDetail(Guid id, FindDetailDto dto)
+    {
+        await _executionsService.FindDetailAsync(User.GetUserId(), id, dto);
+        return NoContent();
+    }
+
+    [HttpPost("{id:guid}/unlocked-key-points")]
+    public async Task<ActionResult> UnlockStory(Guid id, UnlockStoryDto dto)
+    {
+        await _executionsService.UnlockStoryAsync(User.GetUserId(), id, dto);
+        return NoContent();
+    }
+
+    [HttpGet("my-details")]
+    public async Task<ActionResult<MyDetailsDto>> GetMyDetails()
+    {
+        return await _executionsQueries.GetMyDetailsAsync(User.GetUserId());
+    }
+
     [HttpGet("{id:guid}")]
     public async Task<ActionResult<TourExecutionDto>> GetExecution(Guid id)
     {

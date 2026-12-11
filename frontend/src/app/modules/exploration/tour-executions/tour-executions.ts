@@ -1,9 +1,15 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
-import { CheckPositionDto, PositionCheckResultDto } from '../api/exploration-api-types';
+import {
+  CheckPositionDto,
+  FindDetailDto,
+  PositionCheckResultDto,
+  UnlockStoryDto,
+} from '../api/exploration-api-types';
 
-const ACTIVE_URL = '/api/exploration/tour-executions/active';
+const EXECUTIONS_URL = '/api/exploration/tour-executions';
+const ACTIVE_URL = `${EXECUTIONS_URL}/active`;
 
 @Injectable({ providedIn: 'root' })
 export class TourExecutions {
@@ -20,5 +26,21 @@ export class TourExecutions {
   // The tourist has at most one tour in progress, so the server needs nothing but the tourist.
   async abandon(): Promise<void> {
     await firstValueFrom(this.http.post<void>(`${ACTIVE_URL}/abandonment`, {}));
+  }
+
+  // The tourist states that they found a detail of a reached key point; the server then reveals
+  // its story through the page's queries.
+  async findDetail(executionId: string, dto: FindDetailDto): Promise<void> {
+    await firstValueFrom(
+      this.http.post<void>(`${EXECUTIONS_URL}/${executionId}/found-details`, dto),
+    );
+  }
+
+  // The tourist asks to unlock the story of a reached key point; the server asks Games whether
+  // its challenge is solved and reveals the story through the page's queries.
+  async unlockStory(executionId: string, dto: UnlockStoryDto): Promise<void> {
+    await firstValueFrom(
+      this.http.post<void>(`${EXECUTIONS_URL}/${executionId}/unlocked-key-points`, dto),
+    );
   }
 }

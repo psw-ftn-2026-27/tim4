@@ -5,15 +5,8 @@ import { RouterLink } from '@angular/router';
 import { formatDateTime } from '../../../shared/util/format';
 import { serverMessage } from '../../../shared/util/server-message';
 import { ProbeJobs } from './probe-jobs';
-import { ProbeJobsDto, ScheduledJobStatus } from './probe-jobs-dto';
-
-export const STATUS_LABELS: Record<ScheduledJobStatus, { label: string; badge: string }> = {
-  Scheduled: { label: '◷ Zakazan', badge: 'badge badge--draft' },
-  Running: { label: '▶ U toku', badge: 'badge badge--published' },
-  Succeeded: { label: '✓ Izvršen', badge: 'badge badge--success' },
-  Cancelled: { label: '✕ Otkazan', badge: 'badge badge--muted' },
-  Failed: { label: '✕ Neuspešan', badge: 'badge badge--failed' },
-};
+import { STATUS_LABELS } from '../../jobs/job-table/job-table';
+import { ProbeJobsDto } from './probe-jobs-dto';
 
 interface ScheduleForm {
   runAt: string;

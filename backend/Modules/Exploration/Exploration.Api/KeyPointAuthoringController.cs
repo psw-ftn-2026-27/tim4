@@ -64,6 +64,26 @@ public sealed class KeyPointAuthoringController : ControllerBase
         return NoContent();
     }
 
+    [HttpPut("{tourId:guid}/key-points/{keyPointId:guid}/challenge")]
+    public async Task<ActionResult> AttachChallenge(Guid tourId, Guid keyPointId, AttachChallengeDto dto)
+    {
+        await _keyPointService.AttachChallengeAsync(tourId, keyPointId, User.GetUserId(), dto);
+        return NoContent();
+    }
+
+    [HttpDelete("{tourId:guid}/key-points/{keyPointId:guid}/challenge")]
+    public async Task<ActionResult> DetachChallenge(Guid tourId, Guid keyPointId)
+    {
+        await _keyPointService.DetachChallengeAsync(tourId, keyPointId, User.GetUserId());
+        return NoContent();
+    }
+
+    [HttpGet("mine/{tourId:guid}/key-points/{keyPointId:guid}/challenge-suggestions")]
+    public async Task<ActionResult<List<ChallengeSuggestionDto>>> GetChallengeSuggestions(Guid tourId, Guid keyPointId)
+    {
+        return await _keyPointQueries.GetChallengeSuggestionsAsync(tourId, keyPointId, User.GetUserId());
+    }
+
     [HttpGet("mine/{tourId:guid}/key-points")]
     public async Task<ActionResult<List<KeyPointDto>>> GetByTour(Guid tourId)
     {

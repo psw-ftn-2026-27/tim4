@@ -19,7 +19,7 @@ namespace Exploration.Infrastructure.Persistence.Migrations
 #pragma warning disable 612, 618
             modelBuilder
                 .HasDefaultSchema("exploration")
-                .HasAnnotation("ProductVersion", "10.0.11")
+                .HasAnnotation("ProductVersion", "10.0.16")
                 .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
@@ -74,6 +74,10 @@ namespace Exploration.Infrastructure.Persistence.Migrations
                         .HasColumnType("uuid");
 
                     b.Property<Guid>("TouristId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("Version")
+                        .IsConcurrencyToken()
                         .HasColumnType("uuid");
 
                     b.HasKey("Id");
@@ -215,6 +219,31 @@ namespace Exploration.Infrastructure.Persistence.Migrations
 
             modelBuilder.Entity("Exploration.Domain.TourExecutions.TourExecution", b =>
                 {
+                    b.OwnsMany("Exploration.Domain.TourExecutions.FoundDetail", "FoundDetails", b1 =>
+                        {
+                            b1.Property<Guid>("TourExecutionId");
+
+                            b1.Property<int>("__synthesizedOrdinal")
+                                .ValueGeneratedOnAdd();
+
+                            b1.Property<Guid>("DetailId");
+
+                            b1.Property<DateTime>("FoundAt");
+
+                            b1.Property<Guid>("KeyPointId");
+
+                            b1.HasKey("TourExecutionId", "__synthesizedOrdinal");
+
+                            b1.ToTable("TourExecutions", "exploration");
+
+                            b1
+                                .ToJson("FoundDetails")
+                                .HasColumnType("jsonb");
+
+                            b1.WithOwner()
+                                .HasForeignKey("TourExecutionId");
+                        });
+
                     b.OwnsMany("Exploration.Domain.TourExecutions.ReachedKeyPoint", "ReachedKeyPoints", b1 =>
                         {
                             b1.Property<Guid>("TourExecutionId");
@@ -225,6 +254,8 @@ namespace Exploration.Infrastructure.Persistence.Migrations
                             b1.Property<Guid>("KeyPointId");
 
                             b1.Property<DateTime>("ReachedAt");
+
+                            b1.Property<bool?>("WasChallengeSolvedWhenReached");
 
                             b1.HasKey("TourExecutionId", "__synthesizedOrdinal");
 
@@ -257,10 +288,40 @@ namespace Exploration.Infrastructure.Persistence.Migrations
                                 .HasForeignKey("TourExecutionId");
                         });
 
+                    b.OwnsMany("Exploration.Domain.TourExecutions.UnlockedKeyPoint", "UnlockedKeyPoints", b1 =>
+                        {
+                            b1.Property<Guid>("TourExecutionId");
+
+                            b1.Property<int>("__synthesizedOrdinal")
+                                .ValueGeneratedOnAdd();
+
+                            b1.Property<Guid>("KeyPointId");
+
+                            b1.Property<DateTime>("UnlockedAt");
+
+                            b1.Property<string>("UnlockedBy")
+                                .IsRequired();
+
+                            b1.HasKey("TourExecutionId", "__synthesizedOrdinal");
+
+                            b1.ToTable("TourExecutions", "exploration");
+
+                            b1
+                                .ToJson("UnlockedKeyPoints")
+                                .HasColumnType("jsonb");
+
+                            b1.WithOwner()
+                                .HasForeignKey("TourExecutionId");
+                        });
+
+                    b.Navigation("FoundDetails");
+
                     b.Navigation("ReachedKeyPoints");
 
                     b.Navigation("StartLocation")
                         .IsRequired();
+
+                    b.Navigation("UnlockedKeyPoints");
                 });
 
             modelBuilder.Entity("Exploration.Domain.TourPreferences.TourPreference", b =>
@@ -346,6 +407,25 @@ namespace Exploration.Infrastructure.Persistence.Migrations
                                         .HasForeignKey("KeyPointTourId", "KeyPoint__synthesizedOrdinal");
                                 });
 
+                            b1.OwnsOne("Exploration.Domain.Tours.KeyPointChallenge", "Challenge", b2 =>
+                                {
+                                    b2.Property<Guid>("KeyPointTourId");
+
+                                    b2.Property<int>("KeyPoint__synthesizedOrdinal");
+
+                                    b2.Property<Guid>("ChallengeId");
+
+                                    b2.Property<string>("Kind")
+                                        .IsRequired();
+
+                                    b2.HasKey("KeyPointTourId", "KeyPoint__synthesizedOrdinal");
+
+                                    b2.ToTable("Tours", "exploration");
+
+                                    b2.WithOwner()
+                                        .HasForeignKey("KeyPointTourId", "KeyPoint__synthesizedOrdinal");
+                                });
+
                             b1.OwnsMany("Exploration.Domain.Tours.KeyPointDetail", "Details", b2 =>
                                 {
                                     b2.Property<Guid>("KeyPointTourId");
@@ -397,6 +477,8 @@ namespace Exploration.Infrastructure.Persistence.Migrations
                                     b2.Navigation("Frame")
                                         .IsRequired();
                                 });
+
+                            b1.Navigation("Challenge");
 
                             b1.Navigation("Details");
 
