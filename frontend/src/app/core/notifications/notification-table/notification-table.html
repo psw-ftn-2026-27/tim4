@@ -14,12 +14,13 @@
         <tr>
           <td class="col-fit" data-label="Tip">{{ typeLabels[notification.type] }}</td>
           <td data-label="Notifikacija">
-            <!-- The page marks it as read first, then opens the link (P6). -->
+            <!-- Every way of opening the link marks the notification as read (P6). -->
             @if (notification.link; as link) {
               <a
                 class="title"
                 [href]="link"
-                (click)="$event.preventDefault(); open.emit(notification)"
+                (click)="follow($event, notification)"
+                (auxclick)="follow($event, notification)"
                 >{{ notification.title }}</a
               >
             } @else {
