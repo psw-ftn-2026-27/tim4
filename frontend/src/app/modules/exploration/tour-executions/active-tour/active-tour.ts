@@ -266,7 +266,7 @@ export class ActiveTour {
   // The address of the challenge in the Games module, by its kind.
   protected challengeLink(challenge: KeyPointChallengeDto): string[] {
     return challenge.kind === 'Quiz'
-      ? ['/games/quizzes', challenge.challengeId, 'solve']
+      ? ['/games/quizzes', challenge.challengeId, 'map']
       : ['/games/location-challenges', challenge.challengeId, 'play'];
   }
 
