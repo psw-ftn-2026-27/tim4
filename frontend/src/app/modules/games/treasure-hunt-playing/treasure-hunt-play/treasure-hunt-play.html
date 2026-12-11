@@ -76,6 +76,9 @@
           </p>
         </header>
 
+        @if (isAbandoned()) {
+          <p class="notice" role="status">Potraga je napuštena. Možete je započeti ponovo.</p>
+        }
         @if (feedback(); as message) {
           <p class="notice notice--success" role="status">✓ {{ message }}</p>
         }
@@ -91,7 +94,7 @@
 
         <div class="split__list steps">
           @if (attempt(); as run) {
-            @if (run.completion; as completion) {
+            @if (run.status === 'Completed' && run.completion; as completion) {
               <!-- ===== Completed ===== -->
               <div class="won" role="status">
                 <span class="won__xp">+{{ completion.earnedXp }} XP</span>
@@ -115,6 +118,42 @@
                 </span>
                 <span>Izazov {{ run.currentOrder }} od {{ data.challengeCount }}</span>
               </div>
+              <p class="meta">Sledeći izazov rešite do {{ formatDateTime(run.deadline) }}.</p>
+              @if (confirmingAbandon()) {
+                <div class="confirm" role="group" aria-label="Potvrda napuštanja potrage">
+                  <p>Napustiti potragu? Napredak se gubi.</p>
+                  <button
+                    class="button button--danger"
+                    type="button"
+                    [disabled]="pending()"
+                    (click)="abandon()"
+                  >
+                    Napusti
+                  </button>
+                  <button
+                    class="button"
+                    type="button"
+                    [disabled]="pending()"
+                    (click)="confirmingAbandon.set(false); abandonError.set(null)"
+                  >
+                    Odustani
+                  </button>
+                  @if (abandonError(); as message) {
+                    <p class="error" role="alert">⚠ {{ message }}</p>
+                  }
+                </div>
+              } @else {
+                <div class="form-actions">
+                  <button
+                    class="button"
+                    type="button"
+                    [disabled]="pending()"
+                    (click)="confirmingAbandon.set(true)"
+                  >
+                    Napusti potragu…
+                  </button>
+                </div>
+              }
               <p class="meta">
                 Potraga je započeta {{ formatDateTime(run.startedAt) }}; vreme teče dok je ne
                 završite.
@@ -249,19 +288,25 @@
                 📍 Pozicija nije postavljena — kliknite na mapu da označite gde se nalazite.
               </p>
             }
-            <div class="form-actions">
-              <button
-                class="button button--primary"
-                type="button"
-                [disabled]="!canSendPosition()"
-                (click)="start()"
-              >
-                Započni potragu
-              </button>
-              @if (startError(); as message) {
-                <p class="error" role="alert">⚠ {{ message }}</p>
-              }
-            </div>
+            @if (data.isRetired) {
+              <p class="notice notice--muted" role="status">
+                Potraga je povučena i ne može se ponovo započeti.
+              </p>
+            } @else {
+              <div class="form-actions">
+                <button
+                  class="button button--primary"
+                  type="button"
+                  [disabled]="!canSendPosition()"
+                  (click)="start()"
+                >
+                  Započni potragu
+                </button>
+                @if (startError(); as message) {
+                  <p class="error" role="alert">⚠ {{ message }}</p>
+                }
+              </div>
+            }
           }
 
           <h2>Rang lista</h2>
@@ -289,7 +334,7 @@
           [fill]="true"
           [area]="area()"
           [position]="savedPosition()"
-          [selectable]="!busy() && !attempt()?.completion"
+          [selectable]="!busy() && attempt()?.status !== 'Completed'"
           (selectedChange)="setPosition($event)"
         />
       </aside>

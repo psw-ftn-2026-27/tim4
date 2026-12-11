@@ -12,6 +12,7 @@ namespace Games.Tests.Unit.TreasureHuntAttempts;
 public sealed class TreasureHuntAttemptTests
 {
     private static readonly DateTime StartedAt = new(2026, 12, 1, 10, 0, 0, DateTimeKind.Utc);
+    private static readonly DateTime AnsweredAt = new(2026, 12, 1, 10, 10, 0, DateTimeKind.Utc);
     private static readonly DateTime FinishedAt = new(2026, 12, 1, 11, 0, 0, DateTimeKind.Utc);
 
     [Fact]
@@ -19,11 +20,11 @@ public sealed class TreasureHuntAttemptTests
     {
         var hunt = CreatePublishedHunt();
         var attempt = hunt.StartAttempt(Guid.NewGuid(), hunt.StartPoint(), StartedAt);
-        attempt.AnswerQuestion(hunt, hunt.Quiz.Questions[0].Id, [0]);
-        attempt.AnswerQuestion(hunt, hunt.Quiz.Questions[1].Id, [0]);
-        attempt.AnswerQuestion(hunt, hunt.Quiz.Questions[2].Id, [1]);
+        attempt.AnswerQuestion(hunt, hunt.Quiz.Questions[0].Id, [0], AnsweredAt);
+        attempt.AnswerQuestion(hunt, hunt.Quiz.Questions[1].Id, [0], AnsweredAt);
+        attempt.AnswerQuestion(hunt, hunt.Quiz.Questions[2].Id, [1], AnsweredAt);
 
-        attempt.AnswerQuestion(hunt, hunt.Quiz.Questions[3].Id, [1]);
+        attempt.AnswerQuestion(hunt, hunt.Quiz.Questions[3].Id, [1], AnsweredAt);
 
         attempt.IsUnlocked(hunt.LocationChallenges[0].OrderNumber).Should().BeTrue();
     }
@@ -33,11 +34,11 @@ public sealed class TreasureHuntAttemptTests
     {
         var hunt = CreatePublishedHunt();
         var attempt = hunt.StartAttempt(Guid.NewGuid(), hunt.StartPoint(), StartedAt);
-        attempt.AnswerQuestion(hunt, hunt.Quiz.Questions[0].Id, [0]);
-        attempt.AnswerQuestion(hunt, hunt.Quiz.Questions[1].Id, [1]);
-        attempt.AnswerQuestion(hunt, hunt.Quiz.Questions[2].Id, [1]);
+        attempt.AnswerQuestion(hunt, hunt.Quiz.Questions[0].Id, [0], AnsweredAt);
+        attempt.AnswerQuestion(hunt, hunt.Quiz.Questions[1].Id, [1], AnsweredAt);
+        attempt.AnswerQuestion(hunt, hunt.Quiz.Questions[2].Id, [1], AnsweredAt);
 
-        attempt.AnswerQuestion(hunt, hunt.Quiz.Questions[3].Id, [1]);
+        attempt.AnswerQuestion(hunt, hunt.Quiz.Questions[3].Id, [1], AnsweredAt);
 
         attempt.IsUnlocked(hunt.LocationChallenges[0].OrderNumber).Should().BeFalse();
         attempt.IsQuizRoundFailed(hunt).Should().BeTrue();
@@ -51,10 +52,10 @@ public sealed class TreasureHuntAttemptTests
         var attempt = hunt.StartAttempt(Guid.NewGuid(), hunt.StartPoint(), StartedAt);
         foreach (var question in hunt.Quiz.Questions)
         {
-            attempt.AnswerQuestion(hunt, question.Id, [1]);
+            attempt.AnswerQuestion(hunt, question.Id, [1], AnsweredAt);
         }
 
-        attempt.AnswerQuestion(hunt, hunt.Quiz.Questions[0].Id, [0]);
+        attempt.AnswerQuestion(hunt, hunt.Quiz.Questions[0].Id, [0], AnsweredAt);
 
         attempt.QuizAnswers.Should().ContainSingle().Which.Should().Be(new HuntAnswer(hunt.Quiz.Questions[0].Id, true));
         attempt.IsQuizRoundFailed(hunt).Should().BeFalse();
@@ -115,12 +116,105 @@ public sealed class TreasureHuntAttemptTests
         award.Should().NotBeNull();
     }
 
+    [Fact]
+    public void Attempt_whose_deadline_has_passed_is_abandoned_when_the_job_arrives()
+    {
+        var hunt = CreatePublishedHunt();
+        var attempt = hunt.StartAttempt(Guid.NewGuid(), hunt.StartPoint(), StartedAt);
+
+        attempt.AbandonIfOverdue(StartedAt.AddHours(24));
+
+        attempt.Status.Should().Be(TreasureHuntAttemptStatus.Abandoned);
+    }
+
+    [Fact]
+    public void Job_arriving_before_the_deadline_leaves_the_attempt_in_progress()
+    {
+        var hunt = CreatePublishedHunt();
+        var attempt = hunt.StartAttempt(Guid.NewGuid(), hunt.StartPoint(), StartedAt);
+
+        attempt.AbandonIfOverdue(StartedAt.AddHours(23));
+
+        attempt.Status.Should().Be(TreasureHuntAttemptStatus.InProgress);
+    }
+
+    [Fact]
+    public void Job_arriving_for_a_completed_attempt_leaves_it_completed()
+    {
+        var hunt = CreatePublishedHunt();
+        var attempt = StartAtLastChallenge(hunt);
+        var lastPoint = hunt.LocationChallenges[^1].HiddenLocations[0];
+        attempt.CheckLocation(hunt, lastPoint.PointId, lastPoint.Location(), FinishedAt);
+
+        attempt.AbandonIfOverdue(FinishedAt.AddDays(2));
+
+        attempt.Status.Should().Be(TreasureHuntAttemptStatus.Completed);
+    }
+
+    [Fact]
+    public void Solved_challenge_moves_the_deadline_to_twenty_four_hours_after_it_was_solved()
+    {
+        var hunt = CreatePublishedHunt();
+        var attempt = hunt.StartAttempt(Guid.NewGuid(), hunt.StartPoint(), StartedAt);
+        foreach (var question in hunt.Quiz.Questions.SkipLast(1))
+        {
+            attempt.AnswerQuestion(hunt, question.Id, [0], AnsweredAt);
+        }
+        var solvedAt = StartedAt.AddHours(5);
+
+        attempt.AnswerQuestion(hunt, hunt.Quiz.Questions[^1].Id, [0], solvedAt);
+
+        attempt.Deadline.Should().Be(solvedAt.AddHours(24));
+    }
+
+    [Fact]
+    public void Quiz_round_that_is_not_solved_does_not_move_the_deadline()
+    {
+        var hunt = CreatePublishedHunt();
+        var attempt = hunt.StartAttempt(Guid.NewGuid(), hunt.StartPoint(), StartedAt);
+        foreach (var question in hunt.Quiz.Questions.SkipLast(1))
+        {
+            attempt.AnswerQuestion(hunt, question.Id, [1], AnsweredAt);
+        }
+
+        attempt.AnswerQuestion(hunt, hunt.Quiz.Questions[^1].Id, [1], StartedAt.AddHours(5));
+
+        attempt.Deadline.Should().Be(StartedAt.AddHours(24));
+    }
+
+    [Fact]
+    public void Completed_attempt_cannot_be_abandoned()
+    {
+        var hunt = CreatePublishedHunt();
+        var attempt = StartAtLastChallenge(hunt);
+        var lastPoint = hunt.LocationChallenges[^1].HiddenLocations[0];
+        attempt.CheckLocation(hunt, lastPoint.PointId, lastPoint.Location(), FinishedAt);
+
+        var abandoning = () => attempt.Abandon();
+
+        abandoning.Should().Throw<DomainException>();
+        attempt.Status.Should().Be(TreasureHuntAttemptStatus.Completed);
+    }
+
+    [Fact]
+    public void Attempt_past_its_deadline_does_not_accept_a_point_so_it_cannot_be_completed()
+    {
+        var hunt = CreatePublishedHunt();
+        var attempt = StartAtLastChallenge(hunt);
+        var lastPoint = hunt.LocationChallenges[^1].HiddenLocations[0];
+
+        var checking = () => attempt.CheckLocation(hunt, lastPoint.PointId, lastPoint.Location(), attempt.Deadline);
+
+        checking.Should().Throw<DomainException>();
+        attempt.IsCompleted().Should().BeFalse();
+    }
+
     private static TreasureHuntAttempt StartAtLastChallenge(TreasureHunt hunt)
     {
         var attempt = hunt.StartAttempt(Guid.NewGuid(), hunt.StartPoint(), StartedAt);
         foreach (var question in hunt.Quiz.Questions)
         {
-            attempt.AnswerQuestion(hunt, question.Id, [0]);
+            attempt.AnswerQuestion(hunt, question.Id, [0], AnsweredAt);
         }
         var firstPoint = hunt.LocationChallenges[0].HiddenLocations[0];
         attempt.CheckLocation(hunt, firstPoint.PointId, firstPoint.Location(), StartedAt.AddMinutes(20));

@@ -12,8 +12,8 @@ internal static class TreasureHuntAttemptConfiguration
         ConfigureAttempt(builder.Entity<TreasureHuntAttempt>());
     }
 
-    // An explorer has at most one attempt per hunt: one in progress (P10), and a completed one
-    // cannot be started again (P11).
+    // An explorer may have several attempts per hunt, because a new one can start after an abandoned one.
+    // At most one in progress and no new one after a completed one are rules of HuntStarting, not of the index.
     private static void ConfigureAttempt(EntityTypeBuilder<TreasureHuntAttempt> attempt)
     {
         attempt.Property(item => item.Id).ValueGeneratedNever();
@@ -21,7 +21,8 @@ internal static class TreasureHuntAttemptConfiguration
         attempt.Property<Guid[]>("_foundPointIds").HasColumnName("FoundPointIds");
         attempt.OwnsMany(item => item.QuizAnswers, ConfigureAnswer);
         attempt.Navigation(item => item.QuizAnswers).HasField("_quizAnswers");
-        attempt.HasIndex(item => new { item.HuntId, item.UserId }).IsUnique();
+        attempt.Property(item => item.Status).HasConversion<string>().HasMaxLength(20);
+        attempt.HasIndex(item => new { item.HuntId, item.UserId });
         attempt.HasOne<TreasureHunt>().WithMany().HasForeignKey(item => item.HuntId);
     }
 

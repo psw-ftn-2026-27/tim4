@@ -1,8 +1,10 @@
 using Games.Domain.Experience;
+using Games.Domain.TreasureHuntAttempts;
 
 namespace Games.Application.TreasureHuntPlaying;
 
 // Before purchase StartPoint and Attempt are null, so neither the start point nor any challenge content leaves the server.
+// IsRetired is true whenever the hunt is not published (retired or archived), so it cannot be started again.
 public sealed record TreasureHuntPlayDto(
     Guid Id,
     string Name,
@@ -11,13 +13,18 @@ public sealed record TreasureHuntPlayDto(
     int ChallengeCount,
     long? Price,
     bool IsPurchased,
+    bool IsRetired,
     HuntStartPointDto? StartPoint,
     HuntAttemptDto? Attempt);
 
 public sealed record HuntStartPointDto(double Latitude, double Longitude, int RangeInMeters);
 
-// Quiz is set only while the quiz is the current challenge. LocationChallenges holds the unlocked ones only.
+// The explorer's latest attempt. Quiz is set only while the quiz is the current challenge. LocationChallenges
+// holds the unlocked ones only. Deadline is the moment by which the next challenge must be solved, meaningful
+// while Status is InProgress; an Abandoned attempt means the hunt can be started again.
 public sealed record HuntAttemptDto(
+    TreasureHuntAttemptStatus Status,
+    DateTime Deadline,
     DateTime StartedAt,
     int CurrentOrder,
     HuntQuizPlayDto? Quiz,

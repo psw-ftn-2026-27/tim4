@@ -9,6 +9,7 @@ namespace Games.Domain.TreasureHuntAttempts;
 public sealed class TreasureHuntAttempt : AggregateRoot
 {
     private const double DiscoveryDistanceInMeters = 20;
+    private static readonly TimeSpan TimeForNextChallenge = TimeSpan.FromHours(24);
 
     private readonly List<HuntAnswer> _quizAnswers = [];
     private Guid[] _foundPointIds = [];
@@ -17,6 +18,9 @@ public sealed class TreasureHuntAttempt : AggregateRoot
     public Guid UserId { get; private set; }
     public DateTime StartedAt { get; private set; }
     public DateTime? CompletedAt { get; private set; }
+    public TreasureHuntAttemptStatus Status { get; private set; }
+    // The moment by which the next challenge must be solved (P1); it moves with every solved challenge (P2).
+    public DateTime Deadline { get; private set; }
     public int CurrentOrder { get; private set; }
     public IReadOnlyList<HuntAnswer> QuizAnswers => _quizAnswers.AsReadOnly();
     public IReadOnlyList<Guid> FoundPointIds => Array.AsReadOnly(_foundPointIds);
@@ -29,15 +33,18 @@ public sealed class TreasureHuntAttempt : AggregateRoot
         HuntId = huntId;
         UserId = userId;
         StartedAt = startedAt;
+        Status = TreasureHuntAttemptStatus.InProgress;
+        Deadline = startedAt + TimeForNextChallenge;
         CurrentOrder = TreasureHunt.QuizOrderNumber;
     }
 
     // The answers of one round of the quiz. After the last question the quiz is solved with at least half
     // of the answers correct, and the answers are cleared for the next challenge. A failed round keeps its
     // answers, so its score stays visible, until the first answer of the next round clears them.
-    public void AnswerQuestion(TreasureHunt hunt, Guid questionId, IReadOnlyList<int> selectedOptions)
+    // An attempt whose deadline has passed accepts nothing, even before the job abandons it (P5).
+    public void AnswerQuestion(TreasureHunt hunt, Guid questionId, IReadOnlyList<int> selectedOptions, DateTime now)
     {
-        EnsureInProgress(hunt);
+        EnsureCanPlay(hunt, now);
         if (CurrentOrder != TreasureHunt.QuizOrderNumber)
         {
             throw new DomainException("Kviz ove potrage je već rešen.");
@@ -64,6 +71,7 @@ public sealed class TreasureHuntAttempt : AggregateRoot
         {
             _quizAnswers.Clear();
             CurrentOrder++;
+            Deadline = now + TimeForNextChallenge;
         }
     }
 
@@ -81,7 +89,7 @@ public sealed class TreasureHuntAttempt : AggregateRoot
     // The hunt's state is not checked, so an attempt started before the hunt was retired can be completed.
     public EarnedXp? CheckLocation(TreasureHunt hunt, Guid pointId, ChallengeLocation position, DateTime now)
     {
-        EnsureInProgress(hunt);
+        EnsureCanPlay(hunt, now);
         var challenge = hunt.LocationChallenges
             .SingleOrDefault(item => item.HiddenLocations.Any(point => point.PointId == pointId))
             ?? throw new NotFoundException("Skrivena tačka nije pronađena.");
@@ -106,22 +114,45 @@ public sealed class TreasureHuntAttempt : AggregateRoot
             return null;
         }
 
+        // The deadline is for the next challenge, so the last one completes the attempt without moving it.
         _foundPointIds = [];
         if (challenge.OrderNumber != hunt.LocationChallenges.Max(item => item.OrderNumber))
         {
             CurrentOrder++;
+            Deadline = now + TimeForNextChallenge;
             return null;
         }
 
+        Status = TreasureHuntAttemptStatus.Completed;
         CompletedAt = now;
         return new EarnedXp(UserId, XpSource.TreasureHunt, HuntId, hunt.XpReward, now);
+    }
+
+    public void Abandon()
+    {
+        if (!IsInProgress())
+        {
+            throw new DomainException("Možete napustiti samo potragu koja je u toku.");
+        }
+
+        Status = TreasureHuntAttemptStatus.Abandoned;
+    }
+
+    // Called by the deadline job. A job may arrive late, again, or after the deadline was moved, so it
+    // abandons only an attempt that is still in progress and whose deadline has passed, and otherwise does nothing.
+    public void AbandonIfOverdue(DateTime now)
+    {
+        if (IsInProgress() && IsOverdue(now))
+        {
+            Status = TreasureHuntAttemptStatus.Abandoned;
+        }
     }
 
     // A challenge is unlocked once every challenge before it is solved. So a challenge is solved
     // exactly when the order after it is unlocked, and the last one when the attempt is completed.
     public bool IsUnlocked(int order)
     {
-        return CompletedAt.HasValue || order <= CurrentOrder;
+        return Status == TreasureHuntAttemptStatus.Completed || order <= CurrentOrder;
     }
 
     public TimeSpan? Duration()
@@ -131,10 +162,20 @@ public sealed class TreasureHuntAttempt : AggregateRoot
 
     public bool IsInProgress()
     {
-        return CompletedAt is null;
+        return Status == TreasureHuntAttemptStatus.InProgress;
     }
 
-    private void EnsureInProgress(TreasureHunt hunt)
+    public bool IsCompleted()
+    {
+        return Status == TreasureHuntAttemptStatus.Completed;
+    }
+
+    private bool IsOverdue(DateTime now)
+    {
+        return now >= Deadline;
+    }
+
+    private void EnsureCanPlay(TreasureHunt hunt, DateTime now)
     {
         if (hunt.Id != HuntId)
         {
@@ -142,7 +183,11 @@ public sealed class TreasureHuntAttempt : AggregateRoot
         }
         if (!IsInProgress())
         {
-            throw new DomainException("Ova potraga je već završena.");
+            throw new DomainException("Ova potraga nije u toku.");
+        }
+        if (IsOverdue(now))
+        {
+            throw new DomainException("Rok za sledeći izazov je istekao, pa je potraga napuštena.");
         }
     }
 }

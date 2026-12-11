@@ -49,11 +49,13 @@ public sealed class TreasureHuntPlayingQueries
     // What the explorer sees depends on the rules in HuntAccess (P3) and in the attempt (P7),
     // so the hunt and the attempt are loaded as aggregates and nothing is saved.
     // A hunt that is no longer published stays open to an explorer who has an attempt in it.
+    // The page shows the latest attempt, since a new one may follow an abandoned one.
     public async Task<TreasureHuntPlayDto> GetHuntAsync(Guid huntId, Guid userId)
     {
         var hunt = await _hunts.GetByIdAsync(huntId)
             ?? throw new NotFoundException("Potraga ne postoji.");
-        var attempt = (await _attempts.GetByHuntAndUserAsync(huntId, userId)).SingleOrDefault();
+        var attempt = (await _attempts.GetByHuntAndUserAsync(huntId, userId))
+            .MaxBy(item => item.StartedAt);
         if (attempt is null && hunt.Status != TreasureHuntStatus.Published)
         {
             throw new NotFoundException("Potraga ne postoji.");
@@ -63,7 +65,8 @@ public sealed class TreasureHuntPlayingQueries
         var isPurchased = await _paymentApi.HasPurchasedAsync(userId, huntId);
         var access = new HuntAccess(prices[huntId], isPurchased);
         var basics = new TreasureHuntPlayDto(hunt.Id, hunt.Name, hunt.Description, hunt.XpReward,
-            1 + hunt.LocationChallenges.Count, prices[huntId], isPurchased, null, null);
+            1 + hunt.LocationChallenges.Count, prices[huntId], isPurchased, hunt.Status != TreasureHuntStatus.Published,
+            null, null);
         if (!access.CanSeeContent())
         {
             return basics;
@@ -123,7 +126,8 @@ public sealed class TreasureHuntPlayingQueries
             ? new HuntCompletionDto(completedAt, attempt.Duration()!.Value, hunt.XpReward,
                 await NewTitleReachedByAsync(attempt))
             : null;
-        return new HuntAttemptDto(attempt.StartedAt, attempt.CurrentOrder, quiz, locationChallenges, completion);
+        return new HuntAttemptDto(attempt.Status, attempt.Deadline, attempt.StartedAt, attempt.CurrentOrder, quiz,
+            locationChallenges, completion);
     }
 
     // The title is not stored: the one reached by the hunt's XP is found by comparing the progress

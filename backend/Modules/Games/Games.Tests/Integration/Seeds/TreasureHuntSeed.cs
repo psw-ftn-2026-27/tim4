@@ -93,12 +93,30 @@ internal static class TreasureHuntSeed
                 [new HiddenLocation(new ChallengeLocation(45.2723, 19.8223), "/images/hunt-castle-gate.png")])
         ]);
 
+    public static readonly TreasureHunt PublishedParkHunt = new(
+        "Blago Dunavskog parka", "Prati tragove kroz park do jezera.", 150,
+        new HuntQuiz(
+        [
+            new HuntQuestion("Kako se zove park u centru grada?", [new AnswerOption("Dunavski park", true), new AnswerOption("Kalemegdan", false)]),
+            new HuntQuestion("Šta se nalazi u parku?", [new AnswerOption("Jezerce", true), new AnswerOption("Planina", false)]),
+            new HuntQuestion("Koje ptice plivaju na jezercetu?", [new AnswerOption("Labudovi", true), new AnswerOption("Pingvini", false)]),
+            new HuntQuestion("Uz koju ulicu je park?", [new AnswerOption("Dunavska", true), new AnswerOption("Knez Mihailova", false)])
+        ], new Location(45.2555, 19.8520), 100),
+        [
+            new HuntLocationChallenge(new ChallengeLocation(45.2560, 19.8525),
+                [new HiddenLocation(new ChallengeLocation(45.2563, 19.8528), "/images/hunt-park-lake.png")]),
+            new HuntLocationChallenge(new ChallengeLocation(45.2570, 19.8535),
+                [new HiddenLocation(new ChallengeLocation(45.2573, 19.8538), "/images/hunt-park-statue.png")])
+        ]);
+
     // An attempt can only start in a published hunt, so the attempt that is still in progress in the
     // retired castle hunt is built here, before the hunt is retired. TreasureHuntAttemptSeed lists it.
+    // Its times are relative to now, so its deadline for the next challenge has not passed.
     public static readonly TreasureHuntAttempt SecondExplorerCastleAttemptAtLastChallenge;
 
     static TreasureHuntSeed()
     {
+        var now = DateTime.UtcNow;
         PublishedDanubeHunt.Publish(new HuntPricing(HuntPricingType.Free, null));
 
         RetiredOldTownHunt.Publish(new HuntPricing(HuntPricingType.Free, null));
@@ -106,20 +124,26 @@ internal static class TreasureHuntSeed
 
         PublishedBridgeHunt.Publish(new HuntPricing(HuntPricingType.Free, null));
 
+        PublishedParkHunt.Publish(new HuntPricing(HuntPricingType.Free, null));
+
         RetiredCastleHunt.Publish(new HuntPricing(HuntPricingType.Free, null));
         SecondExplorerCastleAttemptAtLastChallenge = RetiredCastleHunt.StartAttempt(WellKnownUsers.SecondExplorer,
-            RetiredCastleHunt.StartPoint(), new DateTime(2026, 12, 3, 10, 0, 0, DateTimeKind.Utc));
-        SecondExplorerCastleAttemptAtLastChallenge.AnswerQuestion(RetiredCastleHunt, RetiredCastleHunt.Quiz.Questions[0].Id, [0]);
-        SecondExplorerCastleAttemptAtLastChallenge.AnswerQuestion(RetiredCastleHunt, RetiredCastleHunt.Quiz.Questions[1].Id, [0]);
-        SecondExplorerCastleAttemptAtLastChallenge.AnswerQuestion(RetiredCastleHunt, RetiredCastleHunt.Quiz.Questions[2].Id, [0]);
-        SecondExplorerCastleAttemptAtLastChallenge.AnswerQuestion(RetiredCastleHunt, RetiredCastleHunt.Quiz.Questions[3].Id, [0]);
+            RetiredCastleHunt.StartPoint(), now.AddHours(-2));
+        SecondExplorerCastleAttemptAtLastChallenge.AnswerQuestion(RetiredCastleHunt, RetiredCastleHunt.Quiz.Questions[0].Id, [0],
+            now.AddHours(-2).AddMinutes(5));
+        SecondExplorerCastleAttemptAtLastChallenge.AnswerQuestion(RetiredCastleHunt, RetiredCastleHunt.Quiz.Questions[1].Id, [0],
+            now.AddHours(-2).AddMinutes(10));
+        SecondExplorerCastleAttemptAtLastChallenge.AnswerQuestion(RetiredCastleHunt, RetiredCastleHunt.Quiz.Questions[2].Id, [0],
+            now.AddHours(-2).AddMinutes(15));
+        SecondExplorerCastleAttemptAtLastChallenge.AnswerQuestion(RetiredCastleHunt, RetiredCastleHunt.Quiz.Questions[3].Id, [0],
+            now.AddHours(-2).AddMinutes(20));
         SecondExplorerCastleAttemptAtLastChallenge.CheckLocation(RetiredCastleHunt,
             RetiredCastleHunt.LocationChallenges[0].HiddenLocations[0].PointId,
             RetiredCastleHunt.LocationChallenges[0].HiddenLocations[0].Location(),
-            new DateTime(2026, 12, 3, 10, 20, 0, DateTimeKind.Utc));
+            now.AddHours(-1));
         RetiredCastleHunt.Retire();
     }
 
     public static TreasureHunt[] All =>
-        [DraftFortressHunt, PublishedDanubeHunt, RetiredOldTownHunt, PublishedBridgeHunt, RetiredCastleHunt];
+        [DraftFortressHunt, PublishedDanubeHunt, RetiredOldTownHunt, PublishedBridgeHunt, RetiredCastleHunt, PublishedParkHunt];
 }

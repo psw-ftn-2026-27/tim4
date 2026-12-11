@@ -370,6 +370,7 @@ export interface TreasureHuntPlayDto {
   challengeCount: number;
   price: number | null;
   isPurchased: boolean;
+  isRetired: boolean;
   startPoint: HuntStartPointDto | null;
   attempt: HuntAttemptDto | null;
 }
@@ -380,7 +381,11 @@ export interface HuntStartPointDto {
   rangeInMeters: number;
 }
 
+export type TreasureHuntAttemptStatus = 'InProgress' | 'Completed' | 'Abandoned';
+
 export interface HuntAttemptDto {
+  status: TreasureHuntAttemptStatus;
+  deadline: string;
   startedAt: string;
   currentOrder: number;
   quiz: HuntQuizPlayDto | null;

@@ -5,6 +5,7 @@ using Games.Domain.LocationChallenges;
 using Games.Domain.Quizzes;
 using Games.Domain.TreasureHuntAttempts;
 using Games.Domain.TreasureHunts;
+using Jobs.Contracts;
 using Payment.Contracts;
 using Shared.Domain.Exceptions;
 
@@ -17,16 +18,19 @@ public sealed class TreasureHuntPlayingService
     private readonly HuntStarting _starting;
     private readonly XpRecordingService _xpRecording;
     private readonly IPaymentApi _paymentApi;
+    private readonly IJobScheduler _jobScheduler;
     private readonly IUnitOfWork _unitOfWork;
 
     public TreasureHuntPlayingService(ITreasureHuntRepository hunts, ITreasureHuntAttemptRepository attempts,
-        HuntStarting starting, XpRecordingService xpRecording, IPaymentApi paymentApi, IUnitOfWork unitOfWork)
+        HuntStarting starting, XpRecordingService xpRecording, IPaymentApi paymentApi, IJobScheduler jobScheduler,
+        IUnitOfWork unitOfWork)
     {
         _hunts = hunts;
         _attempts = attempts;
         _starting = starting;
         _xpRecording = xpRecording;
         _paymentApi = paymentApi;
+        _jobScheduler = jobScheduler;
         _unitOfWork = unitOfWork;
     }
 
@@ -48,15 +52,23 @@ public sealed class TreasureHuntPlayingService
             new Location(position.Latitude, position.Longitude), DateTime.UtcNow);
         _attempts.Add(attempt);
         await _unitOfWork.SaveChangesAsync();
+
+        await ScheduleDeadlineJobAsync(attempt);
     }
 
     public async Task AnswerQuestionAsync(Guid huntId, Guid userId, Guid questionId, HuntQuestionAnswerDto answer)
     {
         var attempt = await GetAttemptInProgressAsync(huntId, userId);
         var hunt = await GetHuntAsync(huntId);
+        var deadlineBefore = attempt.Deadline;
 
-        attempt.AnswerQuestion(hunt, questionId, answer.SelectedOptions ?? []);
+        attempt.AnswerQuestion(hunt, questionId, answer.SelectedOptions ?? [], DateTime.UtcNow);
         await _unitOfWork.SaveChangesAsync();
+
+        if (attempt.Deadline != deadlineBefore)
+        {
+            await ScheduleDeadlineJobAsync(attempt);
+        }
     }
 
     // The XP of a completed hunt is recorded in the same transaction as the completion.
@@ -64,6 +76,7 @@ public sealed class TreasureHuntPlayingService
     {
         var attempt = await GetAttemptInProgressAsync(huntId, userId);
         var hunt = await GetHuntAsync(huntId);
+        var deadlineBefore = attempt.Deadline;
 
         var award = attempt.CheckLocation(hunt, pointId,
             new ChallengeLocation(position.Latitude, position.Longitude), DateTime.UtcNow);
@@ -72,6 +85,31 @@ public sealed class TreasureHuntPlayingService
             await _xpRecording.RecordAsync(award);
         }
         await _unitOfWork.SaveChangesAsync();
+
+        if (attempt.Deadline != deadlineBefore)
+        {
+            await ScheduleDeadlineJobAsync(attempt);
+        }
+    }
+
+    // The job of the abandoned attempt is not cancelled; when it arrives it finds the attempt no longer
+    // in progress and does nothing.
+    public async Task AbandonAsync(Guid huntId, Guid userId)
+    {
+        var attempt = await GetAttemptInProgressAsync(huntId, userId);
+
+        attempt.Abandon();
+        await _unitOfWork.SaveChangesAsync();
+    }
+
+    // Temporary: every new deadline gets a new job, keyed by the attempt and its current challenge so the keys
+    // never collide, and jobs are never moved or cancelled. A stale job does nothing, because AbandonIfOverdue
+    // checks the state and the deadline itself. Once Games.Tests gets access to JobsDbContext (so seeded attempts
+    // can have their jobs), one job per attempt comes back, moved with RescheduleAsync and stopped with CancelAsync.
+    private async Task ScheduleDeadlineJobAsync(TreasureHuntAttempt attempt)
+    {
+        await _jobScheduler.ScheduleAsync(TreasureHuntDeadlineHandler.DeadlineKind,
+            $"{attempt.Id}:{attempt.CurrentOrder}", string.Empty, attempt.Deadline);
     }
 
     private async Task<TreasureHunt> GetHuntAsync(Guid huntId)

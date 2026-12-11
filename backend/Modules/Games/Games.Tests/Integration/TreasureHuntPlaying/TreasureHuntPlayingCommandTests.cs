@@ -3,8 +3,11 @@ using System.Net.Http.Json;
 using FluentAssertions;
 using Games.Application.TreasureHuntPlaying;
 using Games.Domain.Experience;
+using Games.Domain.TreasureHuntAttempts;
 using Games.Infrastructure.Persistence;
 using Games.Tests.Integration.Seeds;
+using Jobs.Contracts;
+using Microsoft.Extensions.DependencyInjection;
 using Shared.Tests;
 using Xunit;
 
@@ -31,7 +34,7 @@ public sealed class TreasureHuntPlayingCommandTests : BaseIntegrationTest
         var attempt = context.TreasureHuntAttempts.Single(attempt =>
             attempt.HuntId == hunt.Id && attempt.UserId == WellKnownUsers.SecondExplorer);
         attempt.StartedAt.Should().BeOnOrAfter(requestedAt.AddSeconds(-1));
-        attempt.CompletedAt.Should().BeNull();
+        attempt.Status.Should().Be(TreasureHuntAttemptStatus.InProgress);
     }
 
     [Fact]
@@ -161,7 +164,8 @@ public sealed class TreasureHuntPlayingCommandTests : BaseIntegrationTest
 
         response.StatusCode.Should().Be(HttpStatusCode.NoContent);
         using var context = Factory.CreateContext<GamesDbContext>();
-        context.TreasureHuntAttempts.Single(attempt => attempt.Id == attemptId).CompletedAt.Should().NotBeNull();
+        context.TreasureHuntAttempts.Single(attempt => attempt.Id == attemptId).Status
+            .Should().Be(TreasureHuntAttemptStatus.Completed);
         context.XpAwards.Count().Should().Be(awardCountBefore + 1);
         context.XpAwards.Single(award => award.UserId == WellKnownUsers.SecondExplorer
                 && award.Source == XpSource.TreasureHunt && award.SourceId == hunt.Id)
@@ -183,7 +187,8 @@ public sealed class TreasureHuntPlayingCommandTests : BaseIntegrationTest
 
         response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
         using var context = Factory.CreateContext<GamesDbContext>();
-        context.TreasureHuntAttempts.Single(attempt => attempt.Id == attemptId).CompletedAt.Should().BeNull();
+        context.TreasureHuntAttempts.Single(attempt => attempt.Id == attemptId).Status
+            .Should().Be(TreasureHuntAttemptStatus.InProgress);
         context.XpAwards.Count().Should().Be(awardCountBefore);
     }
 
@@ -217,6 +222,64 @@ public sealed class TreasureHuntPlayingCommandTests : BaseIntegrationTest
             new HuntPositionDto(lastPoint.Latitude, lastPoint.Longitude), JsonOptions);
 
         response.StatusCode.Should().Be(expected);
+    }
+
+    [Fact]
+    public async Task Explorer_abandons_the_hunt_and_the_attempt_is_stored_as_abandoned()
+    {
+        var hunt = TreasureHuntSeed.PublishedDanubeHunt;
+        var attemptId = TreasureHuntAttemptSeed.ExplorerDanubeAttemptAtQuiz.Id;
+        using var client = Factory.CreateClientFor(WellKnownUsers.Explorer, "explorer");
+
+        using var response = await client.PostAsync($"{Address}/{hunt.Id}/attempt/abandon", null);
+
+        response.StatusCode.Should().Be(HttpStatusCode.NoContent);
+        using var context = Factory.CreateContext<GamesDbContext>();
+        context.TreasureHuntAttempts.Single(attempt => attempt.Id == attemptId).Status
+            .Should().Be(TreasureHuntAttemptStatus.Abandoned);
+    }
+
+    [Fact]
+    public async Task Abandoning_a_hunt_that_was_not_started_is_rejected()
+    {
+        var hunt = TreasureHuntSeed.PublishedDanubeHunt;
+        using var client = Factory.CreateClientFor(WellKnownUsers.SecondExplorer, "explorer");
+
+        using var response = await client.PostAsync($"{Address}/{hunt.Id}/attempt/abandon", null);
+
+        response.StatusCode.Should().Be(HttpStatusCode.NotFound);
+        using var context = Factory.CreateContext<GamesDbContext>();
+        context.TreasureHuntAttempts
+            .Any(attempt => attempt.HuntId == hunt.Id && attempt.UserId == WellKnownUsers.SecondExplorer)
+            .Should().BeFalse();
+    }
+
+    [Theory]
+    [InlineData(false, HttpStatusCode.Unauthorized)]
+    [InlineData(true, HttpStatusCode.Forbidden)]
+    public async Task Only_an_explorer_can_abandon_a_hunt(bool signedIn, HttpStatusCode expected)
+    {
+        using var client = signedIn ? Factory.CreateClientFor(WellKnownUsers.Administrator, "administrator") : Factory.CreateClient();
+
+        using var response = await client.PostAsync(
+            $"{Address}/{TreasureHuntSeed.PublishedDanubeHunt.Id}/attempt/abandon", null);
+
+        response.StatusCode.Should().Be(expected);
+    }
+
+    [Fact]
+    public async Task Deadline_job_abandons_an_attempt_whose_deadline_has_passed()
+    {
+        var attempt = TreasureHuntAttemptSeed.ExplorerParkAttemptPastDeadline;
+        using var scope = Factory.Services.CreateScope();
+        var handler = scope.ServiceProvider.GetServices<IJobHandler>()
+            .Single(handler => handler.Kind == TreasureHuntDeadlineHandler.DeadlineKind);
+
+        await handler.RunAsync($"{attempt.Id}:{attempt.CurrentOrder}", string.Empty);
+
+        using var context = Factory.CreateContext<GamesDbContext>();
+        context.TreasureHuntAttempts.Single(item => item.Id == attempt.Id).Status
+            .Should().Be(TreasureHuntAttemptStatus.Abandoned);
     }
 
     [Theory]

@@ -77,6 +77,8 @@ export class TreasureHuntPlay {
   protected readonly startError = signal<string | null>(null);
   protected readonly answerError = signal<string | null>(null);
   protected readonly checkError = signal<{ pointId: string; message: string } | null>(null);
+  protected readonly confirmingAbandon = signal(false);
+  protected readonly abandonError = signal<string | null>(null);
 
   protected readonly busy = computed(
     () => this.pending() || this.hunt.isLoading() || this.position.isLoading(),
@@ -86,8 +88,14 @@ export class TreasureHuntPlay {
   );
   protected readonly canSendPosition = computed(() => !this.busy() && this.savedPosition() !== null);
 
-  protected readonly attempt = computed(() =>
-    this.hunt.hasValue() ? this.hunt.value().attempt : null,
+  // The latest attempt in progress or completed; an abandoned one shows the same view as before
+  // the first start, with a notice.
+  protected readonly attempt = computed(() => {
+    const attempt = this.hunt.hasValue() ? this.hunt.value().attempt : null;
+    return attempt?.status === 'Abandoned' ? null : attempt;
+  });
+  protected readonly isAbandoned = computed(
+    () => this.hunt.hasValue() && this.hunt.value().attempt?.status === 'Abandoned',
   );
   protected readonly quiz = computed(() => this.attempt()?.quiz ?? null);
 
@@ -242,6 +250,18 @@ export class TreasureHuntPlay {
     );
   }
 
+  protected async abandon(): Promise<void> {
+    await this.perform(
+      async () => {
+        await this.playing.abandon(this.id());
+        this.confirmingAbandon.set(false);
+        this.hunt.reload();
+      },
+      'Potragu nije moguće napustiti.',
+      (message) => this.abandonError.set(message),
+    );
+  }
+
   protected changeLeaderboardPage(page: number): void {
     this.leaderboardPage.set(page);
   }
@@ -256,12 +276,18 @@ export class TreasureHuntPlay {
     this.startError.set(null);
     this.answerError.set(null);
     this.checkError.set(null);
+    this.abandonError.set(null);
     this.feedback.set(null);
     this.pending.set(true);
     try {
       await action();
     } catch (failure) {
-      if (failure instanceof HttpErrorResponse && failure.status === 409) {
+      // A rejection may mean the attempt changed meanwhile (completed, abandoned, the deadline
+      // passed), so the page reads it again.
+      if (
+        failure instanceof HttpErrorResponse &&
+        (failure.status === 400 || failure.status === 409)
+      ) {
         this.hunt.reload();
       }
       showError(serverMessage(failure, fallback));

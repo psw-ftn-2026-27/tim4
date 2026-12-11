@@ -55,6 +55,13 @@ public sealed class TreasureHuntPlayingController : ControllerBase
         return NoContent();
     }
 
+    [HttpPost("{id:guid}/attempt/abandon")]
+    public async Task<ActionResult> Abandon(Guid id)
+    {
+        await _service.AbandonAsync(id, User.GetUserId());
+        return NoContent();
+    }
+
     [HttpPost("{id:guid}/attempt/questions/{questionId:guid}/answer")]
     public async Task<ActionResult> AnswerQuestion(Guid id, Guid questionId, HuntQuestionAnswerDto answer)
     {

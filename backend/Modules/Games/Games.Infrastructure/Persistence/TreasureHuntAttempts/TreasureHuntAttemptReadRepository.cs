@@ -1,5 +1,6 @@
 using Games.Application.TreasureHuntAttempts;
 using Games.Application.TreasureHuntPlaying;
+using Games.Domain.TreasureHuntAttempts;
 using Microsoft.EntityFrameworkCore;
 using Shared.Domain;
 
@@ -14,11 +15,11 @@ internal sealed class TreasureHuntAttemptReadRepository : ITreasureHuntAttemptRe
         _context = context;
     }
 
-    // Shortest duration first; with equal durations, the earlier completion goes first.
+    // Only completed attempts: an abandoned one never enters the leaderboard (P5). Shortest duration first; with equal durations, the earlier completion goes first.
     public async Task<PageResult<LeaderboardEntryDto>> GetLeaderboardAsync(Guid huntId, int page, int pageSize)
     {
         var completed = _context.TreasureHuntAttempts.AsNoTracking()
-            .Where(attempt => attempt.HuntId == huntId && attempt.CompletedAt != null);
+            .Where(attempt => attempt.HuntId == huntId && attempt.Status == TreasureHuntAttemptStatus.Completed);
         var totalCount = await completed.CountAsync();
         var items = await completed
             .OrderBy(attempt => attempt.CompletedAt!.Value - attempt.StartedAt)

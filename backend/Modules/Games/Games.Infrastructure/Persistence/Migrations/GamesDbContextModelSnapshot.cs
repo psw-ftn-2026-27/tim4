@@ -287,11 +287,19 @@ namespace Games.Infrastructure.Persistence.Migrations
                     b.Property<int>("CurrentOrder")
                         .HasColumnType("integer");
 
+                    b.Property<DateTime>("Deadline")
+                        .HasColumnType("timestamp with time zone");
+
                     b.Property<Guid>("HuntId")
                         .HasColumnType("uuid");
 
                     b.Property<DateTime>("StartedAt")
                         .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
 
                     b.Property<Guid>("UserId")
                         .HasColumnType("uuid");
@@ -303,8 +311,7 @@ namespace Games.Infrastructure.Persistence.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("HuntId", "UserId")
-                        .IsUnique();
+                    b.HasIndex("HuntId", "UserId");
 
                     b.ToTable("TreasureHuntAttempts", "games");
                 });

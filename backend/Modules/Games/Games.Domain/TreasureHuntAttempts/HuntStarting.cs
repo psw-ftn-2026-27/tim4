@@ -12,11 +12,12 @@ public sealed class HuntStarting
         var attemptsOfHunt = previousAttempts
             .Where(attempt => attempt.HuntId == hunt.Id && attempt.UserId == userId)
             .ToList();
+        // An abandoned attempt blocks nothing: the explorer may start again (P4).
         if (attemptsOfHunt.Any(attempt => attempt.IsInProgress()))
         {
             throw new DomainException("Ovu potragu ste već započeli.");
         }
-        if (attemptsOfHunt.Any(attempt => !attempt.IsInProgress()))
+        if (attemptsOfHunt.Any(attempt => attempt.IsCompleted()))
         {
             throw new DomainException("Ovu potragu ste već završili.");
         }

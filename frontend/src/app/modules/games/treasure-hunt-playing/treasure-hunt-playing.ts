@@ -6,7 +6,8 @@ import { HuntPositionDto, HuntQuestionAnswerDto } from '../api/games-api-types';
 
 const BASE_URL = '/api/games/treasure-hunts';
 
-// The explorer's commands on a treasure hunt: the cart, the start, the quiz and the hidden places.
+// The explorer's commands on a treasure hunt: the cart, the start, the quiz, the hidden places and
+// abandoning.
 @Injectable({ providedIn: 'root' })
 export class TreasureHuntPlaying {
   private readonly http = inject(HttpClient);
@@ -19,6 +20,10 @@ export class TreasureHuntPlaying {
 
   async start(huntId: string, position: HuntPositionDto): Promise<void> {
     await firstValueFrom(this.http.post<void>(`${BASE_URL}/${huntId}/attempt`, position));
+  }
+
+  async abandon(huntId: string): Promise<void> {
+    await firstValueFrom(this.http.post<void>(`${BASE_URL}/${huntId}/attempt/abandon`, null));
   }
 
   async answer(huntId: string, questionId: string, answer: HuntQuestionAnswerDto): Promise<void> {

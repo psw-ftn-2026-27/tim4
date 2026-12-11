@@ -13,6 +13,11 @@ internal sealed class TreasureHuntAttemptRepository : ITreasureHuntAttemptReposi
         _context = context;
     }
 
+    public Task<TreasureHuntAttempt?> GetByIdAsync(Guid id)
+    {
+        return _context.TreasureHuntAttempts.SingleOrDefaultAsync(attempt => attempt.Id == id);
+    }
+
     public Task<List<TreasureHuntAttempt>> GetByHuntAndUserAsync(Guid huntId, Guid userId)
     {
         return _context.TreasureHuntAttempts
@@ -23,13 +28,14 @@ internal sealed class TreasureHuntAttemptRepository : ITreasureHuntAttemptReposi
     public Task<TreasureHuntAttempt?> GetInProgressAsync(Guid huntId, Guid userId)
     {
         return _context.TreasureHuntAttempts.SingleOrDefaultAsync(attempt =>
-            attempt.HuntId == huntId && attempt.UserId == userId && attempt.CompletedAt == null);
+            attempt.HuntId == huntId && attempt.UserId == userId
+            && attempt.Status == TreasureHuntAttemptStatus.InProgress);
     }
 
     public Task<List<TreasureHuntAttempt>> GetInProgressByHuntAsync(Guid huntId)
     {
         return _context.TreasureHuntAttempts
-            .Where(attempt => attempt.HuntId == huntId && attempt.CompletedAt == null)
+            .Where(attempt => attempt.HuntId == huntId && attempt.Status == TreasureHuntAttemptStatus.InProgress)
             .ToListAsync();
     }
 

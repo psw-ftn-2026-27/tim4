@@ -36,6 +36,7 @@ using Games.Infrastructure.Persistence.Quizzes;
 using Games.Infrastructure.Persistence.SocialChallenges;
 using Games.Infrastructure.Persistence.TreasureHuntAttempts;
 using Games.Infrastructure.Persistence.TreasureHunts;
+using Jobs.Contracts;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Shared.Infrastructure;
@@ -112,6 +113,7 @@ public static class GamesModuleExtensions
         services.AddScoped<HuntStarting>();
         services.AddScoped<TreasureHuntPlayingService>();
         services.AddScoped<TreasureHuntPlayingQueries>();
+        services.AddScoped<IJobHandler, TreasureHuntDeadlineHandler>();
 
         return services;
     }
