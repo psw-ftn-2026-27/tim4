@@ -458,6 +458,19 @@ public class TourBrowsingQueryTests : BaseIntegrationTest
     }
 
     [Fact]
+    public async Task Discount_filter_together_with_a_circle_finds_only_discounted_tours_in_the_circle()
+    {
+        var client = Factory.CreateClientFor(WellKnownUsers.Explorer, "explorer");
+        var center = TourSeed.PublishedVineyardsByBicycleEasy.KeyPoints[0].Location;
+
+        var tours = await client.GetFromJsonAsync<PageResult<PublishedTourDto>>(FormattableString.Invariant($"/api/exploration/tours/published?onlyDiscounted=true&latitude={center.Latitude}&longitude={center.Longitude}&radiusInKm=2&pageSize=100"), JsonOptions);
+
+        tours!.Items.Should().Contain(tour => tour.Tour.Id == TourSeed.PublishedVineyardsByBicycleEasy.Id);
+        tours.Items.Should().NotContain(tour => tour.Tour.Id == TourSeed.PublishedVineyards.Id);
+        tours.Items.Should().NotContain(tour => tour.Tour.Id == TourSeed.PublishedLakes.Id);
+    }
+
+    [Fact]
     public async Task Second_page_of_the_discount_sort_continues_with_the_lowest_discount_and_then_tours_without_one()
     {
         var client = Factory.CreateClientFor(WellKnownUsers.Explorer, "explorer");
