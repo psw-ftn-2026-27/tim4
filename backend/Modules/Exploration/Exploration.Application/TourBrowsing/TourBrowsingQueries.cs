@@ -26,37 +26,19 @@ public sealed class TourBrowsingQueries
     {
         page = Math.Max(page, 1);
         pageSize = Math.Clamp(pageSize, 1, 100);
-        var inProgressTourId = await _executionReadRepository.GetInProgressTourIdAsync(viewerId);
-        // One call for the whole page, not one per tour.
-        var purchasedIds = (await _paymentApi.GetPurchasedEntityIdsAsync(viewerId)).ToHashSet();
 
         // Prices and discounts live in Payment, and key points are stored as JSON, so the database cannot
         // filter or sort by price or discount or filter by the circle. Without such a criterion the
         // database pages the tours and only the shown tours get their prices and pins.
-        var usesCircle = search.Latitude is not null && search.Longitude is not null && search.RadiusInKm is not null;
-        var usesPrice = search.PriceFrom is not null || search.PriceTo is not null
-            || search.Sort is TourSort.PriceAscending or TourSort.PriceDescending;
-        var usesDiscount = search.OnlyDiscounted || search.Sort is TourSort.HighestDiscount;
-        if (!usesPrice && !usesDiscount && !usesCircle)
+        if (!UsesCircle(search) && !UsesPriceOrDiscount(search))
         {
             var tourPage = await _tourReadRepository.GetPublishedAsync(search, page, pageSize);
             var pageLocations = await _tourReadRepository.GetVisibleKeyPointLocationsAsync(tourPage.Items.Select(tour => tour.Id).ToList());
-            var pageItems = await WithPricesAndPinsAsync(tourPage.Items, pageLocations, viewerId, inProgressTourId, purchasedIds);
+            var pageItems = await WithPricesAndPinsAsync(tourPage.Items, pageLocations, viewerId);
             return new PageResult<PublishedTourDto>(pageItems, tourPage.TotalCount);
         }
 
-        // Otherwise every tour meeting the other criteria is loaded, and the circle, the discount
-        // filter, the price range, the sort by price or discount, and the paging are applied here.
-        var allTours = await _tourReadRepository.GetAllPublishedAsync(search);
-        var locations = await _tourReadRepository.GetVisibleKeyPointLocationsAsync(allTours.Select(tour => tour.Id).ToList());
-        var toursInCircle = usesCircle
-            ? WithinCircle(allTours, locations, new Location(search.Latitude!.Value, search.Longitude!.Value), search.RadiusInKm!.Value)
-            : allTours;
-        var tours = await WithPricesAndPinsAsync(toursInCircle, locations, viewerId, inProgressTourId, purchasedIds);
-        var offered = search.OnlyDiscounted
-            ? tours.Where(tour => tour.DiscountPercent is not null).ToList()
-            : tours;
-        var matching = SortByPriceOrDiscount(WithinPriceRange(offered, search.PriceFrom, search.PriceTo), search.Sort);
+        var matching = await FindAllMatchingAsync(search, viewerId);
         var items = matching
             .Skip((page - 1) * pageSize)
             .Take(pageSize)
@@ -64,12 +46,37 @@ public sealed class TourBrowsingQueries
         return new PageResult<PublishedTourDto>(items, matching.Count);
     }
 
+    private static bool UsesCircle(PublishedTourSearchDto search) =>
+        search.Latitude is not null && search.Longitude is not null && search.RadiusInKm is not null;
+
+    private static bool UsesPriceOrDiscount(PublishedTourSearchDto search) =>
+        search.PriceFrom is not null || search.PriceTo is not null || search.OnlyDiscounted
+        || search.Sort is TourSort.PriceAscending or TourSort.PriceDescending or TourSort.HighestDiscount;
+
+    // Loads every tour meeting the criteria the database knows, and applies here the circle, the
+    // discount filter, the price range, and the sort by price or discount.
+    private async Task<List<PublishedTourDto>> FindAllMatchingAsync(PublishedTourSearchDto search, Guid viewerId)
+    {
+        var allTours = await _tourReadRepository.GetAllPublishedAsync(search);
+        var locations = await _tourReadRepository.GetVisibleKeyPointLocationsAsync(allTours.Select(tour => tour.Id).ToList());
+        var toursInCircle = UsesCircle(search)
+            ? WithinCircle(allTours, locations, new Location(search.Latitude!.Value, search.Longitude!.Value), search.RadiusInKm!.Value)
+            : allTours;
+        var tours = await WithPricesAndPinsAsync(toursInCircle, locations, viewerId);
+        var offered = search.OnlyDiscounted
+            ? tours.Where(tour => tour.DiscountPercent is not null).ToList()
+            : tours;
+        return SortByPriceOrDiscount(WithinPriceRange(offered, search.PriceFrom, search.PriceTo), search.Sort);
+    }
+
     // The pin is the first key point open without purchase, so the map never reveals a location
     // the visitor has yet to buy.
     private async Task<List<PublishedTourDto>> WithPricesAndPinsAsync(List<TourDto> tours,
-        Dictionary<Guid, List<LocationDto>> locations, Guid viewerId, Guid? inProgressTourId,
-        HashSet<Guid> purchasedIds)
+        Dictionary<Guid, List<LocationDto>> locations, Guid viewerId)
     {
+        // One call for all the tours, not one per tour.
+        var inProgressTourId = await _executionReadRepository.GetInProgressTourIdAsync(viewerId);
+        var purchasedIds = (await _paymentApi.GetPurchasedEntityIdsAsync(viewerId)).ToHashSet();
         var prices = await _paymentApi.GetPricesWithDiscountsByEntityIdsAsync(tours.Select(tour => tour.Id).ToList());
         return tours
             .Select(tour =>
