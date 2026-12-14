@@ -123,7 +123,15 @@
             <p class="notice notice--success">✓ Tura je dodata u korpu.</p>
             <a class="button button--primary panel__main" routerLink="/payment/cart">Idi u korpu</a>
           } @else {
-            <p class="panel__price">{{ priceText() }}</p>
+            <div>
+              @if (tour.discountPercent !== null) {
+                <app-price-before-discount
+                  [regularPrice]="tour.regularPrice"
+                  [discountPercent]="tour.discountPercent"
+                />
+              }
+              <p class="panel__price">{{ priceText() }}</p>
+            </div>
             <button
               class="button button--primary panel__main"
               type="button"
