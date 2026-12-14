@@ -1,0 +1,26 @@
+.badge-card {
+  align-items: flex-start;
+  display: flex;
+  gap: var(--space-4);
+}
+
+.badge-card__medal {
+  font-size: var(--font-size-xl);
+  line-height: 1;
+}
+
+.badge-card__body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+
+  p {
+    margin: 0;
+  }
+}
+
+.badge-card__name {
+  font-size: var(--font-size-lg);
+  margin: 0;
+}

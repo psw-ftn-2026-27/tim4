@@ -1,10 +1,11 @@
 import { Component, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
 
-export type AdminKind = 'quiz' | 'social' | 'location';
+export type AdminKind = 'quiz' | 'social' | 'location' | 'hunt';
 
 // The head of the administrator's "Izazovi": the title with the page's one primary action, and
-// the three kinds of challenge as tabs. Each tab is its own page, in its own group.
+// the three kinds of challenge and the treasure hunts as tabs. Each tab is its own page, in its
+// own group.
 @Component({
   imports: [RouterLink],
   selector: 'app-admin-tabs',
@@ -21,5 +22,6 @@ export class AdminTabs {
     { kind: 'quiz', label: '? Kvizovi', link: '/games/admin' },
     { kind: 'social', label: '☺ Društveni', link: '/games/admin/social' },
     { kind: 'location', label: '⌖ Lokacijski', link: '/games/admin/location' },
+    { kind: 'hunt', label: '⚑ Potrage', link: '/games/admin/treasure-hunts' },
   ];
 }

@@ -8,6 +8,7 @@ public sealed record DiscountPeriod
 
     public DateOnly FirstDay { get; private init; }
     public DateOnly LastDay { get; private init; }
+    public int DayCount => LastDay.DayNumber - FirstDay.DayNumber + 1;
 
     private DiscountPeriod() { }
 
@@ -23,4 +24,7 @@ public sealed record DiscountPeriod
     }
 
     public bool SharesDayWith(DiscountPeriod other) => FirstDay <= other.LastDay && other.FirstDay <= LastDay;
+
+    // The same number of days, right before this period starts.
+    public DiscountPeriod GetPreviousPeriod() => new(FirstDay.AddDays(-DayCount), FirstDay.AddDays(-1));
 }

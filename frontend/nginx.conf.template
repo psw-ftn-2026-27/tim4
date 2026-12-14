@@ -15,6 +15,20 @@ server {
         proxy_set_header X-Forwarded-Proto $scheme;
     }
 
+    # The live notifications connection is a WebSocket, which nginx forwards only with the
+    # upgrade lines below. Its address carries the user's token (a browser cannot set a header
+    # on a WebSocket), so it is never written to the access log.
+    location /api/notifications/hub {
+        access_log off;
+        proxy_pass ${BACKEND_URL};
+        proxy_set_header Host $host;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_http_version 1.1;
+        proxy_set_header Upgrade $http_upgrade;
+        proxy_set_header Connection "upgrade";
+    }
+
     # /images holds both the client's own illustrations (public/images) and uploaded images
     # stored by the server. A file the client build contains is served directly, the rest
     # is asked from the server.

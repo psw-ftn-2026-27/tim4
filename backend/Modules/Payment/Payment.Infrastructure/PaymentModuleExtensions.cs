@@ -76,6 +76,7 @@ public static class PaymentModuleExtensions
         services.AddScoped<IDiscountRepository, DiscountRepository>();
         services.AddScoped<IDiscountReadRepository, DiscountReadRepository>();
         services.AddScoped<DiscountPlanning>();
+        services.AddScoped<SalesComparing>();
         services.AddScoped<OwnerDiscountsService>();
         services.AddScoped<OwnerDiscountsQueries>();
         services.AddScoped<CartRepricingService>();

@@ -1,0 +1,61 @@
+<div class="page--narrow stack">
+  <a class="back-link" routerLink="/notifications">← Notifikacije</a>
+
+  <div class="page-header">
+    <h1>Podešavanja notifikacija</h1>
+  </div>
+
+  @if (notice(); as message) {
+    <p class="notice notice--success" role="status">✓ {{ message }}</p>
+  }
+
+  @if (settings.error()) {
+    <div class="state state--error" role="alert">
+      <strong>Podešavanja nisu učitana.</strong>
+      <button class="button" type="button" (click)="settings.reload()">Pokušaj ponovo</button>
+    </div>
+  } @else if (!settings.hasValue()) {
+    <p class="state" role="status">Učitavanje podešavanja…</p>
+  } @else if (!editing()) {
+    <section class="card stack" aria-label="Sačuvana podešavanja">
+      <p>{{ summary() }}</p>
+      <div class="form-actions">
+        <button class="button" type="button" (click)="startEdit(settings.value())">Izmeni</button>
+      </div>
+    </section>
+  } @else {
+    <form class="card stack" (submit)="save($event)">
+      <fieldset class="group">
+        <legend>Tipovi notifikacija koje primate</legend>
+        <label class="choice">
+          <input type="checkbox" [formField]="form.Payment" /> {{ typeLabels.Payment }}
+        </label>
+        <label class="choice">
+          <input type="checkbox" [formField]="form.Club" /> {{ typeLabels.Club }}
+        </label>
+        <label class="choice">
+          <input type="checkbox" [formField]="form.Announcement" /> {{ typeLabels.Announcement }}
+        </label>
+        <label class="choice">
+          <input type="checkbox" [formField]="form.Challenge" /> {{ typeLabels.Challenge }}
+        </label>
+      </fieldset>
+
+      <p class="meta">
+        Notifikacije koje su već stigle ostaju na listi. Notifikacije isključenog tipa se ne
+        čuvaju, pa se posle ponovnog uključivanja ne pojavljuju.
+      </p>
+
+      <div class="form-actions">
+        <button class="button button--primary" type="submit" [disabled]="pending()">Sačuvaj</button>
+        <button class="button" type="button" [disabled]="pending()" (click)="cancelEdit()">
+          Odustani
+        </button>
+      </div>
+
+      @if (error(); as message) {
+        <p class="error" role="alert">⚠ {{ message }}</p>
+      }
+    </form>
+  }
+</div>

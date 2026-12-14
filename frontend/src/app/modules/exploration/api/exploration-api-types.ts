@@ -280,6 +280,93 @@ export interface TourExecutionDto {
   reachedKeyPoints: ReachedKeyPointDto[];
 }
 
+export type NarrationSource = 'Recorded' | 'Uploaded' | 'Generated';
+
+export interface NarrationTakeDto {
+  id: string;
+  source: NarrationSource;
+  audioFileName: string;
+  durationInSeconds: number;
+  trimStartInSeconds: number | null;
+  trimEndInSeconds: number | null;
+  transcript: string;
+  voice: string | null;
+  speed: number | null;
+  createdAt: string;
+}
+
+export interface KeyPointNarrationDto {
+  id: string;
+  keyPointId: string;
+  activeTakeId: string | null;
+  takes: NarrationTakeDto[];
+}
+
+export interface AddNarrationTakeDto {
+  isRecorded: boolean;
+  durationInSeconds: number;
+  transcript: string;
+}
+
+export interface TrimNarrationTakeDto {
+  startInSeconds: number;
+  endInSeconds: number;
+}
+
+export interface GenerateNarrationTakeDto {
+  transcript: string;
+  voice: string;
+  speed: number;
+}
+
+export type NarrationStatus = 'NoStory' | 'Unreached' | 'NotListened' | 'Listened';
+
+export interface RecordListeningDto {
+  keyPointId: string;
+  listenedSeconds: number;
+}
+
+export interface PlayableNarrationDto {
+  audioFileName: string;
+  durationInSeconds: number;
+  trimStartInSeconds: number | null;
+  trimEndInSeconds: number | null;
+  transcript: string;
+}
+
+export interface ExecutionNarrationDto {
+  keyPointId: string;
+  keyPointName: string;
+  status: NarrationStatus;
+  story: PlayableNarrationDto | null;
+}
+
+export interface KeyPointListeningAnalyticsDto {
+  keyPointId: string;
+  keyPointName: string;
+  source: NarrationSource;
+  audioFileName: string;
+  durationInSeconds: number;
+  trimStartInSeconds: number | null;
+  trimEndInSeconds: number | null;
+  reachedCount: number;
+  playCount: number;
+  completionRate: number | null;
+  averageListenedShare: number | null;
+  averageStopSecond: number | null;
+  replayCount: number;
+  stopHeatmap: number[];
+}
+
+export interface TourListeningAnalyticsDto {
+  tourId: string;
+  tourName: string;
+  keyPoints: KeyPointListeningAnalyticsDto[];
+  authorVoiceCompletionRate: number | null;
+  generatedCompletionRate: number | null;
+  weakestKeyPointId: string | null;
+}
+
 export interface TourFindingDto {
   tourId: string;
   tourName: string;

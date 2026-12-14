@@ -19,6 +19,21 @@ internal sealed class PurchaseReadRepository : IPurchaseReadRepository
         .OrderBy(entityId => entityId)
         .ToListAsync();
 
+    public async Task<Dictionary<Guid, List<DateTime>>> GetSaleTimesByProductIdsAsync(
+        IReadOnlyCollection<Guid> productIds, DateOnly firstDay, DateOnly lastDay)
+    {
+        var from = firstDay.ToDateTime(TimeOnly.MinValue, DateTimeKind.Utc);
+        var until = lastDay.AddDays(1).ToDateTime(TimeOnly.MinValue, DateTimeKind.Utc);
+        var sales = await _context.Purchases
+            .Where(purchase => purchase.PurchasedAt >= from && purchase.PurchasedAt < until)
+            .SelectMany(purchase => purchase.Items, (purchase, item) => new { item.ProductId, purchase.PurchasedAt })
+            .Where(sale => productIds.Contains(sale.ProductId))
+            .ToListAsync();
+
+        return productIds.ToDictionary(productId => productId, productId => sales
+            .Where(sale => sale.ProductId == productId).Select(sale => sale.PurchasedAt).ToList());
+    }
+
     public Task<CompletedPurchaseDto?> GetCompletedAsync(Guid userId, Guid purchaseId) => _context.Purchases
         .Where(purchase => purchase.Id == purchaseId && purchase.UserId == userId)
         .Select(purchase => new CompletedPurchaseDto(purchase.Id, purchase.PurchasedAt,

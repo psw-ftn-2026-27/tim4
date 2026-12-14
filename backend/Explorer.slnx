@@ -37,6 +37,14 @@
     <Project Path="Modules/Mail/Mail.Infrastructure/Mail.Infrastructure.csproj" />
     <Project Path="Modules/Mail/Mail.Tests/Mail.Tests.csproj" />
   </Folder>
+  <Folder Name="/Modules/Notifications/">
+    <Project Path="Modules/Notifications/Notifications.Api/Notifications.Api.csproj" />
+    <Project Path="Modules/Notifications/Notifications.Application/Notifications.Application.csproj" />
+    <Project Path="Modules/Notifications/Notifications.Contracts/Notifications.Contracts.csproj" />
+    <Project Path="Modules/Notifications/Notifications.Domain/Notifications.Domain.csproj" />
+    <Project Path="Modules/Notifications/Notifications.Infrastructure/Notifications.Infrastructure.csproj" />
+    <Project Path="Modules/Notifications/Notifications.Tests/Notifications.Tests.csproj" />
+  </Folder>
   <Folder Name="/Modules/Payment/">
     <Project Path="Modules/Payment/Payment.Api/Payment.Api.csproj" />
     <Project Path="Modules/Payment/Payment.Application/Payment.Application.csproj" />

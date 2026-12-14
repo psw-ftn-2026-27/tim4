@@ -29,7 +29,7 @@
 } @else {
   @if (creating()) {
     <!-- The form opens right under the button that opened it. -->
-    <form class="card coupon-form" (submit)="submit($event)">
+    <form class="card coupon-form" novalidate (submit)="submit($event)">
       <div class="field">
         <label for="coupon-discount">Popust (%)</label>
         <input
@@ -49,6 +49,8 @@
         }
       </div>
 
+      <!-- Angular marks an empty required date as dirty as soon as it appears, so the date shows
+           its error only once touched. -->
       <div class="field">
         <label for="coupon-valid-until">Važi do</label>
         <input
@@ -56,11 +58,10 @@
           type="date"
           [formField]="couponForm.validUntil"
           [attr.aria-invalid]="
-            (couponForm.validUntil().dirty() || couponForm.validUntil().touched()) &&
-            couponForm.validUntil().errors().length > 0
+            couponForm.validUntil().touched() && couponForm.validUntil().errors().length > 0
           "
         />
-        @if (couponForm.validUntil().dirty() || couponForm.validUntil().touched()) {
+        @if (couponForm.validUntil().touched()) {
           @for (message of couponForm.validUntil().errors().slice(0, 1); track $index) {
             <p class="error">{{ message.message }}</p>
           }

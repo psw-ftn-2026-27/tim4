@@ -2,7 +2,12 @@ import { Routes } from '@angular/router';
 import { ChallengeAnalytics } from './tour-authoring/challenge-analytics/challenge-analytics';
 import { CreateTour } from './tour-authoring/create-tour/create-tour';
 import { DetailMarking } from './tour-authoring/detail-marking/detail-marking';
+import { ListeningAnalytics } from './tour-authoring/listening-analytics/listening-analytics';
 import { MyTours } from './tour-authoring/my-tours/my-tours';
+import { NarrationCompare } from './tour-authoring/narration-compare/narration-compare';
+import { NarrationStudio } from './tour-authoring/narration-studio/narration-studio';
+import { NarrationTakes } from './tour-authoring/narration-takes/narration-takes';
+import { NarrationTrim } from './tour-authoring/narration-trim/narration-trim';
 import { TourEditor } from './tour-authoring/tour-editor/tour-editor';
 import { TourKeyPoints } from './tour-authoring/tour-key-points/tour-key-points';
 import { TourPublish } from './tour-authoring/tour-publish/tour-publish';
@@ -24,6 +29,31 @@ export const explorationRoutes: Routes = [
   {
     path: 'mine/:id/key-points/:keyPointId/details',
     component: DetailMarking,
+    canActivate: [requireRole('explorer')],
+  },
+  {
+    path: 'mine/:id/key-points/:keyPointId/narration',
+    component: NarrationTakes,
+    canActivate: [requireRole('explorer')],
+  },
+  {
+    path: 'mine/:id/key-points/:keyPointId/narration/studio',
+    component: NarrationStudio,
+    canActivate: [requireRole('explorer')],
+  },
+  {
+    path: 'mine/:id/key-points/:keyPointId/narration/compare',
+    component: NarrationCompare,
+    canActivate: [requireRole('explorer')],
+  },
+  {
+    path: 'mine/:id/key-points/:keyPointId/narration/takes/:takeId/trim',
+    component: NarrationTrim,
+    canActivate: [requireRole('explorer')],
+  },
+  {
+    path: 'mine/:id/listening',
+    component: ListeningAnalytics,
     canActivate: [requireRole('explorer')],
   },
   { path: 'mine/:id/times', component: TourTimes, canActivate: [requireRole('explorer')] },

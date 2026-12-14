@@ -4,6 +4,7 @@ using Exploration.Infrastructure.Persistence;
 using Exploration.Tests.Integration.Seeds;
 using Games.Infrastructure.Persistence;
 using Games.Tests.Integration.Seeds;
+using Microsoft.AspNetCore.Hosting;
 using Microsoft.EntityFrameworkCore;
 using Payment.Infrastructure.Persistence;
 using Shared.Tests;
@@ -11,7 +12,17 @@ using Xunit;
 
 namespace Exploration.Tests.Integration;
 
-public sealed class ExplorationApiFactory : ExplorerApiFactory;
+public sealed class ExplorationApiFactory : ExplorerApiFactory
+{
+    // Audio written by tests goes to a temporary folder, never to the development audio folder.
+    private readonly string _audioFolder = Path.Combine(Path.GetTempPath(), "explorer-test-audio", "exploration");
+
+    protected override void ConfigureWebHost(IWebHostBuilder builder)
+    {
+        base.ConfigureWebHost(builder);
+        builder.UseSetting("Exploration:AudioFolder", _audioFolder);
+    }
+}
 
 [CollectionDefinition("Integration")]
 public sealed class IntegrationCollection : ICollectionFixture<ExplorationApiFactory>;
@@ -55,6 +66,17 @@ public abstract class BaseIntegrationTest
         context.Database.ExecuteSql($@"
             UPDATE exploration.""TourExecutions""
             SET ""FoundDetails"" = NULL
+            WHERE ""Id"" = {executionId}");
+    }
+
+    // Sessions stored before stories could be heard have no ListenedNarrations column value. The
+    // domain always writes the list, so such a session can only be made by changing the stored row.
+    protected void RemoveStoredListenedNarrationsOfExecution(Guid executionId)
+    {
+        using var context = Factory.CreateContext<ExplorationDbContext>();
+        context.Database.ExecuteSql($@"
+            UPDATE exploration.""TourExecutions""
+            SET ""ListenedNarrations"" = NULL
             WHERE ""Id"" = {executionId}");
     }
 }

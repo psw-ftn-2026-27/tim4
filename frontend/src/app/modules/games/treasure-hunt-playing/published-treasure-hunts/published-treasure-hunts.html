@@ -1,0 +1,40 @@
+<a class="back-link" routerLink="/games">← Izazovi</a>
+
+<div class="page-header">
+  <h1>Potrage za blagom</h1>
+</div>
+
+@if (hunts.error()) {
+  <div class="state state--error" role="alert">
+    <strong>Potrage nisu učitane.</strong>
+    <button class="button" type="button" (click)="hunts.reload()">Pokušaj ponovo</button>
+  </div>
+} @else if (!hunts.hasValue()) {
+  <p class="state" role="status">Učitavanje potraga…</p>
+} @else if (hunts.value().length === 0) {
+  <p class="state">Trenutno nema objavljenih potraga.</p>
+} @else {
+  <ul class="grid hunts">
+    @for (hunt of hunts.value(); track hunt.id) {
+      <li>
+        <a class="link-card hunt" [routerLink]="['/games/treasure-hunts', hunt.id]">
+          <span class="link-card__body">
+            <strong>{{ hunt.name }}</strong>
+            <span class="meta">{{ hunt.description }}</span>
+            <span class="facts">
+              <span class="badge badge--xp">★ {{ hunt.xpReward }} XP</span>
+              <span class="meta">Izazova: {{ hunt.challengeCount }}</span>
+              @if (hunt.price === null) {
+                <span class="badge badge--success">Besplatna</span>
+              } @else if (hunt.isPurchased) {
+                <span class="badge badge--success">✓ Kupljeno</span>
+              } @else {
+                <span class="badge badge--ec">{{ hunt.price }} EC</span>
+              }
+            </span>
+          </span>
+        </a>
+      </li>
+    }
+  </ul>
+}
