@@ -8,4 +8,6 @@ public interface ITourExecutionReadRepository
     Task<Guid?> GetInProgressTourIdAsync(Guid touristId);
     // For each tour the tourist has completed, the ID of the last completed session of it.
     Task<Dictionary<Guid, Guid>> GetLastCompletedExecutionIdsAsync(Guid touristId);
+    // True when the tourist has a session of the tour in any status: in progress, completed or abandoned.
+    Task<bool> HasStartedTourAsync(Guid touristId, Guid tourId);
 }

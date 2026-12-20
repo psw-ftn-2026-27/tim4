@@ -12,6 +12,7 @@ using Exploration.Application.TourBrowsing;
 using Exploration.Application.TourExecutions;
 using Exploration.Application.TourPreferences;
 using Exploration.Application.Tours;
+using Exploration.Contracts;
 using Exploration.Domain.KeyPointNarrations;
 using Exploration.Domain.TourExecutions;
 using Exploration.Domain.Tours;
@@ -77,6 +78,8 @@ public static class ExplorationModuleExtensions
         services.AddScoped<NarrationPlaybackService>();
         services.AddScoped<NarrationPlaybackQueries>();
         services.AddScoped<NarrationAnalyticsQueries>();
+
+        services.AddScoped<IExplorationApi, ExplorationApi>();
 
         return services;
     }

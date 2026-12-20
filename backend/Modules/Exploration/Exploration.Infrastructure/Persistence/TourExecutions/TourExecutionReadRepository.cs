@@ -91,6 +91,12 @@ internal sealed class TourExecutionReadRepository : ITourExecutionReadRepository
                 group => group.OrderByDescending(execution => execution.CompletedAt).First().Id);
     }
 
+    public Task<bool> HasStartedTourAsync(Guid touristId, Guid tourId)
+    {
+        return _dbContext.TourExecutions
+            .AnyAsync(execution => execution.TouristId == touristId && execution.TourId == tourId);
+    }
+
     public Task<Guid?> GetInProgressTourIdAsync(Guid touristId)
     {
         return _dbContext.TourExecutions
