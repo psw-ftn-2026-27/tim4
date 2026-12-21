@@ -15,6 +15,21 @@
     <section class="card stack">
       <h2>{{ detail.value().request.name }}</h2>
       <p>Kupac: {{ detail.value().buyerEmail ?? detail.value().buyerId }}</p>
+      <aside class="risk-summary stack" [class.risk-summary--green]="riskTone() === 'green'" [class.risk-summary--yellow]="riskTone() === 'yellow'" [class.risk-summary--red]="riskTone() === 'red'" aria-label="Sažetak rizika kupca">
+        <h3>Rizik zloupotrebe povraćaja</h3>
+        @if (risk.error()) {
+          <p class="meta">Procena trenutno nije dostupna.</p>
+          <button class="button" type="button" (click)="risk.reload()">Pokušaj ponovo</button>
+        } @else if (!risk.hasValue() || risk.isLoading()) {
+          <p class="meta" role="status">Učitavanje procene…</p>
+        } @else {
+          <p><strong>{{ risk.value().score === null ? 'Nedovoljno podataka' : number(risk.value().score!) + ' / 100' }}</strong></p>
+          <p>{{ risk.value().description }}</p>
+          <p class="meta">{{ number(risk.value().requestedItems) }} stavki sa zahtevom / {{ number(risk.value().paidItems) }} plaćenih stavki u poslednjih 180 dana</p>
+          <p class="meta">{{ risk.value().reliability }} Skor je savetodavan.</p>
+        }
+        <a [routerLink]="['/payment/administration/refunds/buyers', detail.value().buyerId, 'risk']">Detaljna procena i obrazloženja</a>
+      </aside>
       <p>
         <span [class]="statuses[detail.value().request.status].badge">{{ statuses[detail.value().request.status].label }}</span>
         <span class="badge badge--ec">{{ number(detail.value().request.paidAmount) }} EC placeno</span>
@@ -43,7 +58,7 @@
     <section class="stack" aria-labelledby="conversation-title">
       <div class="conversation__head">
         <h2 id="conversation-title">Prepiska</h2>
-        <button class="button" type="button" [disabled]="pending()" (click)="detail.reload()">Osvezi</button>
+        <button class="button" type="button" [disabled]="pending()" (click)="detail.reload(); risk.reload()">Osveži</button>
       </div>
       @for (message of detail.value().request.messages; track message.id) {
         <article class="card">

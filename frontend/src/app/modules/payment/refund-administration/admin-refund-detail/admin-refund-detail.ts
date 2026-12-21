@@ -1,10 +1,10 @@
 import { HttpErrorResponse, httpResource } from '@angular/common/http';
-import { Component, inject, input, signal } from '@angular/core';
+import { Component, computed, inject, input, signal } from '@angular/core';
 import { FormField, form, validate } from '@angular/forms/signals';
 import { RouterLink } from '@angular/router';
 import { formatDateTime, formatNumber } from '../../../../shared/util/format';
 import { serverMessage } from '../../../../shared/util/server-message';
-import { AdminRefundRequestDto } from '../../api/payment-api-types';
+import { AdminRefundRequestDto, RefundRiskDto } from '../../api/payment-api-types';
 import { REFUND_REASONS, REFUND_STATUSES } from '../../refund/my-refund-requests/my-refund-requests';
 import { RefundAdministration } from '../refund-administration';
 
@@ -20,6 +20,15 @@ export class AdminRefundDetail {
   protected readonly detail = httpResource<AdminRefundRequestDto>(
     () => `/api/payment/refunds/administration/${this.id()}`,
   );
+  protected readonly risk = httpResource<RefundRiskDto>(() => this.detail.hasValue()
+    ? `/api/payment/refunds/analytics/buyers/${this.detail.value().buyerId}/risk`
+    : undefined,
+  );
+  protected readonly riskTone = computed(() => {
+    if (!this.risk.hasValue() || this.risk.error() || this.risk.isLoading()) return 'neutral';
+    const score = this.risk.value().score;
+    return score === null ? 'neutral' : score > 50 ? 'red' : score >= 25 ? 'yellow' : 'green';
+  });
   protected readonly message = form(signal({ content: '' }), (path) => {
     validate(path.content, ({ value }) =>
       value().trim() ? undefined : { kind: 'required', message: 'Unesite pitanje kupcu.' },
@@ -94,6 +103,7 @@ export class AdminRefundDetail {
       this.confirming.set(null);
       this.notice.set(decision === 'approve' ? 'Povracaj je odobren i EC su vraceni kupcu.' : 'Zahtev je odbijen.');
       this.detail.reload();
+      this.risk.reload();
     } catch (failure) {
       this.decisionError.set(serverMessage(failure, 'Odluka nije sacuvana. Pokusajte ponovo.'));
       this.confirming.set(null);
@@ -106,6 +116,7 @@ export class AdminRefundDetail {
   private refreshAfterConflict(failure: unknown): void {
     if (failure instanceof HttpErrorResponse && (failure.status === 409 || failure.status === 400)) {
       this.detail.reload();
+      this.risk.reload();
     }
   }
 }

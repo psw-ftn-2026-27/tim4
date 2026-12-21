@@ -1,0 +1,37 @@
+<a class="back-link" routerLink="/payment/administration/refunds">Zahtevi za povraćaj</a>
+<div class="page-header"><h1>Procena rizika zloupotrebe povraćaja</h1><button class="button" type="button" (click)="risk.reload()">Osveži</button></div>
+@if (risk.error()) {
+  <p class="error" role="alert">{{ serverMessage(risk.error(), 'Procena nije učitana.') }}</p>
+} @else if (!risk.hasValue() || risk.isLoading()) {
+  <p class="state" role="status">Učitavanje procene…</p>
+} @else {
+  <div class="stack">
+    <section class="card stack">
+      <h2>{{ risk.value().buyerEmail ?? risk.value().buyerId }}</h2>
+      <p>Period: {{ dateTime(risk.value().from) }} — {{ dateTime(risk.value().evaluatedAt) }}</p>
+      <p class="score">{{ risk.value().score === null ? 'Nema pouzdane procene' : number(risk.value().score!) + ' / 100' }}</p>
+      <p>{{ risk.value().reliability }}</p>
+      <p>{{ risk.value().description }}</p>
+      <p>{{ number(risk.value().paidItems) }} plaćenih stavki · {{ number(risk.value().requestedItems) }} različitih stavki sa zahtevom</p>
+      <p class="notice notice--muted">Skor nije verovatnoća zloupotrebe niti dokaz. Pomaže pri pregledu i nikada ne donosi odluku. Težine i pragovi su privremeni do potvrde zainteresovane strane.</p>
+    </section>
+    <section class="stack" aria-labelledby="signals-title">
+      <h2 id="signals-title">Obrazloženje signala</h2>
+      @for (signal of risk.value().signals; track signal.name) {
+        <article class="card stack"><h3>{{ signal.name }}</h3><p>{{ signal.explanation }}</p>
+          @if (risk.value().score !== null) { <p class="meta">Doprinos pre ograničenja skora: {{ number(signal.points) }}</p> }
+        </article>
+      }
+    </section>
+    <section class="stack" aria-labelledby="timeline-title">
+      <h2 id="timeline-title">Vremenski pregled</h2>
+      <p class="meta">Pregled meseci obuhvaćenih periodom procene. Prvi i poslednji mesec mogu biti nepotpuni. Zahtevi se grupišu po datumu podnošenja.</p>
+      <div class="table-wrap"><table class="table table--cards">
+        <thead><tr><th scope="col">Mesec</th><th scope="col">Plaćene stavke</th><th scope="col">Zahtevi</th><th scope="col">Odobreno</th><th scope="col">Odbijeno</th></tr></thead>
+        <tbody>@for (month of risk.value().timeline; track month.month) {
+          <tr><td data-label="Mesec">{{ date(month.month) }}</td><td data-label="Plaćene stavke">{{ number(month.paidItems) }}</td><td data-label="Zahtevi">{{ number(month.requests) }}</td><td data-label="Odobreno">{{ number(month.approved) }}</td><td data-label="Odbijeno">{{ number(month.rejected) }}</td></tr>
+        }</tbody>
+      </table></div>
+    </section>
+  </div>
+}

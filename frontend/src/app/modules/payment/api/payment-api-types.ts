@@ -300,3 +300,40 @@ export interface RefundClarificationDto {
 export interface RefundDecisionDto {
   explanation: string;
 }
+
+export interface RefundStatisticsDto {
+  total: number;
+  pending: number;
+  approved: number;
+  rejected: number;
+  returnedEc: number;
+  averageProcessingHours: number | null;
+}
+
+export interface RefundRiskDto {
+  buyerId: string;
+  buyerEmail: string | null;
+  evaluatedAt: string;
+  from: string;
+  score: number | null;
+  reliability: string;
+  paidItems: number;
+  requestedItems: number;
+  signals: RefundRiskSignalDto[];
+  timeline: RefundRiskMonthDto[];
+  description: string;
+}
+
+export interface RefundRiskSignalDto {
+  name: string;
+  explanation: string;
+  points: number;
+}
+
+export interface RefundRiskMonthDto {
+  month: string;
+  paidItems: number;
+  requests: number;
+  approved: number;
+  rejected: number;
+}

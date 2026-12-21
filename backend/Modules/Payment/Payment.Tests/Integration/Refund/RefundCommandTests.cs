@@ -102,19 +102,19 @@ public sealed class RefundCommandTests : BaseIntegrationTest
     }
 
     [Fact]
-    public async Task Personal_circumstances_cannot_bypass_an_unavailable_tour_execution_check()
+    public async Task A_buyer_can_request_a_personal_refund_for_an_unstarted_tour()
     {
         var client = Factory.CreateClientFor(PurchaseSeed.Buyer, "explorer");
-        int before;
-        using (var context = Factory.CreateContext<PaymentDbContext>())
-            before = await context.RefundRequests.CountAsync();
 
         var response = await client.PostAsJsonAsync("/api/payment/refunds",
             Request() with { Reason = RefundReason.PersonalCircumstances });
 
-        response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+        var id = await response.Content.ReadFromJsonAsync<Guid>();
         using var stored = Factory.CreateContext<PaymentDbContext>();
-        (await stored.RefundRequests.CountAsync()).Should().Be(before);
+        var request = await stored.RefundRequests.SingleAsync(value => value.Id == id);
+        request.Reason.Should().Be(RefundReason.PersonalCircumstances);
+        request.Status.Should().Be(RefundStatus.Pending);
     }
 
     [Fact]

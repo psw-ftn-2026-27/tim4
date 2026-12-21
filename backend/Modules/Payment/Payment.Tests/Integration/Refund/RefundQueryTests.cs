@@ -16,7 +16,7 @@ public sealed class RefundQueryTests : BaseIntegrationTest
     public RefundQueryTests(PaymentApiFactory factory) : base(factory) { }
 
     [Fact]
-    public async Task The_form_shows_the_paid_item_and_explicitly_unavailable_execution_check()
+    public async Task The_form_allows_personal_circumstances_for_an_unstarted_tour()
     {
         var client = Factory.CreateClientFor(PurchaseSeed.Buyer, "explorer");
         var purchase = PurchaseSeed.Completed;
@@ -29,8 +29,8 @@ public sealed class RefundQueryTests : BaseIntegrationTest
         form.PaidAmount.Should().Be(item.Price);
         form.CanRequest.Should().BeTrue();
         form.RequestDeadline.Should().Be(purchase.PurchasedAt.AddDays(7));
-        form.PersonalCircumstancesAvailable.Should().BeFalse();
-        form.PersonalCircumstancesUnavailableReason.Should().NotBeNullOrWhiteSpace();
+        form.PersonalCircumstancesAvailable.Should().BeTrue();
+        form.PersonalCircumstancesUnavailableReason.Should().BeNull();
     }
 
     [Fact]

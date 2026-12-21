@@ -23,7 +23,7 @@ internal static class RefundRequestSeed
         Rejected.RecordDecision(WellKnownUsers.Administrator, RefundStatus.Rejected, "Nedovoljno podataka.", now);
         Ready = new RefundRequesting().Request(PurchaseSeed.CompletedWithGiftCard,
             PurchaseSeed.CompletedWithGiftCard.Items[1].Id, PurchaseSeed.GiftCardBuyer,
-            RefundReason.ContentMismatch, "Problem sa sadrzajem ture.", [], null, now);
+            RefundReason.PersonalCircumstances, "Otkazano putovanje.", [], false, now);
         Approved = new RefundRequesting().Request(PurchaseSeed.RefundedPurchase,
             PurchaseSeed.RefundedPurchase.Items[0].Id, PurchaseSeed.RefundedBuyer,
             RefundReason.TechnicalProblem, "Neispravan sadrzaj.", [], null, now);

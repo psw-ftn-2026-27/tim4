@@ -42,6 +42,19 @@ public sealed class RefundAdministrationQueryTests : BaseIntegrationTest
     }
 
     [Fact]
+    public async Task The_administrator_can_approve_a_personal_request_for_an_unstarted_tour()
+    {
+        var client = Factory.CreateClientFor(WellKnownUsers.Administrator, "administrator");
+
+        var detail = await client.GetFromJsonAsync<AdminRefundRequestDto>(
+            $"/api/payment/refunds/administration/{RefundRequestSeed.Ready.Id}", JsonOptions);
+
+        detail!.TourStarted.Should().BeFalse();
+        detail.ApprovalUnavailableReason.Should().BeNull();
+        detail.CanDecide.Should().BeTrue();
+    }
+
+    [Fact]
     public async Task An_explorer_cannot_read_administrators_requests()
     {
         var client = Factory.CreateClientFor(WellKnownUsers.Explorer, "explorer");

@@ -1,5 +1,5 @@
 <a class="back-link" routerLink="/payment/administration">Placanja</a>
-<div class="page-header"><h1>Zahtevi za povracaj</h1></div>
+<div class="page-header"><h1>Zahtevi za povracaj</h1><a class="button" routerLink="/payment/administration/refunds/statistics">Statistika povraćaja</a></div>
 @if (requests.error()) {
   <div class="state state--error" role="alert">
     <strong>{{ serverMessage(requests.error(), 'Zahtevi nisu ucitani.') }}</strong>
@@ -20,7 +20,7 @@
       <tbody>
         @for (item of requests.value().items; track item.request.id) {
           <tr>
-            <td data-label="Kupac">{{ item.buyerEmail ?? item.buyerId }}</td>
+            <td data-label="Kupac"><a [routerLink]="['/payment/administration/refunds/buyers', item.buyerId, 'risk']">{{ item.buyerEmail ?? item.buyerId }}</a></td>
             <td data-label="Tura">{{ item.request.name }}</td>
             <td data-label="Razlog">{{ reasons[item.request.reason] }}</td>
             <td data-label="Iznos" class="col-fit"><span class="badge badge--ec">{{ number(item.request.paidAmount) }} EC</span></td>
