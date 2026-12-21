@@ -43,6 +43,10 @@ public abstract class ExplorerApiFactory : WebApplicationFactory<Program>
         // The job worker stays off, so no scheduled job runs on its own while a test runs.
         builder.UseSetting("Jobs:WorkerEnabled", "false");
         builder.UseSetting("Jobs:ProbeJobsEnabled", "true");
+        // Tests never call the speech service, even on a machine whose user secrets hold its key:
+        // added last, this blank key wins over them, so the silent stand-in speaks.
+        builder.ConfigureAppConfiguration(configuration =>
+            configuration.AddInMemoryCollection(new Dictionary<string, string?> { ["Speech:Key"] = "" }));
     }
 
     /// <summary>

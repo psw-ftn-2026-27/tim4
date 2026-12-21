@@ -89,7 +89,7 @@ public class TourStartingTests
         tour.AddTransportTime(TransportMode.Walking, 60);
         tour.AddKeyPoint(new KeyPoint("Prva", "Prva tačka.", "/images/prva.jpg", null, new Location(45.25, 19.85), true), 0);
         tour.AddKeyPoint(new KeyPoint("Druga", "Druga tačka.", "/images/druga.jpg", null, new Location(45.26, 19.86), true), 1);
-        tour.Publish(new TourPricing(TourPricingType.Free, null));
+        tour.Publish(new TourPricing(TourPricingType.Free, null), []);
         return tour;
     }
 }

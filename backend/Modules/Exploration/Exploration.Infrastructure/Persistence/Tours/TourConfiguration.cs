@@ -35,6 +35,10 @@ internal static class TourConfiguration
             keyPoints.ToJson();
             keyPoints.OwnsOne(keyPoint => keyPoint.Location);
             keyPoints.Navigation(keyPoint => keyPoint.Location).IsRequired();
+            keyPoints.OwnsOne(keyPoint => keyPoint.Challenge, challenge =>
+            {
+                challenge.Property(bound => bound.Kind).HasConversion<string>();
+            });
             keyPoints.OwnsMany(keyPoint => keyPoint.Details, details =>
             {
                 details.OwnsOne(detail => detail.Frame);

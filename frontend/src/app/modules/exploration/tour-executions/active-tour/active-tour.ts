@@ -8,16 +8,51 @@ import { PositionSimulation } from '../../../../shared/position/position-simulat
 import { repeatEvery } from '../../../../shared/position/repeat-every';
 import { formatKm, formatProgress } from '../../../../shared/util/format';
 import { serverMessage } from '../../../../shared/util/server-message';
-import { ActiveTourDto, TourExecutionDto } from '../../api/exploration-api-types';
+import {
+  ActiveTourDto,
+  ExecutionNarrationDto,
+  KeyPointChallengeDto,
+  NarrationStatus,
+  ReachedKeyPointDetailDto,
+  StoryState,
+  TourExecutionDto,
+} from '../../api/exploration-api-types';
+import { DetailPicture } from '../detail-picture/detail-picture';
+import { NarrationPlayer } from '../narration-player/narration-player';
 import { TourExecutions } from '../tour-executions';
+
+// The status of a key point's story in the session, as a badge.
+export const NARRATION_STATUS_BADGES: Record<NarrationStatus, { label: string; modifier: string }> =
+  {
+    NoStory: { label: '— Bez priče', modifier: 'badge--muted' },
+    Unreached: { label: '○ Nedostignuta', modifier: 'badge--muted' },
+    NotListened: { label: '♪ Nepreslušana', modifier: 'badge--draft' },
+    Listened: { label: '✓ Preslušana', modifier: 'badge--success' },
+  };
+
+export const storyStateBadges: Record<StoryState, string> = {
+  NotReached: 'badge badge--muted',
+  NoChallenge: 'badge badge--published',
+  Locked: 'badge badge--draft',
+  Unlocked: 'badge badge--success',
+};
+
+export const storyStateLabels: Record<StoryState, string> = {
+  NotReached: '○ Nedostignuto',
+  NoChallenge: '● Bez izazova',
+  Locked: '🔒 Zaključano',
+  Unlocked: '🔓 Otključano',
+};
 
 // The active tour screen. It asks the server for the tourist's tour in progress, so it shows
 // the same after a refresh or a return. On a walk the map is the screen, as in navigation apps:
 // it fills the page and the rest floats over it. On top, where to go next and how far along the
-// roads; when a key point is reached, its secret opens over the map; the secrets found so far
-// wait in a drawer; leaving the tour is in the menu.
+// roads; when a key point is reached, its story opens over the map, or a note that a challenge
+// locks it; the story of the tour waits in a drawer, every key point in order with the state of
+// its chapter, where the tourist unlocks a locked chapter and finds the details of a reached
+// key point on its image; leaving the tour is in the menu.
 @Component({
-  imports: [LocationMap, RouterLink],
+  imports: [DetailPicture, LocationMap, NarrationPlayer, RouterLink],
   selector: 'app-active-tour',
   styleUrl: './active-tour.scss',
   templateUrl: './active-tour.html',
@@ -52,10 +87,60 @@ export class ActiveTour {
     return id === null ? undefined : `/api/exploration/tour-executions/${id}`;
   });
 
+  // The session whose stories are read: the tour in progress, or the one just completed, whose
+  // last key point's story can still be heard.
+  private readonly executionId = computed(() => {
+    const completed = this.completedExecutionId();
+    if (completed !== null) {
+      return completed;
+    }
+    return this.activeTour.hasValue() ? (this.activeTour.value()?.executionId ?? null) : null;
+  });
+
+  // Every key point of the tour with the status of its story; a story comes with its audio only
+  // once the tourist may hear it.
+  protected readonly narrations = httpResource<ExecutionNarrationDto[]>(() => {
+    const id = this.executionId();
+    return id === null ? undefined : `/api/exploration/tour-executions/${id}/narrations`;
+  });
+
+  protected readonly statusBadges = NARRATION_STATUS_BADGES;
+  protected readonly storiesOpen = signal(false);
+  protected readonly listenError = signal<string | null>(null);
+
+  // The key point whose story the tourist chose to hear from the list.
+  private readonly playingKeyPointId = signal<string | null>(null);
+
+  // The story in the mini-player. It plays only when the tourist chooses it, and the server sends
+  // a story only for a key point the tourist has reached.
+  protected readonly playing = computed(() => this.playableStory(this.playingKeyPointId()));
+
+  // The key points that have a story, and how many of them the tourist has heard to the end.
+  protected readonly storyCount = computed(
+    () => this.narrations.value()?.filter((story) => story.status !== 'NoStory').length ?? 0,
+  );
+  protected readonly listenedCount = computed(
+    () => this.narrations.value()?.filter((story) => story.status === 'Listened').length ?? 0,
+  );
+
+  // The story of the last reached key point, offered on the finished tour's summary.
+  protected readonly lastStory = computed(() => {
+    const completed = this.completedExecution.hasValue() ? this.completedExecution.value() : null;
+    return this.playableStory(completed?.reachedKeyPoints.at(-1)?.id ?? null);
+  });
+
   protected readonly pending = signal(false);
   protected readonly positionError = signal<string | null>(null);
   protected readonly checkError = signal<string | null>(null);
   protected readonly abandonError = signal<string | null>(null);
+  // A rejected confirmation of a detail, shown above the image of its key point.
+  protected readonly findError = signal<{ keyPointId: string; message: string } | null>(null);
+  // A rejected unlock, shown next to the "Otključaj" button of its chapter.
+  protected readonly unlockError = signal<{ keyPointId: string; message: string } | null>(null);
+  protected readonly unlocked = signal(false);
+
+  protected readonly storyStateBadges = storyStateBadges;
+  protected readonly storyStateLabels = storyStateLabels;
 
   // True while the section that confirms abandoning the tour is open.
   protected readonly confirmingAbandon = signal(false);
@@ -68,7 +153,7 @@ export class ActiveTour {
   protected readonly nextCardWidth = 26 * 16 + 16;
 
   protected readonly menuOpen = signal(false);
-  protected readonly secretsOpen = signal(false);
+  protected readonly storyOpen = signal(false);
 
   // Metres along the roads from the position to the next key point, as the map reports them.
   protected readonly routeMeters = signal<number | null>(null);
@@ -135,12 +220,72 @@ export class ActiveTour {
     return this.activeTour.value()?.reachedKeyPoints.at(-1) ?? null;
   });
 
+  // The chapter of the newly reached key point, which tells whether a challenge locks its story.
+  protected readonly reachedChapter = computed(() => {
+    const reached = this.reachedKeyPoint();
+    const active = this.activeTour.hasValue() ? this.activeTour.value() : null;
+    return active?.keyPoints.find((keyPoint) => keyPoint.id === reached?.id) ?? null;
+  });
+
+  // The story of the tour: every key point in tour order, a reached one with its story, image
+  // and details.
+  protected readonly chapters = computed(() => {
+    const active = this.activeTour.hasValue() ? this.activeTour.value() : null;
+    if (active === null) {
+      return [];
+    }
+    return active.keyPoints.map((keyPoint) => ({
+      keyPoint,
+      reached: active.reachedKeyPoints.find((reached) => reached.id === keyPoint.id) ?? null,
+    }));
+  });
+
   // Every 10 seconds the page sends the last saved position, so the tourist reaches a key point
   // without another click. It runs right away too, so it is declared after everything it reads.
   private readonly check = repeatEvery(10_000, () => this.checkSavedPosition());
 
+  // The story of the newly reached key point, offered with its secret. While another story is in
+  // the player it is not offered, so one player never switches stories in the middle of a playback.
+  protected readonly reachedStory = computed(() =>
+    this.playing() === null ? this.playableStory(this.reachedKeyPoint()?.id ?? null) : null,
+  );
+
   protected closeReached(): void {
     this.justReached.set(false);
+  }
+
+  // Opening a story also closes the secret over the map, so the map stays in view while it plays.
+  protected listen(keyPointId: string): void {
+    this.listenError.set(null);
+    this.justReached.set(false);
+    this.playingKeyPointId.set(keyPointId);
+  }
+
+  protected closePlayer(): void {
+    this.playingKeyPointId.set(null);
+  }
+
+  // The player raises the seconds heard once a playback ends; the status of the story changes,
+  // so the stories are read again.
+  protected async recordListening(keyPointId: string, listenedSeconds: number): Promise<void> {
+    const executionId = this.executionId();
+    if (executionId === null) {
+      return;
+    }
+    try {
+      await this.tourExecutions.recordListening(executionId, { keyPointId, listenedSeconds });
+      this.narrations.reload();
+    } catch (failure) {
+      this.listenError.set(serverMessage(failure, 'Slušanje priče nije zabeleženo.'));
+    }
+  }
+
+  private playableStory(keyPointId: string | null): ExecutionNarrationDto | null {
+    if (keyPointId === null) {
+      return null;
+    }
+    const narration = this.narrations.value()?.find((story) => story.keyPointId === keyPointId);
+    return narration?.story ? narration : null;
   }
 
   protected reload(): void {
@@ -188,6 +333,60 @@ export class ActiveTour {
     }
   }
 
+  // The tourist confirms a detail of a reached key point; the reloaded tour shows its story.
+  protected async findDetail(
+    executionId: string,
+    keyPointId: string,
+    detail: ReachedKeyPointDetailDto,
+  ): Promise<void> {
+    if (this.pending()) {
+      return;
+    }
+    this.pending.set(true);
+    this.findError.set(null);
+    try {
+      await this.tourExecutions.findDetail(executionId, { keyPointId, detailId: detail.id });
+      this.activeTour.reload();
+    } catch (failure) {
+      this.findError.set({
+        keyPointId,
+        message: serverMessage(failure, 'Detalj nije moguće potvrditi.'),
+      });
+    } finally {
+      this.pending.set(false);
+    }
+  }
+
+  // The address of the challenge in the Games module, by its kind.
+  protected challengeLink(challenge: KeyPointChallengeDto): string[] {
+    return challenge.kind === 'Quiz'
+      ? ['/games/quizzes', challenge.challengeId, 'map']
+      : ['/games/location-challenges', challenge.challengeId, 'play'];
+  }
+
+  // The tourist asks to unlock a locked chapter; the reloaded tour shows its story. A rejection
+  // also reloads the tour, since the chapter may already be unlocked or the session over.
+  protected async unlockStory(executionId: string, keyPointId: string): Promise<void> {
+    if (this.pending()) {
+      return;
+    }
+    this.pending.set(true);
+    this.unlockError.set(null);
+    this.unlocked.set(false);
+    try {
+      await this.tourExecutions.unlockStory(executionId, { keyPointId });
+      this.unlocked.set(true);
+    } catch (failure) {
+      this.unlockError.set({
+        keyPointId,
+        message: serverMessage(failure, 'Priču nije moguće otključati.'),
+      });
+    } finally {
+      this.activeTour.reload();
+      this.pending.set(false);
+    }
+  }
+
   // One tick of the timer: nothing is sent until the tour in progress and the position are known.
   private async checkSavedPosition(): Promise<void> {
     const active = this.activeTour.hasValue() ? this.activeTour.value() : null;
@@ -212,9 +411,11 @@ export class ActiveTour {
       if (result.outcome === 'ReachedKeyPoint') {
         this.justReached.set(true);
         this.activeTour.reload();
+        this.narrations.reload();
       } else if (result.outcome === 'CompletedTour') {
         this.check.stop();
         this.completedExecutionId.set(executionId);
+        this.narrations.reload();
       }
     } catch (failure) {
       this.checkError.set(serverMessage(failure, 'Provera pozicije nije uspela.'));

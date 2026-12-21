@@ -18,6 +18,9 @@ public sealed class KeyPoint : Entity
     public Location Location { get; private set; }
     public bool IsVisibleWithoutPurchase { get; private set; }
 
+    // At most one challenge from Games, whose completion earns the key point's story.
+    public KeyPointChallenge? Challenge { get; private set; }
+
     // A detail's number is its place in this list, so removing one leaves no gap.
     public IReadOnlyList<KeyPointDetail> Details => _details ?? [];
 
@@ -93,6 +96,19 @@ public sealed class KeyPoint : Entity
     internal void RemoveDetail(Guid detailId)
     {
         _details?.Remove(GetDetail(detailId));
+    }
+
+    public bool HasDetail(Guid detailId) =>
+        Details.Any(detail => detail.Id == detailId);
+
+    internal void AttachChallenge(KeyPointChallenge challenge)
+    {
+        Challenge = challenge;
+    }
+
+    internal void DetachChallenge()
+    {
+        Challenge = null;
     }
 
     private KeyPointDetail GetDetail(Guid detailId) =>

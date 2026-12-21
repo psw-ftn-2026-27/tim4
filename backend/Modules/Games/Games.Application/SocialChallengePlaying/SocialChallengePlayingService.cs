@@ -49,12 +49,9 @@ public sealed class SocialChallengePlayingService
 
         var awards = run.ReportLocation(challenge, userId,
             new ChallengeLocation(position.Latitude, position.Longitude), DateTime.UtcNow);
-        foreach (var award in awards)
-        {
-            await _xpRecording.RecordAsync(award);
-        }
-
+        var fulfilledGoals = await _xpRecording.RecordAsync(awards);
         await _unitOfWork.SaveChangesAsync();
+        await _xpRecording.CancelExpirationsAsync(fulfilledGoals);
     }
 
     private async Task<SocialChallenge> GetChallengeAsync(Guid challengeId)

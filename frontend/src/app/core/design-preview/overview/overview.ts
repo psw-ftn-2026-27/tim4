@@ -178,6 +178,7 @@ const SKETCHES: Sketch[] = [
   { path: 'tour-preferences', title: 'Preference tura' },
   { path: 'admin-challenges', title: 'Administratorski pregled izazova i kviza' },
   { path: 'map', title: 'Mapa' },
+  { path: 'audio', title: 'Zvuk' },
   { path: 'prototype', title: 'Prototipi redizajna (turista i administrator)' },
 ];
 

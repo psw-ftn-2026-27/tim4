@@ -1,0 +1,36 @@
+:host {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.back-link {
+  align-self: flex-start;
+}
+
+.hunts {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+// Every card in a row is as tall as the tallest one.
+.hunts li,
+.hunt {
+  height: 100%;
+}
+
+.hunt {
+  align-items: flex-start;
+}
+
+.link-card__body {
+  gap: var(--space-2);
+}
+
+.facts {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}

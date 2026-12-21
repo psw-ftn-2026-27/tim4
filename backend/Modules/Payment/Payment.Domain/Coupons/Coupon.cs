@@ -45,5 +45,7 @@ public sealed class Coupon : AggregateRoot
         return item ?? throw new DomainException("U korpi nema proizvoda za koji ovaj kupon važi.");
     }
 
-    public long DiscountFor(long price) => (long)((decimal)price * DiscountPercent / 100);
+    public long DiscountFor(long price) => DiscountFor(DiscountPercent, price);
+
+    public static long DiscountFor(int discountPercent, long price) => (long)((decimal)price * discountPercent / 100);
 }

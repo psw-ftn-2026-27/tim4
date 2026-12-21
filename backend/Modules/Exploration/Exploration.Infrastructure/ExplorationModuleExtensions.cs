@@ -1,14 +1,24 @@
 using Exploration.Application;
 using Exploration.Application.KeyPointAuthoring;
+using Exploration.Application.KeyPointNarrations;
+using Exploration.Application.NarrationAnalytics;
 using Exploration.Application.LocationSearchRecords;
 using Exploration.Application.LocationSearches;
+using Exploration.Application.NarrationAudio;
+using Exploration.Application.NarrationAuthoring;
+using Exploration.Application.NarrationPlayback;
 using Exploration.Application.TourAuthoring;
 using Exploration.Application.TourBrowsing;
 using Exploration.Application.TourExecutions;
 using Exploration.Application.TourPreferences;
 using Exploration.Application.Tours;
+using Exploration.Contracts;
+using Exploration.Domain.KeyPointNarrations;
 using Exploration.Domain.TourExecutions;
+using Exploration.Domain.Tours;
+using Exploration.Infrastructure.Audio;
 using Exploration.Infrastructure.Persistence;
+using Exploration.Infrastructure.Persistence.KeyPointNarrations;
 using Exploration.Infrastructure.Persistence.LocationSearchRecords;
 using Exploration.Infrastructure.Persistence.TourExecutions;
 using Exploration.Infrastructure.Persistence.TourPreferences;
@@ -37,6 +47,19 @@ public static class ExplorationModuleExtensions
         services.AddScoped<ITourExecutionReadRepository, TourExecutionReadRepository>();
         services.AddScoped<TourStarting>();
         services.AddScoped<TourWalking>();
+        services.AddScoped<IKeyPointNarrationRepository, KeyPointNarrationRepository>();
+        services.AddScoped<IKeyPointNarrationReadRepository, KeyPointNarrationReadRepository>();
+        services.AddScoped<NarrationEditing>();
+        services.AddScoped<TourPublishing>();
+        services.AddScoped<NarrationListening>();
+        services.AddScoped<ListeningAnalytics>();
+        // Outside the build output only when configured; tests point it at a temporary folder.
+        var audioFolder = configuration["Exploration:AudioFolder"] ?? Path.Combine(AppContext.BaseDirectory, "audio");
+        services.AddSingleton<IAudioStorage>(new DiskAudioStorage(audioFolder));
+        services.AddScoped<DetailFinding>();
+        services.AddScoped<StoryUnlocking>();
+        services.AddScoped<DetailFindingOverview>();
+        services.AddScoped<ChallengeAnalytics>();
 
         services.AddScoped<TourAuthoringService>();
         services.AddScoped<TourAuthoringQueries>();
@@ -49,6 +72,14 @@ public static class ExplorationModuleExtensions
         services.AddScoped<LocationSearchesService>();
         services.AddScoped<TourExecutionsService>();
         services.AddScoped<TourExecutionsQueries>();
+        services.AddScoped<NarrationAuthoringService>();
+        services.AddScoped<NarrationAuthoringQueries>();
+        services.AddScoped<NarrationAudioQueries>();
+        services.AddScoped<NarrationPlaybackService>();
+        services.AddScoped<NarrationPlaybackQueries>();
+        services.AddScoped<NarrationAnalyticsQueries>();
+
+        services.AddScoped<IExplorationApi, ExplorationApi>();
 
         return services;
     }

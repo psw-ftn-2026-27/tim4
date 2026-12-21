@@ -125,19 +125,47 @@ public sealed class ScheduledJobTests
     {
         var job = JobIn(status);
 
-        var retry = () => job.Retry();
+        var retry = () => job.Retry(RunAt.AddDays(1));
 
         retry.Should().Throw<DomainException>();
     }
 
     [Fact]
-    public void Failed_job_is_scheduled_again_when_retried()
+    public void Retried_job_is_scheduled_for_the_moment_of_the_manual_retry()
     {
         var job = JobIn(ScheduledJobStatus.Failed);
+        var retriedAt = RunAt.AddDays(1);
 
-        job.Retry();
+        job.Retry(retriedAt);
 
         job.Status.Should().Be(ScheduledJobStatus.Scheduled);
+        job.RunAt.Should().Be(retriedAt);
+    }
+
+    [Fact]
+    public void A_failed_manual_attempt_leaves_the_job_failed_with_one_more_recorded_error()
+    {
+        var job = JobIn(ScheduledJobStatus.Failed);
+        var retriedAt = RunAt.AddDays(1);
+        job.Retry(retriedAt);
+        job.Start(retriedAt);
+
+        job.Fail("greška ručnog pokušaja", retriedAt);
+
+        job.Status.Should().Be(ScheduledJobStatus.Failed);
+        job.Attempts.Should().HaveCount(ScheduledJob.MaxAttempts + 1);
+        job.Attempts[^1].Error.Should().Be("greška ručnog pokušaja");
+    }
+
+    [Theory]
+    [InlineData("podsetnik-okupljanje")]
+    [InlineData(".podsetnik-okupljanje")]
+    [InlineData("games.")]
+    public void A_job_whose_kind_does_not_start_with_a_module_name_cannot_be_scheduled(string kind)
+    {
+        var schedule = () => new ScheduledJob(kind, "team-1", "{}", RunAt);
+
+        schedule.Should().Throw<DomainException>();
     }
 
     private static ScheduledJob ScheduledJobAt(DateTime runAt)

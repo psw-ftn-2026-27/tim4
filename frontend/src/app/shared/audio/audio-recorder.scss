@@ -1,0 +1,21 @@
+:host {
+  align-items: center;
+  display: flex;
+  gap: var(--space-3);
+}
+
+// The loudness bar, drawn like .progress__bar; it moves only while recording.
+.meter {
+  background: var(--color-surface);
+  border: 1px solid var(--color-control-border);
+  border-radius: var(--radius);
+  flex: 1;
+  height: var(--space-2);
+  overflow: hidden;
+}
+
+.meter__fill {
+  background: var(--color-accent);
+  display: block;
+  height: 100%;
+}

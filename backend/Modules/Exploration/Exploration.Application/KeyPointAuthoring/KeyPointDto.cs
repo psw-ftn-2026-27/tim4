@@ -1,3 +1,5 @@
+using Exploration.Application.Tours;
+
 namespace Exploration.Application.KeyPointAuthoring;
 
 public sealed record KeyPointDto(
@@ -9,4 +11,5 @@ public sealed record KeyPointDto(
     double Latitude,
     double Longitude,
     bool IsVisibleWithoutPurchase,
-    int DetailCount);
+    int DetailCount,
+    KeyPointChallengeDto? Challenge);

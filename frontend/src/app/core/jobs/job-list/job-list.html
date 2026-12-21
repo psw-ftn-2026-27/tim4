@@ -1,0 +1,65 @@
+<div class="page-header">
+  <h1>Poslovi</h1>
+  <button class="button" type="button" [disabled]="jobs.isLoading()" (click)="refresh()">
+    Osveži
+  </button>
+</div>
+
+@if (notice(); as message) {
+  <p class="notice notice--success" role="status">✓ {{ message }}</p>
+}
+
+<div class="chips" role="group" aria-label="Stanje posla">
+  @for (item of filters; track item.label) {
+    <button
+      class="chip"
+      type="button"
+      [class.chip--on]="status() === item.status"
+      [attr.aria-pressed]="status() === item.status"
+      (click)="selectStatus(item.status)"
+    >
+      {{ item.label }}
+    </button>
+  }
+</div>
+
+@if (jobs.error()) {
+  <div class="state state--error" role="alert">
+    <strong>Poslovi nisu učitani.</strong>
+    <button class="button" type="button" (click)="jobs.reload()">Pokušaj ponovo</button>
+  </div>
+} @else if (!jobs.hasValue()) {
+  <p class="state" role="status">Učitavanje poslova…</p>
+} @else if (jobs.value().items.length === 0) {
+  <div class="state">
+    @if (status() === null) {
+      <strong>Još nema poslova.</strong>
+    } @else {
+      Nema poslova u ovom stanju.
+    }
+  </div>
+} @else {
+  <app-job-table
+    [jobs]="jobs.value().items"
+    [pending]="pending()"
+    [rowError]="rowError()"
+    (retry)="retry($event)"
+  />
+
+  @if (pageCount() > 1) {
+    <nav class="pagination" aria-label="Strane poslova">
+      <button class="button" type="button" [disabled]="page() === 1" (click)="changePage(-1)">
+        Prethodna
+      </button>
+      <span>Strana {{ page() }} od {{ pageCount() }}</span>
+      <button
+        class="button"
+        type="button"
+        [disabled]="page() >= pageCount()"
+        (click)="changePage(1)"
+      >
+        Sledeća
+      </button>
+    </nav>
+  }
+}

@@ -47,6 +47,7 @@ export interface CartItemDto {
   entityId: string;
   name: string;
   price: number;
+  regularPrice: number;
 }
 
 export interface CartDto {
@@ -170,6 +171,25 @@ export interface ChangeDiscountDto {
   percent: number;
   firstDay: string;
   lastDay: string;
+}
+
+export interface DiscountSuccessDto {
+  discountId: string;
+  products: ProductSuccessDto[];
+}
+
+export interface ProductSuccessDto {
+  productId: string;
+  productName: string;
+  during: PeriodSalesDto;
+  before: PeriodSalesDto | null;
+  averageChange: number | null;
+}
+
+export interface PeriodSalesDto {
+  saleCount: number;
+  dayCount: number;
+  averagePerDay: number;
 }
 
 export type GiftCardStatus = 'Valid' | 'Redeemed' | 'Expired';

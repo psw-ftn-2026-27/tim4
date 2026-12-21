@@ -16,8 +16,8 @@ public sealed class PurchasingTests
     {
         var product = new Product(Guid.NewGuid(), "Resource", Guid.NewGuid(), 10);
         var cart = new ShoppingCart(Guid.NewGuid());
-        cart.Add(product);
-        var checkout = cart.PrepareCheckout([product]);
+        cart.Add(product, [], Now);
+        var checkout = cart.PrepareCheckout([product], [], Now);
         product.ChangePrice(product.OwnerId, 20);
         var wallet = new Wallet(cart.UserId);
         wallet.Credit(10, Guid.NewGuid(), DateTime.UtcNow);
@@ -35,12 +35,12 @@ public sealed class PurchasingTests
     {
         var product = new Product(Guid.NewGuid(), "Resource", Guid.NewGuid(), 0);
         var cart = new ShoppingCart(Guid.NewGuid());
-        cart.Add(product);
-        var checkout = cart.PrepareCheckout([product]);
+        cart.Add(product, [], Now);
+        var checkout = cart.PrepareCheckout([product], [], Now);
         var purchasing = new Purchasing();
         var purchased = purchasing.Complete(cart, new Wallet(cart.UserId), checkout, null, null, 0, [], DateTime.UtcNow);
 
-        var add = () => purchasing.AddToCart(cart, product, [purchased]);
+        var add = () => purchasing.AddToCart(cart, product, [], [purchased], Now);
 
         add.Should().Throw<DomainException>();
         cart.Items.Should().BeEmpty();
@@ -125,8 +125,8 @@ public sealed class PurchasingTests
     private static ShoppingCart PreparedCart(Guid buyerId, Product product, out Guid checkout)
     {
         var cart = new ShoppingCart(buyerId);
-        cart.Add(product);
-        checkout = cart.PrepareCheckout([product]);
+        cart.Add(product, [], Now);
+        checkout = cart.PrepareCheckout([product], [], Now);
         return cart;
     }
 

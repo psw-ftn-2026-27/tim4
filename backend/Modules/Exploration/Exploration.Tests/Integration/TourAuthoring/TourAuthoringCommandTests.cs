@@ -145,6 +145,22 @@ public class TourAuthoringCommandTests : BaseIntegrationTest
     }
 
     [Fact]
+    public async Task Tour_whose_bound_challenge_is_no_longer_active_stays_a_draft()
+    {
+        var client = Factory.CreateClientFor(WellKnownUsers.Explorer, "explorer");
+        var tour = TourSeed.PublishableWithRetiredQuiz;
+        var request = new PublishTourDto(TourPricingType.Free, null);
+
+        var response = await client.PostAsJsonAsync($"/api/exploration/tours/{tour.Id}/publish", request);
+
+        response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        using var assertContext = Factory.CreateContext<ExplorationDbContext>();
+        var stored = assertContext.Tours.Single(t => t.Id == tour.Id);
+        stored.Status.Should().Be(TourStatus.Draft);
+        stored.PublishedAt.Should().BeNull();
+    }
+
+    [Fact]
     public async Task Tour_that_is_not_ready_stays_a_draft_and_is_not_offered_as_a_product()
     {
         var client = Factory.CreateClientFor(WellKnownUsers.Explorer, "explorer");

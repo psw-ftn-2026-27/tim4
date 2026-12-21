@@ -35,4 +35,10 @@ public sealed class PlayerExperienceController : ControllerBase
     {
         return await _queries.GetTitlesAsync(User.GetUserId());
     }
+
+    [HttpGet("badges")]
+    public async Task<ActionResult<List<BadgeDto>>> GetBadges()
+    {
+        return await _queries.GetBadgesAsync(User.GetUserId());
+    }
 }

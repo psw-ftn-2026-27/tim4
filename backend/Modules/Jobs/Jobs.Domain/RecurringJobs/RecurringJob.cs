@@ -22,6 +22,10 @@ public sealed class RecurringJob : AggregateRoot
         {
             throw new DomainException("Periodični posao mora imati vrstu.");
         }
+        if (!JobKind.HasModule(kind))
+        {
+            throw new DomainException("Vrsta periodičnog posla mora biti u obliku <modul>.<naziv>.");
+        }
         EnsurePositive(interval);
 
         Kind = kind;

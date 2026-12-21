@@ -8,6 +8,7 @@
 
   <ItemGroup>
     <InternalsVisibleTo Include="Games.Tests" />
+    <InternalsVisibleTo Include="Exploration.Tests" />
   </ItemGroup>
 
 </Project>

@@ -161,8 +161,8 @@ public sealed class RefundApprovalTests
         var buyer = Guid.NewGuid();
         var product = new Product(Guid.NewGuid(), "Tura", Guid.NewGuid(), 20);
         var cart = new ShoppingCart(buyer);
-        cart.Add(product);
-        var checkout = cart.PrepareCheckout([product]);
+        cart.Add(product, [], Now);
+        var checkout = cart.PrepareCheckout([product], [], Now);
         var wallet = new Wallet(buyer);
         wallet.Credit(100, Administrator, Now);
         var purchase = new Purchasing().Complete(cart, wallet, checkout, null, null, cart.TotalToPay, [], Now);

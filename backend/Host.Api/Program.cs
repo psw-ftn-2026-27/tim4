@@ -9,15 +9,20 @@ using Identity.Api;
 using Identity.Infrastructure;
 using Jobs.Api;
 using Jobs.Infrastructure;
+using Mail.Api;
+using Mail.Infrastructure;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.Extensions.FileProviders;
 using Microsoft.IdentityModel.Tokens;
+using Notifications.Api;
+using Notifications.Infrastructure;
 using Payment.Api;
 using Payment.Infrastructure;
 using Positions.Api;
 using Positions.Infrastructure;
 using Scalar.AspNetCore;
 using Shared.Infrastructure.Images;
+using Shared.Infrastructure.Speech;
 using Social.Api;
 using Social.Infrastructure;
 
@@ -36,7 +41,9 @@ builder.Services.AddControllers()
     .AddSocialControllers()
     .AddPaymentControllers()
     .AddPositionsControllers()
-    .AddJobsControllers();
+    .AddJobsControllers()
+    .AddMailControllers()
+    .AddNotificationsControllers();
 
 builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
     .AddJwtBearer(options =>
@@ -48,8 +55,24 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
             ValidAudience = jwt["Audience"],
             IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwt["Key"]!))
         };
+        // A browser cannot set a header on a WebSocket connection, so the live notifications hub
+        // takes the token from the query string. Only that path does; every other request still
+        // needs the Authorization header.
+        options.Events = new JwtBearerEvents
+        {
+            OnMessageReceived = context =>
+            {
+                var accessToken = context.Request.Query["access_token"];
+                if (!string.IsNullOrEmpty(accessToken) && context.Request.Path.StartsWithSegments(NotificationsHub.Path))
+                {
+                    context.Token = accessToken;
+                }
+                return Task.CompletedTask;
+            }
+        };
     });
 builder.Services.AddAuthorization();
+builder.Services.AddSignalR();
 
 builder.Services
     .AddIdentityModule(builder.Configuration)
@@ -58,6 +81,8 @@ builder.Services
     .AddSocialModule(builder.Configuration)
     .AddPaymentModule(builder.Configuration)
     .AddPositionsModule(builder.Configuration)
+    .AddMailModule(builder.Configuration)
+    .AddNotificationsModule(builder.Configuration)
     // Last, so every module's migrations have run before the job worker's first tick.
     .AddJobsModule(builder.Configuration);
 
@@ -65,6 +90,7 @@ var imageFolder = Path.Combine(builder.Environment.ContentRootPath, builder.Conf
 var imageRequestPath = builder.Configuration["ImageStorage:RequestPath"]!;
 Directory.CreateDirectory(imageFolder);
 builder.Services.AddImageStorage(imageFolder, imageRequestPath);
+builder.Services.AddSpeechSynthesis(builder.Configuration);
 
 var app = builder.Build();
 
@@ -86,6 +112,7 @@ app.UseAuthentication();
 app.UseAuthorization();
 
 app.MapControllers();
+app.MapHub<NotificationsHub>(NotificationsHub.Path);
 
 app.Run();
 

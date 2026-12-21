@@ -41,6 +41,10 @@ public sealed class Discount : AggregateRoot
             : DiscountStatus.Active;
     }
 
+    // The discount amount is rounded down to a whole EC.
+    public long CalculateDiscountedPrice(long regularPrice) =>
+        regularPrice - (long)((decimal)regularPrice * Percent / 100);
+
     // A discount that ended early keeps its products taken through the day it ended.
     public DiscountPeriod GetOccupiedPeriod() => EndedAt is null
         ? Period
@@ -78,6 +82,13 @@ public sealed class Discount : AggregateRoot
             throw new DomainException("Samo aktivan popust može ranije da se završi.");
 
         EndedAt = now;
+    }
+
+    public void EnsureCanBeReviewed(Guid ownerId, DateTime now)
+    {
+        EnsureOwnedBy(ownerId);
+        if (StatusAt(now) != DiscountStatus.Finished)
+            throw new DomainException("Uspeh može da se vidi samo za završen popust.");
     }
 
     private void EnsureOwnedBy(Guid ownerId)

@@ -1,0 +1,61 @@
+<a class="back-link" routerLink="/design-preview">← Nazad na pregled</a>
+<div class="page-header">
+  <h1>Mejlovi</h1>
+</div>
+<p class="meta">
+  Probni mejl ide kroz isti <code>IMailSender</code> koji koriste moduli. Poslat mejl vidite u
+  testnom mail serveru (Mailpit, <a href="http://localhost:8025">http://localhost:8025</a>), a
+  neuspeo na stranici <a routerLink="/jobs">/jobs</a>.
+</p>
+
+@if (notice(); as message) {
+  <p class="notice notice--success" role="status">✓ {{ message }}</p>
+}
+
+<form class="card stack" (submit)="send($event)">
+  <h2>Probni mejl</h2>
+  <div class="field">
+    <label for="mail-recipient">Primalac</label>
+    <input
+      id="mail-recipient"
+      type="email"
+      [formField]="mailForm.recipient"
+      [attr.aria-invalid]="
+        (mailForm.recipient().dirty() || mailForm.recipient().touched()) &&
+        mailForm.recipient().errors().length > 0
+      "
+    />
+    @if (mailForm.recipient().dirty() || mailForm.recipient().touched()) {
+      @for (message of mailForm.recipient().errors().slice(0, 1); track $index) {
+        <p class="error">{{ message.message }}</p>
+      }
+    }
+  </div>
+  <div class="field">
+    <label for="mail-team-name">Naziv ekipe</label>
+    <input id="mail-team-name" type="text" [formField]="mailForm.teamName" />
+  </div>
+  <div class="field">
+    <label for="mail-gathering-at">Vreme okupljanja</label>
+    <input
+      id="mail-gathering-at"
+      type="datetime-local"
+      [formField]="mailForm.gatheringAt"
+      [attr.aria-invalid]="
+        (mailForm.gatheringAt().dirty() || mailForm.gatheringAt().touched()) &&
+        mailForm.gatheringAt().errors().length > 0
+      "
+    />
+    @if (mailForm.gatheringAt().dirty() || mailForm.gatheringAt().touched()) {
+      @for (message of mailForm.gatheringAt().errors().slice(0, 1); track $index) {
+        <p class="error">{{ message.message }}</p>
+      }
+    }
+  </div>
+  @if (sendError(); as message) {
+    <p class="error" role="alert">⚠ {{ message }}</p>
+  }
+  <div class="form-actions">
+    <button class="button button--primary" type="submit" [disabled]="pending()">Pošalji</button>
+  </div>
+</form>

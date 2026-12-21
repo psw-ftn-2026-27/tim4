@@ -9,4 +9,7 @@ public interface IPaymentApi
     Task<List<Guid>> GetPurchasedEntityIdsAsync(Guid userId);
     // Each requested content ID has a result: null means no price is recorded; zero means free.
     Task<Dictionary<Guid, long?>> GetPricesByEntityIdsAsync(IReadOnlyCollection<Guid> entityIds);
+    // Each requested content ID has a result: null means no price is recorded.
+    Task<Dictionary<Guid, PriceWithDiscount?>> GetPricesWithDiscountsByEntityIdsAsync(
+        IReadOnlyCollection<Guid> entityIds);
 }

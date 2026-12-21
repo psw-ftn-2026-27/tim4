@@ -17,7 +17,7 @@ Pozadinski radnik proverava dospele poslove na svakih 5 sekundi, pa posao može 
 
 ## Kod posla: `IJobHandler`
 
-Kod posla živi u modulu kome posao pripada. Klasa implementira `IJobHandler` iz `Jobs.Contracts`: `Kind` je vrsta posla, jedinstvena u celom sistemu i sa imenom modula kao prefiksom, a `RunAsync` dobija oznaku (`key`) i podatke (`payload`) zadate pri zakazivanju.
+Kod posla živi u modulu kome posao pripada. Klasa implementira `IJobHandler` iz `Jobs.Contracts`: `Kind` je vrsta posla, jedinstvena u celom sistemu i u obliku `<modul>.<naziv>` (posao čija vrsta nema ime modula pre tačke se ne može zakazati), a `RunAsync` dobija oznaku (`key`) i podatke (`payload`) zadate pri zakazivanju.
 
 Primer: Games podseća ekipu na okupljanje sat vremena pre početka.
 

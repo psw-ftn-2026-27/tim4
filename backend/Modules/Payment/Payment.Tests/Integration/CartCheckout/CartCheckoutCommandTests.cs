@@ -118,6 +118,21 @@ public sealed class CartCheckoutCommandTests : BaseIntegrationTest
     }
 
     [Fact]
+    public async Task A_product_added_during_its_discount_has_the_discounted_price_right_away()
+    {
+        var client = Factory.CreateClientFor(ShoppingCartSeed.MultiBuyer, "explorer");
+
+        var response = await client.PostAsJsonAsync("/api/payment/cart/items", new AddToCartDto(ProductSeed.ExpensiveOffer.EntityId));
+
+        response.StatusCode.Should().Be(HttpStatusCode.NoContent);
+        using var context = Factory.CreateContext<PaymentDbContext>();
+        var cart = await context.ShoppingCarts.Include(cart => cart.Items)
+            .SingleAsync(cart => cart.UserId == ShoppingCartSeed.MultiBuyer);
+        cart.Items.Single(item => item.ProductId == ProductSeed.ExpensiveOffer.Id).Price.Should().Be(900);
+        cart.Total.Should().Be(ShoppingCartSeed.MultipleItems.Total + 900);
+    }
+
+    [Fact]
     public async Task Removing_a_cart_item_persists_the_empty_cart_without_a_checkout()
     {
         var client = Factory.CreateClientFor(WellKnownUsers.Explorer, "explorer");
@@ -149,6 +164,22 @@ public sealed class CartCheckoutCommandTests : BaseIntegrationTest
         cart.CheckoutId.Should().Be(checkoutId);
         checkoutId.Should().NotBe(ShoppingCartSeed.Ready.CheckoutId!.Value);
         cart.Items.Single().Price.Should().Be((long)ProductSeed.CartOffer.Price);
+    }
+
+    [Fact]
+    public async Task Preparing_checkout_keeps_the_discounted_price()
+    {
+        var client = Factory.CreateClientFor(ShoppingCartSeed.DiscountBuyer, "explorer");
+
+        var response = await client.PostAsync("/api/payment/cart/checkouts", null);
+
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+        var checkoutId = await response.Content.ReadFromJsonAsync<Guid>(JsonOptions);
+        using var context = Factory.CreateContext<PaymentDbContext>();
+        var cart = await context.ShoppingCarts.Include(cart => cart.Items)
+            .SingleAsync(cart => cart.UserId == ShoppingCartSeed.DiscountBuyer);
+        cart.CheckoutId.Should().Be(checkoutId);
+        cart.Items.Single().Price.Should().Be(900);
     }
 
     [Fact]
@@ -185,6 +216,46 @@ public sealed class CartCheckoutCommandTests : BaseIntegrationTest
         cart.Items.Should().BeEmpty();
         cart.CheckoutId.Should().BeNull();
         (await context.Purchases.CountAsync()).Should().Be(beforeCount + 1);
+    }
+
+    [Fact]
+    public async Task A_discount_that_ended_is_not_charged_and_the_prepared_checkout_gets_the_new_price_without_the_job()
+    {
+        var client = Factory.CreateClientFor(ShoppingCartSeed.FinishedDiscountBuyer, "explorer");
+        var seededCart = ShoppingCartSeed.WithFinishedDiscount;
+
+        var response = await client.PostAsJsonAsync($"/api/payment/cart/checkouts/{seededCart.CheckoutId}/confirm",
+            new ConfirmCheckoutDto(seededCart.TotalToPay));
+
+        response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        using var context = Factory.CreateContext<PaymentDbContext>();
+        var cart = await context.ShoppingCarts.Include(cart => cart.Items).SingleAsync(cart => cart.Id == seededCart.Id);
+        cart.TotalToPay.Should().Be(ProductSeed.CartOffer.Price);
+        cart.CheckoutId.Should().Be(seededCart.CheckoutId);
+        (await context.Purchases.AnyAsync(purchase => purchase.UserId == ShoppingCartSeed.FinishedDiscountBuyer))
+            .Should().BeFalse();
+        var wallet = await context.Wallets.SingleAsync(wallet => wallet.UserId == ShoppingCartSeed.FinishedDiscountBuyer);
+        wallet.Balance.Should().Be(WalletSeed.FinishedDiscountBuyerWithFullPrice.Balance);
+    }
+
+    [Fact]
+    public async Task Confirming_the_new_price_after_a_discount_ended_completes_the_purchase_without_the_job()
+    {
+        var client = Factory.CreateClientFor(ShoppingCartSeed.FinishedDiscountBuyer, "explorer");
+        var newPrice = (long)ProductSeed.CartOffer.Price;
+
+        var response = await client.PostAsJsonAsync(
+            $"/api/payment/cart/checkouts/{ShoppingCartSeed.WithFinishedDiscount.CheckoutId}/confirm",
+            new ConfirmCheckoutDto(newPrice));
+
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+        var purchaseId = await response.Content.ReadFromJsonAsync<Guid>(JsonOptions);
+        using var context = Factory.CreateContext<PaymentDbContext>();
+        var purchase = await context.Purchases.Include(purchase => purchase.Items)
+            .SingleAsync(purchase => purchase.Id == purchaseId);
+        purchase.Total.Should().Be(newPrice);
+        var wallet = await context.Wallets.SingleAsync(wallet => wallet.UserId == ShoppingCartSeed.FinishedDiscountBuyer);
+        wallet.Balance.Should().Be(WalletSeed.FinishedDiscountBuyerWithFullPrice.Balance - newPrice);
     }
 
     [Fact]
@@ -402,7 +473,7 @@ public sealed class CartCheckoutCommandTests : BaseIntegrationTest
         var purchase = await context.Purchases.Include(purchase => purchase.Items).SingleAsync(purchase => purchase.Id == purchaseId);
         purchase.AppliedCoupon.Should().Be(applied);
         purchase.Items.Single(item => item.ProductId == applied.ProductId).Price
-            .Should().Be(ProductSeed.ExpensiveOffer.Price - applied.Discount);
+            .Should().Be(seededCart.Items.Single().Price - applied.Discount);
         purchase.Total.Should().Be(seededCart.TotalToPay);
         var wallet = await context.Wallets.Include(wallet => wallet.Transactions)
             .SingleAsync(wallet => wallet.UserId == ShoppingCartSeed.CouponBuyer);

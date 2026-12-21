@@ -33,6 +33,7 @@ internal static class ShoppingCartConfiguration
     {
         builder.ToTable("OrderItems");
         builder.Property(item => item.Id).ValueGeneratedNever();
+        builder.Ignore(item => item.RegularPrice);
         builder.HasIndex("ShoppingCartId", nameof(OrderItem.ProductId)).IsUnique();
     }
 }

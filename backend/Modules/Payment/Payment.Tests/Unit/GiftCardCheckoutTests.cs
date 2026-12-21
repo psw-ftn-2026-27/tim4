@@ -46,8 +46,8 @@ public sealed class GiftCardCheckoutTests
         var product = new Product(Guid.NewGuid(), "Resource", ownerId, 100);
         var coupon = new CouponIssuing().Issue(ownerId, [product], null, 50, Today, Now);
         var cart = new ShoppingCart(Guid.NewGuid());
-        cart.Add(product);
-        var checkout = cart.PrepareCheckout([product]);
+        cart.Add(product, [], Now);
+        var checkout = cart.PrepareCheckout([product], [], Now);
         var purchasing = new Purchasing();
         purchasing.ApplyCoupon(cart, checkout, coupon, [], Today);
         var giftCard = GiftCardFor(cart.UserId, 80);
@@ -102,7 +102,7 @@ public sealed class GiftCardCheckoutTests
         var cart = PreparedCart(Guid.NewGuid(), 100, out var checkout);
         new Purchasing().UseGiftCard(cart, checkout, [GiftCardFor(cart.UserId, 30)], Today);
 
-        cart.Add(new Product(Guid.NewGuid(), "Another", Guid.NewGuid(), 10));
+        cart.Add(new Product(Guid.NewGuid(), "Another", Guid.NewGuid(), 10), [], Now);
 
         cart.AppliedGiftCard.Should().BeNull();
         cart.TotalToPay.Should().Be(cart.Total);
@@ -132,9 +132,9 @@ public sealed class GiftCardCheckoutTests
         var first = new Product(Guid.NewGuid(), "First", Guid.NewGuid(), 25);
         var second = new Product(Guid.NewGuid(), "Second", Guid.NewGuid(), 30);
         var cart = new ShoppingCart(Guid.NewGuid());
-        cart.Add(first);
-        cart.Add(second);
-        var checkout = cart.PrepareCheckout([first, second]);
+        cart.Add(first, [], Now);
+        cart.Add(second, [], Now);
+        var checkout = cart.PrepareCheckout([first, second], [], Now);
         var giftCard = GiftCardFor(cart.UserId, 40);
         var purchasing = new Purchasing();
         purchasing.UseGiftCard(cart, checkout, [giftCard], Today);
@@ -201,8 +201,8 @@ public sealed class GiftCardCheckoutTests
     {
         var product = new Product(Guid.NewGuid(), "Resource", Guid.NewGuid(), price);
         var cart = new ShoppingCart(buyerId);
-        cart.Add(product);
-        checkout = cart.PrepareCheckout([product]);
+        cart.Add(product, [], Now);
+        checkout = cart.PrepareCheckout([product], [], Now);
         return cart;
     }
 

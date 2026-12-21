@@ -88,7 +88,7 @@ public sealed class CouponTests
     private static ShoppingCart Cart(params Product[] products)
     {
         var cart = new ShoppingCart(Guid.NewGuid());
-        foreach (var product in products) cart.Add(product);
+        foreach (var product in products) cart.Add(product, [], Now);
         return cart;
     }
 }

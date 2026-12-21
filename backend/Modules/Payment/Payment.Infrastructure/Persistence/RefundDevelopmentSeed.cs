@@ -44,6 +44,7 @@ internal static class RefundDevelopmentSeed
 
         foreach (var scenario in missing)
         {
+            var purchasedAt = scenario == scenarios[5] ? now.AddDays(-8) : now.AddDays(-1);
             var product = await dbContext.Products.SingleOrDefaultAsync(value =>
                 value.EntityId == scenario.EntityId && value.OwnerId == ownerId);
             if (product is null)
@@ -52,9 +53,8 @@ internal static class RefundDevelopmentSeed
                 dbContext.Products.Add(product);
             }
             var cart = new ShoppingCart(buyerId);
-            cart.Add(product);
-            var checkout = cart.PrepareCheckout([product]);
-            var purchasedAt = scenario == scenarios[5] ? now.AddDays(-8) : now.AddDays(-1);
+            cart.Add(product, [], purchasedAt);
+            var checkout = cart.PrepareCheckout([product], [], purchasedAt);
             var purchase = new Purchasing().Complete(cart, wallet, checkout, null, null, cart.TotalToPay, [], purchasedAt);
             dbContext.Purchases.Add(purchase);
             if (scenario == scenarios[4] || scenario == scenarios[5]) continue;

@@ -18,6 +18,7 @@ public sealed class PersonalGoal : AggregateRoot
     public DateTime? FulfilledAt { get; private set; }
     public int? ActiveSlot { get; private set; }
     public int Version { get; private set; }
+    public bool HasExpirationJob { get; private set; }
 
     private PersonalGoal() { }
 
@@ -61,12 +62,17 @@ public sealed class PersonalGoal : AggregateRoot
         Version++;
     }
 
-    public void RecordActivity(EarnedXp award)
+    public void UseScheduledExpiration()
+    {
+        HasExpirationJob = true;
+    }
+
+    public bool RecordActivity(EarnedXp award)
     {
         if (Status != GoalStatus.Active || UserId != award.UserId ||
             award.EarnedAt <= CreatedAt || award.EarnedAt >= Deadline)
         {
-            return;
+            return false;
         }
 
         var increase = Type switch
@@ -80,22 +86,25 @@ public sealed class PersonalGoal : AggregateRoot
         };
         if (increase <= 0)
         {
-            return;
+            return false;
         }
 
         Progress += Math.Min(increase, Target - Progress);
         FulfillIfReached(award.EarnedAt);
         Version++;
+        return Status == GoalStatus.Fulfilled;
     }
 
-    public void Expire(DateTime now)
+    public bool Expire(DateTime now)
     {
         if (Status == GoalStatus.Active && now >= Deadline)
         {
             Status = GoalStatus.Expired;
             ActiveSlot = null;
             Version++;
+            return true;
         }
+        return false;
     }
 
     public void EnsureActive(DateTime now)
