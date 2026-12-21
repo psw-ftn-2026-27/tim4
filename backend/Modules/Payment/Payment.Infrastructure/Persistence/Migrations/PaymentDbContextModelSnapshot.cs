@@ -194,9 +194,6 @@ namespace Payment.Infrastructure.Persistence.Migrations
                     b.Property<Guid>("PurchaseId")
                         .HasColumnType("uuid");
 
-                    b.Property<bool>("Refunded")
-                        .HasColumnType("boolean");
-
                     b.HasKey("Id");
 
                     b.HasIndex("PurchaseId");
@@ -205,88 +202,6 @@ namespace Payment.Infrastructure.Persistence.Migrations
                         .IsUnique();
 
                     b.ToTable("PurchaseItems", "payment");
-                });
-
-            modelBuilder.Entity("Payment.Domain.Refunds.RefundMessage", b =>
-                {
-                    b.Property<Guid>("Id")
-                        .HasColumnType("uuid");
-
-                    b.Property<string>("Content")
-                        .IsRequired()
-                        .HasColumnType("text");
-
-                    b.Property<Guid>("RefundRequestId")
-                        .HasColumnType("uuid");
-
-                    b.Property<Guid>("SenderId")
-                        .HasColumnType("uuid");
-
-                    b.Property<DateTime>("SentAt")
-                        .HasColumnType("timestamp with time zone");
-
-                    b.HasKey("Id");
-
-                    b.HasIndex("RefundRequestId");
-
-                    b.ToTable("RefundMessages", "payment");
-                });
-
-            modelBuilder.Entity("Payment.Domain.Refunds.RefundRequest", b =>
-                {
-                    b.Property<Guid>("Id")
-                        .HasColumnType("uuid");
-
-                    b.Property<Guid>("BuyerId")
-                        .HasColumnType("uuid");
-
-                    b.Property<DateTime?>("DecidedAt")
-                        .HasColumnType("timestamp with time zone");
-
-                    b.Property<Guid?>("DecidedBy")
-                        .HasColumnType("uuid");
-
-                    b.Property<string>("DecisionExplanation")
-                        .HasColumnType("text");
-
-                    b.Property<string>("Description")
-                        .IsRequired()
-                        .HasColumnType("text");
-
-                    b.Property<DateTime?>("LastAdministratorMessageAt")
-                        .HasColumnType("timestamp with time zone");
-
-                    b.Property<DateTime>("PurchaseDeadline")
-                        .HasColumnType("timestamp with time zone");
-
-                    b.Property<Guid>("PurchaseId")
-                        .HasColumnType("uuid");
-
-                    b.Property<Guid>("PurchaseItemId")
-                        .HasColumnType("uuid");
-
-                    b.Property<int>("Reason")
-                        .HasColumnType("integer");
-
-                    b.Property<int>("Status")
-                        .HasColumnType("integer");
-
-                    b.Property<DateTime>("SubmittedAt")
-                        .HasColumnType("timestamp with time zone");
-
-                    b.Property<Guid>("Version")
-                        .IsConcurrencyToken()
-                        .HasColumnType("uuid");
-
-                    b.HasKey("Id");
-
-                    b.HasIndex("BuyerId");
-
-                    b.HasIndex("PurchaseItemId")
-                        .IsUnique()
-                        .HasFilter("\"Status\" <> 2");
-
-                    b.ToTable("RefundRequests", "payment");
                 });
 
             modelBuilder.Entity("Payment.Domain.ShoppingCarts.OrderItem", b =>
@@ -396,12 +311,6 @@ namespace Payment.Infrastructure.Persistence.Migrations
                         .HasDefaultValue(0);
 
                     b.Property<Guid?>("PurchaseId")
-                        .HasColumnType("uuid");
-
-                    b.Property<Guid?>("PurchaseItemId")
-                        .HasColumnType("uuid");
-
-                    b.Property<Guid?>("RefundRequestId")
                         .HasColumnType("uuid");
 
                     b.Property<DateTime>("SubmittedAt")
@@ -537,15 +446,6 @@ namespace Payment.Infrastructure.Persistence.Migrations
                         .IsRequired();
                 });
 
-            modelBuilder.Entity("Payment.Domain.Refunds.RefundMessage", b =>
-                {
-                    b.HasOne("Payment.Domain.Refunds.RefundRequest", null)
-                        .WithMany("Messages")
-                        .HasForeignKey("RefundRequestId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
-                });
-
             modelBuilder.Entity("Payment.Domain.ShoppingCarts.OrderItem", b =>
                 {
                     b.HasOne("Payment.Domain.ShoppingCarts.ShoppingCart", null)
@@ -623,11 +523,6 @@ namespace Payment.Infrastructure.Persistence.Migrations
             modelBuilder.Entity("Payment.Domain.Purchases.Purchase", b =>
                 {
                     b.Navigation("Items");
-                });
-
-            modelBuilder.Entity("Payment.Domain.Refunds.RefundRequest", b =>
-                {
-                    b.Navigation("Messages");
                 });
 
             modelBuilder.Entity("Payment.Domain.ShoppingCarts.ShoppingCart", b =>
