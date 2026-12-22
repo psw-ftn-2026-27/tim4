@@ -105,6 +105,16 @@
           </div>
         </details>
 
+        <button
+          class="chip"
+          type="button"
+          [class.chip--on]="filters.onlyDiscounted().value()"
+          [attr.aria-pressed]="filters.onlyDiscounted().value()"
+          (click)="toggleDiscounted()"
+        >
+          Na popustu
+        </button>
+
         @if (anyFilter()) {
           <button class="chip chip--clear" type="button" (click)="clear()">Obriši filtere ✕</button>
         }
@@ -117,6 +127,7 @@
             <option value="DifficultyDescending">Težina, od najteže</option>
             <option value="PriceAscending">Cena, od najniže</option>
             <option value="PriceDescending">Cena, od najviše</option>
+            <option value="HighestDiscount">Najveći popust</option>
           </select>
         </div>
       </div>
@@ -157,7 +168,10 @@
               <app-tour-card
                 [tour]="item.tour"
                 [price]="item.price"
+                [regularPrice]="item.regularPrice"
+                [discountPercent]="item.discountPercent"
                 [isInProgress]="item.isInProgress"
+                [isPurchased]="item.isPurchased"
                 [isOwn]="isOwn(item)"
                 [active]="activeId() === item.tour.id"
                 [hasPin]="item.pinLocation !== null"
@@ -216,7 +230,15 @@
             <span class="pin-card__price">
               @if (item.isInProgress) {
                 ▶ U toku
+              } @else if (item.isPurchased) {
+                ✓ Kupljena
               } @else {
+                @if (item.discountPercent !== null) {
+                  <app-price-before-discount
+                    [regularPrice]="item.regularPrice"
+                    [discountPercent]="item.discountPercent"
+                  />
+                }
                 {{ priceText(item) }}
               }
             </span>

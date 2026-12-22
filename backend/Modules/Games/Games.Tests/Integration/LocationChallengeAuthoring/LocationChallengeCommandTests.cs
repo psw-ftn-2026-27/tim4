@@ -2,7 +2,9 @@ using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using FluentAssertions;
+using Games.Domain.LocationChallenges;
 using Games.Infrastructure.Persistence;
+using Games.Tests.Integration.Seeds;
 using Shared.Tests;
 using Xunit;
 
@@ -30,6 +32,7 @@ public sealed class LocationChallengeCommandTests : BaseIntegrationTest
         var id = await response.Content.ReadFromJsonAsync<Guid>(JsonOptions);
         using var context = Factory.CreateContext<GamesDbContext>();
         var challenge = context.LocationChallenges.Single(item => item.Id == id);
+        challenge.Status.Should().Be(LocationChallengeStatus.Draft);
         challenge.StartLatitude.Should().Be(45.25);
         challenge.StartLongitude.Should().Be(19.85);
         challenge.XpReward.Should().Be(25);
@@ -118,6 +121,39 @@ public sealed class LocationChallengeCommandTests : BaseIntegrationTest
         using var response = await client.PostAsync(Address, form);
 
         response.StatusCode.Should().Be(expected);
+    }
+
+    [Theory]
+    [InlineData("administrator", HttpStatusCode.NoContent, LocationChallengeStatus.Retired)]
+    [InlineData("explorer", HttpStatusCode.Forbidden, LocationChallengeStatus.Published)]
+    public async Task Only_an_administrator_can_withdraw_a_published_challenge(
+        string role, HttpStatusCode expected, LocationChallengeStatus status)
+    {
+        var challenge = LocationChallengeSeed.SinglePointChallenge;
+        var user = role == "administrator" ? WellKnownUsers.Administrator : WellKnownUsers.Explorer;
+        using var client = Factory.CreateClientFor(user, role);
+
+        using var response = await client.PostAsync($"{Address}/{challenge.Id}/retire", null);
+
+        response.StatusCode.Should().Be(expected);
+        using var context = Factory.CreateContext<GamesDbContext>();
+        context.LocationChallenges.Single(item => item.Id == challenge.Id).Status.Should().Be(status);
+    }
+
+    [Theory]
+    [InlineData(true, HttpStatusCode.NoContent)]
+    [InlineData(false, HttpStatusCode.BadRequest)]
+    public async Task Administrator_can_delete_an_archived_challenge_but_not_a_published_one(
+        bool archived, HttpStatusCode expected)
+    {
+        var challenge = archived ? LocationChallengeSeed.ArchivedChallenge : LocationChallengeSeed.SinglePointChallenge;
+        using var client = Factory.CreateClientFor(WellKnownUsers.Administrator, "administrator");
+
+        using var response = await client.DeleteAsync($"{Address}/{challenge.Id}");
+
+        response.StatusCode.Should().Be(expected);
+        using var context = Factory.CreateContext<GamesDbContext>();
+        context.LocationChallenges.Any(item => item.Id == challenge.Id).Should().Be(!archived);
     }
 
     private static MultipartFormDataContent CreateForm(

@@ -1,0 +1,17 @@
+:host {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.page-header,
+.meta,
+.notice,
+.state {
+  margin: 0;
+}
+
+// The actions of all rows line up: every button is as wide as its column.
+.col-actions .button {
+  width: 100%;
+}

@@ -1,0 +1,36 @@
+:host {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+h2,
+p {
+  margin: 0;
+}
+
+// The reached key points in one centred column, so each image is large enough to find details on.
+.key-points {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  list-style: none;
+  margin: 0 auto;
+  max-width: calc(var(--page-narrow-width) * 1.5);
+  padding: 0;
+  width: 100%;
+}
+
+.key-point {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.key-point h2 {
+  font-size: var(--font-size-lg);
+}
+
+.secret {
+  color: var(--color-text-muted);
+}

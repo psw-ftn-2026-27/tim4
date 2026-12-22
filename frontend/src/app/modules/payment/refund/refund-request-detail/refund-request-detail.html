@@ -1,0 +1,93 @@
+<a class="back-link" routerLink="/payment/refunds">← Moji zahtevi za povraćaj</a>
+<div class="page-header"><h1>Detalji zahteva za povraćaj</h1></div>
+@if (request.error()) {
+  <div class="state state--error" role="alert">
+    <strong>{{ serverMessage(request.error(), 'Zahtev nije učitan.') }}</strong>
+    <button class="button" type="button" (click)="request.reload()">Pokušaj ponovo</button>
+  </div>
+} @else if (!request.hasValue()) {
+  <p class="state" role="status">Učitavanje zahteva…</p>
+} @else {
+  <section class="card stack">
+    <h2>{{ request.value().name }}</h2>
+    <p>
+      <span [class]="statuses[request.value().status].badge">{{
+        statuses[request.value().status].label
+      }}</span>
+      <span class="badge badge--ec">{{ number(request.value().paidAmount) }} EC</span>
+    </p>
+    <p class="meta">
+      Kupljeno: {{ dateTime(request.value().purchasedAt) }} · Zahtev podnet:
+      {{ dateTime(request.value().submittedAt) }}
+    </p>
+    <h3>{{ reasons[request.value().reason] }}</h3>
+    <p class="text">{{ request.value().description }}</p>
+    @if (request.value().decisionExplanation; as explanation) {
+      <h3>Obrazloženje odluke</h3>
+      <p class="text">{{ explanation }}</p>
+      @if (request.value().decidedAt; as decidedAt) {
+        <p class="meta">Odluka doneta: {{ dateTime(decidedAt) }}</p>
+      }
+    }
+  </section>
+  <section class="conversation stack" aria-labelledby="conversation-title">
+    <div class="conversation__head">
+      <h2 id="conversation-title">Prepiska</h2>
+      <button class="button" type="button" (click)="request.reload()" [disabled]="pending()">
+        Osveži
+      </button>
+    </div>
+    @for (message of request.value().messages; track message.id) {
+      <article class="card">
+        <p class="meta">
+          {{ message.senderId === auth.user()?.id ? 'Vaš odgovor' : 'Administrator' }} ·
+          {{ dateTime(message.sentAt) }}
+        </p>
+        <p class="text">{{ message.content }}</p>
+      </article>
+    } @empty {
+      <p class="state">
+        Još nema poruka. Ovde možete dopuniti zahtev i pročitati pitanje administratora.
+      </p>
+    }
+    @if (canReply(request.value())) {
+      <p class="meta">Rok za odgovor: {{ dateTime(request.value().responseDeadline) }}</p>
+      @if (error(); as message) {
+        <p class="error" role="alert">{{ message }}</p>
+      }
+      <form class="stack" (submit)="send($event)">
+        <div class="field">
+          <label for="refund-reply">Odgovor</label>
+          <textarea
+            id="refund-reply"
+            rows="4"
+            [formField]="reply.content"
+            [attr.aria-invalid]="
+              (reply.content().dirty() || reply.content().touched()) && !reply.content().valid()
+            "
+          ></textarea>
+          @if (reply.content().dirty() || reply.content().touched()) {
+            @for (error of reply.content().errors(); track $index) {
+              <p class="error">{{ error.message }}</p>
+            }
+          }
+        </div>
+        @if (notice(); as message) {
+          <p class="notice notice--success" role="status">{{ message }}</p>
+        }
+        <div class="form-actions">
+          <button class="button button--primary" type="submit" [disabled]="pending()">
+            {{ pending() ? 'Slanje…' : 'Pošalji odgovor' }}
+          </button>
+        </div>
+      </form>
+    } @else {
+      <p class="notice notice--muted">
+        Slanje poruka nije dostupno jer je zahtev završen ili je rok za odgovor istekao.
+      </p>
+      @if (error(); as message) {
+        <p class="error" role="alert">{{ message }}</p>
+      }
+    }
+  </section>
+}

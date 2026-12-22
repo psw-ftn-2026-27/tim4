@@ -1,0 +1,64 @@
+<a class="back-link" routerLink="/payment">← Novčanik</a>
+<div class="page-header"><h1>Moji zahtevi za povraćaj</h1></div>
+@if (requests.error()) {
+  <div class="state state--error" role="alert">
+    <strong>{{ serverMessage(requests.error(), 'Zahtevi nisu učitani.') }}</strong>
+    <button class="button" type="button" (click)="requests.reload()">Pokušaj ponovo</button>
+  </div>
+} @else if (!requests.hasValue()) {
+  <p class="state" role="status">Učitavanje zahteva…</p>
+} @else if (requests.value().totalCount === 0) {
+  <div class="state">
+    <strong>Još nemate zahteva za povraćaj.</strong
+    ><span>Zahtev se podnosi uz kupljenu turu u novčaniku.</span>
+  </div>
+} @else {
+  <div class="table-wrap">
+    <table class="table table--cards">
+      <thead>
+        <tr>
+          <th scope="col">Tura</th>
+          <th scope="col">Iznos</th>
+          <th scope="col">Podnet</th>
+          <th scope="col">Razlog</th>
+          <th scope="col">Status</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (request of requests.value().items; track request.id) {
+          <tr>
+            <td data-label="Tura">
+              <a [routerLink]="['/payment/refunds', request.id]">{{ request.name }}</a>
+            </td>
+            <td data-label="Iznos">
+              <span class="badge badge--ec">{{ number(request.paidAmount) }} EC</span>
+            </td>
+            <td data-label="Podnet">{{ dateTime(request.submittedAt) }}</td>
+            <td data-label="Razlog">{{ reasons[request.reason] }}</td>
+            <td data-label="Status">
+              <span [class]="statuses[request.status].badge">{{
+                statuses[request.status].label
+              }}</span>
+            </td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+  @if (pageCount() > 1) {
+    <nav class="pagination" aria-label="Strane zahteva">
+      <button class="button" type="button" [disabled]="page() === 1" (click)="changePage(-1)">
+        Prethodna
+      </button>
+      <span>Strana {{ page() }} od {{ pageCount() }}</span>
+      <button
+        class="button"
+        type="button"
+        [disabled]="page() >= pageCount()"
+        (click)="changePage(1)"
+      >
+        Sledeća
+      </button>
+    </nav>
+  }
+}

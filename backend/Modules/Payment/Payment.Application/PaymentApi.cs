@@ -39,4 +39,7 @@ public sealed class PaymentApi : IPaymentApi
 
     public Task<Dictionary<Guid, long?>> GetPricesByEntityIdsAsync(IReadOnlyCollection<Guid> entityIds) =>
         _productPricing.GetPricesByEntityIdsAsync(entityIds);
+
+    public Task<Dictionary<Guid, PriceWithDiscount?>> GetPricesWithDiscountsByEntityIdsAsync(
+        IReadOnlyCollection<Guid> entityIds) => _productPricing.GetPricesWithDiscountsByEntityIdsAsync(entityIds);
 }

@@ -14,6 +14,10 @@ internal static class EarnedXpConfiguration
     private static void ConfigureEarnedXp(EntityTypeBuilder<EarnedXp> award)
     {
         award.Property(item => item.Id).ValueGeneratedNever();
-        award.HasIndex(item => new { item.UserId, item.ChallengeType, item.ChallengeId }).IsUnique();
+        award.Property(item => item.Source).HasColumnName("ChallengeType");
+        award.Property(item => item.SourceId).HasColumnName("ChallengeId");
+        award.HasIndex(item => new { item.UserId, item.Source, item.SourceId })
+            .HasDatabaseName("IX_XpAwards_UserId_ChallengeType_ChallengeId").IsUnique();
+        award.HasIndex(item => new { item.UserId, item.EarnedAt, item.Id });
     }
 }

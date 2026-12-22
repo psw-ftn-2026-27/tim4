@@ -1,0 +1,89 @@
+<a class="back-link" routerLink="/exploration/journeys">← Moja putovanja</a>
+<div class="page-header">
+  <h1>Moji detalji</h1>
+</div>
+
+@if (overview.error()) {
+  <div class="state state--error" role="alert">
+    <strong>Pregled detalja nije učitan.</strong>
+    <button class="button" type="button" (click)="overview.reload()">Pokušaj ponovo</button>
+  </div>
+} @else if (!overview.hasValue()) {
+  <p class="state" role="status">Učitavanje pregleda…</p>
+} @else if (overview.value().foundCount === 0) {
+  <div class="state">
+    <strong>Još niste pronašli nijedan detalj.</strong>
+    <a class="button" routerLink="/exploration">Pretraži ture</a>
+  </div>
+} @else {
+  <section class="grid" aria-label="Pregled pronalaženja">
+    <div class="card figure">
+      <span class="meta">Obiđene ture sa detaljima</span>
+      <strong class="figure__value">{{ overview.value().visitedTourCount }}</strong>
+    </div>
+    <div class="card figure">
+      <span class="meta">Pronađeni detalji</span>
+      <strong class="figure__value">{{ overview.value().foundPercent }}%</strong>
+      <p class="progress">
+        <span class="progress__bar" aria-hidden="true"
+          ><span
+            class="progress__fill"
+            [style.width]="
+              formatProgress(overview.value().foundCount, overview.value().detailCount)
+            "
+          ></span
+        ></span>
+        {{ overview.value().foundCount }} od {{ overview.value().detailCount }}
+      </p>
+    </div>
+    @if (overview.value().averageMinutesToFind !== null) {
+      <div class="card figure">
+        <span class="meta">Prosečno vreme do pronalaska</span>
+        <strong class="figure__value">{{
+          formatMinutes(overview.value().averageMinutesToFind ?? 0)
+        }}</strong>
+        <span class="meta">od dolaska na tačku</span>
+      </div>
+    }
+    @if (overview.value().mostMissedTour; as missed) {
+      <div class="card figure">
+        <span class="meta">Najviše propuštenih detalja</span>
+        <strong class="figure__value">{{ missed.missedCount }}</strong>
+        <span>{{ missed.tourName }}</span>
+      </div>
+    }
+    @if (overview.value().lastFind; as last) {
+      <div class="card figure">
+        <span class="meta">Poslednji pronađeni detalj</span>
+        <strong>{{ last.detailName }}</strong>
+        <span>{{ last.tourName }}</span>
+        <span class="meta">{{ formatDateTime(last.foundAt) }}</span>
+      </div>
+    }
+  </section>
+
+  <section class="tours" aria-labelledby="tours-title">
+    <h2 id="tours-title">Po turama</h2>
+    <ul class="tours__list">
+      @for (tour of overview.value().tours; track tour.tourId) {
+        <li>
+          <a class="link-card" [routerLink]="['/exploration/journeys', tour.executionId]">
+            <span class="link-card__body">
+              <strong>{{ tour.tourName }}</strong>
+              <span class="progress">
+                <span class="progress__bar" aria-hidden="true"
+                  ><span
+                    class="progress__fill"
+                    [style.width]="formatProgress(tour.foundCount, tour.detailCount)"
+                  ></span
+                ></span>
+                {{ tour.foundCount }} od {{ tour.detailCount }}
+              </span>
+            </span>
+            <strong>{{ tour.foundPercent }}%</strong>
+          </a>
+        </li>
+      }
+    </ul>
+  </section>
+}

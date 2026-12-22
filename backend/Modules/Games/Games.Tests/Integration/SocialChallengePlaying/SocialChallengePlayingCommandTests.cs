@@ -117,7 +117,7 @@ public sealed class SocialChallengePlayingCommandTests : BaseIntegrationTest
             .BeEquivalentTo(_waitingRun.Participants.Select(participant => participant.UserId));
         context.XpAwards.Count().Should().Be(awardCountBefore + _waitingRun.Participants.Count);
         context.XpAwards
-            .Where(award => award.ChallengeType == ChallengeType.Social && award.ChallengeId == _waitingChallenge.Id)
+            .Where(award => award.Source == XpSource.Social && award.SourceId == _waitingChallenge.Id)
             .Select(award => award.UserId).Should()
             .BeEquivalentTo(_waitingRun.Participants.Select(participant => participant.UserId));
     }

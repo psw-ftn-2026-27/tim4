@@ -124,8 +124,11 @@ internal sealed class TourReadRepository : ITourReadRepository
                         keyPoint.Location.Longitude,
                         keyPoint.IsVisibleWithoutPurchase))
                     .ToList(),
-                // Purchases live in Payment and sessions in their own aggregate, so the queries
-                // class fills these in.
+                // Prices and purchases live in Payment and sessions in their own aggregate, so the
+                // queries class fills these in.
+                null,
+                null,
+                null,
                 false,
                 false))
             .SingleOrDefaultAsync();
@@ -146,12 +149,59 @@ internal sealed class TourReadRepository : ITourReadRepository
                         keyPoint.Secret,
                         keyPoint.Location.Latitude,
                         keyPoint.Location.Longitude,
-                        keyPoint.IsVisibleWithoutPurchase))
+                        keyPoint.IsVisibleWithoutPurchase,
+                        keyPoint.Details.Count,
+                        // Games fills in the name and availability in the queries class.
+                        keyPoint.Challenge == null
+                            ? null
+                            : new KeyPointChallengeDto(keyPoint.Challenge.Kind, keyPoint.Challenge.ChallengeId, null, false)))
                     .ToList()
             })
             .SingleOrDefaultAsync();
 
         return tour?.KeyPoints;
+    }
+
+    public async Task<KeyPointWithDetailsDto?> GetKeyPointDetailsOfAuthoredTourAsync(Guid tourId, Guid keyPointId, Guid authorId)
+    {
+        // The details are read as the whole JSON array of the key point and mapped here, after loading,
+        // because a detail's number is its place in that array. Picking single fields of the details in
+        // SQL would unpack the array into rows, and the query would no longer guarantee their order.
+        // Reading owned JSON entities without their tour requires a query without tracking.
+        var tour = await _dbContext.Tours
+            .AsNoTracking()
+            .Where(tour => tour.Id == tourId && tour.AuthorId == authorId)
+            .Select(tour => new
+            {
+                tour.Status,
+                KeyPoints = tour.KeyPoints
+                    .Where(keyPoint => keyPoint.Id == keyPointId)
+                    .Select(keyPoint => new { keyPoint.Name, keyPoint.ImageAddress, keyPoint.Details })
+                    .ToList()
+            })
+            .SingleOrDefaultAsync();
+
+        var keyPoint = tour?.KeyPoints.SingleOrDefault();
+        if (tour is null || keyPoint is null)
+        {
+            return null;
+        }
+
+        return new KeyPointWithDetailsDto(
+            keyPoint.Name,
+            keyPoint.ImageAddress,
+            tour.Status,
+            // Null for a key point stored before details existed.
+            (keyPoint.Details ?? [])
+                .Select(detail => new KeyPointDetailDto(
+                    detail.Id,
+                    detail.Name,
+                    detail.Story,
+                    detail.Frame.Left,
+                    detail.Frame.Top,
+                    detail.Frame.Width,
+                    detail.Frame.Height))
+                .ToList());
     }
 
     private static IQueryable<Tour> Filter(IQueryable<Tour> tours, PublishedTourSearchDto search)
@@ -197,8 +247,8 @@ internal sealed class TourReadRepository : ITourReadRepository
         return tours;
     }
 
-    // Price sorting happens in TourBrowsingQueries, because prices live in Payment; here a price
-    // sort leaves the tours newest first.
+    // Sorting by price or discount happens in TourBrowsingQueries, because both live in Payment; here
+    // such a sort leaves the tours newest first.
     private static IQueryable<Tour> Sort(IQueryable<Tour> tours, TourSort? sort)
     {
         // Difficulty is stored as text, so ordering by the column would be alphabetical

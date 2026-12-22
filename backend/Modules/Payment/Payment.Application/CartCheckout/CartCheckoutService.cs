@@ -1,4 +1,5 @@
 using Payment.Application.Coupons;
+using Payment.Application.Discounts;
 using Payment.Application.GiftCards;
 using Payment.Application.Products;
 using Payment.Application.Purchases;
@@ -17,6 +18,7 @@ public sealed class CartCheckoutService
 {
     private readonly IShoppingCartRepository _carts;
     private readonly IProductRepository _products;
+    private readonly IDiscountRepository _discounts;
     private readonly IPurchaseRepository _purchases;
     private readonly IWalletRepository _wallets;
     private readonly ICouponRepository _coupons;
@@ -25,11 +27,12 @@ public sealed class CartCheckoutService
     private readonly IUnitOfWork _unitOfWork;
 
     public CartCheckoutService(IShoppingCartRepository carts, IProductRepository products,
-        IPurchaseRepository purchases, IWalletRepository wallets, ICouponRepository coupons, IGiftCardRepository giftCards,
-        Purchasing purchasing, IUnitOfWork unitOfWork)
+        IDiscountRepository discounts, IPurchaseRepository purchases, IWalletRepository wallets,
+        ICouponRepository coupons, IGiftCardRepository giftCards, Purchasing purchasing, IUnitOfWork unitOfWork)
     {
         _carts = carts;
         _products = products;
+        _discounts = discounts;
         _purchases = purchases;
         _wallets = wallets;
         _coupons = coupons;
@@ -49,7 +52,8 @@ public sealed class CartCheckoutService
             _carts.Add(cart);
         }
         var owned = await _purchases.GetByContentAsync(userId, [product.EntityId]);
-        _purchasing.AddToCart(cart, product, owned);
+        var discounts = await _discounts.GetByProductIdsAsync([product.Id]);
+        _purchasing.AddToCart(cart, product, discounts, owned, DateTime.UtcNow);
         await _unitOfWork.SaveChangesAsync();
     }
 
@@ -63,8 +67,10 @@ public sealed class CartCheckoutService
     public async Task<Guid> PrepareCartCheckoutAsync(Guid userId)
     {
         var cart = await GetCartAsync(userId);
-        var products = await _products.GetByIdsAsync(cart.Items.Select(item => item.ProductId).ToList());
-        var checkoutId = cart.PrepareCheckout(products);
+        var productIds = cart.Items.Select(item => item.ProductId).ToList();
+        var products = await _products.GetByIdsAsync(productIds);
+        var discounts = await _discounts.GetByProductIdsAsync(productIds);
+        var checkoutId = cart.PrepareCheckout(products, discounts, DateTime.UtcNow);
         await _unitOfWork.SaveChangesAsync();
         return checkoutId;
     }
@@ -107,6 +113,13 @@ public sealed class CartCheckoutService
         var completed = await _purchases.GetByCheckoutAsync(userId, checkoutId);
         _purchasing.EnsureNotCompleted(completed);
         var cart = await GetCartAsync(userId);
+        var now = DateTime.UtcNow;
+        // The job that reprices the carts may be late or fail, so the prices are brought up to date here too.
+        // Saved before the payment on purpose: when the total changed, Complete refuses the payment, and the
+        // buyer must see the new total and be able to confirm it. Without a change there is nothing to save.
+        cart.UpdateDiscounts(
+            await _discounts.GetByProductIdsAsync(cart.Items.Select(item => item.ProductId).ToList()), now);
+        await _unitOfWork.SaveChangesAsync();
         var wallet = await _wallets.GetByUserIdAsync(userId);
         if (wallet is null)
         {
@@ -125,7 +138,7 @@ public sealed class CartCheckoutService
         if (cart.AppliedGiftCard is not null)
             giftCard = await _giftCards.GetByIdAsync(cart.AppliedGiftCard.GiftCardId);
         var purchase = _purchasing.Complete(cart, wallet, checkoutId, coupon, giftCard, dto.TotalToPay,
-            [.. owned, .. couponPurchases], DateTime.UtcNow);
+            [.. owned, .. couponPurchases], now);
         _purchases.Add(purchase);
         await _unitOfWork.SaveChangesAsync();
         return purchase.Id;

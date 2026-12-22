@@ -1,3 +1,4 @@
+using Jobs.Contracts;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Payment.Application;
@@ -15,6 +16,7 @@ using Shared.Infrastructure;
 using Payment.Application.Purchases;
 using Payment.Application.PurchaseAccess;
 using Payment.Application.CartCheckout;
+using Payment.Application.CartRepricing;
 using Payment.Application.ShoppingCarts;
 using Payment.Domain.Purchases;
 using Payment.Infrastructure.Persistence.Purchases;
@@ -27,6 +29,16 @@ using Payment.Application.GiftCards;
 using Payment.Application.PersonalGiftCards;
 using Payment.Domain.GiftCards;
 using Payment.Infrastructure.Persistence.GiftCards;
+using Payment.Application.Discounts;
+using Payment.Application.OwnerDiscounts;
+using Payment.Domain.Discounts;
+using Payment.Infrastructure.Persistence.Discounts;
+using Payment.Application.RefundAdministration;
+using Payment.Application.RefundAnalytics;
+using Payment.Application.CustomerRefunds;
+using Payment.Application.Refunds;
+using Payment.Domain.Refunds;
+using Payment.Infrastructure.Persistence.Refunds;
 
 namespace Payment.Infrastructure;
 
@@ -67,6 +79,26 @@ public static class PaymentModuleExtensions
         services.AddScoped<GiftCardGiving>();
         services.AddScoped<PersonalGiftCardsService>();
         services.AddScoped<PersonalGiftCardsQueries>();
+        services.AddScoped<IDiscountRepository, DiscountRepository>();
+        services.AddScoped<IDiscountReadRepository, DiscountReadRepository>();
+        services.AddScoped<DiscountPlanning>();
+        services.AddScoped<SalesComparing>();
+        services.AddScoped<OwnerDiscountsService>();
+        services.AddScoped<OwnerDiscountsQueries>();
+        services.AddScoped<IRefundRequestRepository, RefundRequestRepository>();
+        services.AddScoped<IRefundRequestReadRepository, RefundRequestReadRepository>();
+        services.AddScoped<RefundRequesting>();
+        services.AddScoped<RefundService>();
+        services.AddScoped<RefundAdministrationService>();
+        services.AddScoped<RefundAdministrationQueries>();
+        services.AddScoped<IRefundAnalyticsReadRepository, RefundAnalyticsReadRepository>();
+        services.AddScoped<RefundAnalyticsQueries>();
+        services.AddScoped<RefundRiskAssessment>();
+        services.AddScoped<Payment.Domain.Refunds.RefundApproval>();
+        services.AddScoped<RefundQueries>();
+        services.AddScoped<CartRepricingService>();
+        services.AddScoped<IJobHandler, DiscountStartHandler>();
+        services.AddScoped<IJobHandler, DiscountEndHandler>();
 
         return services;
     }

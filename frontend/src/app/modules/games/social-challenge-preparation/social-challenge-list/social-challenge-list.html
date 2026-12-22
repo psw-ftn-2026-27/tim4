@@ -76,40 +76,79 @@
               } @else {
                 <td class="col-actions">
                   @if (challenge.status === 'Draft') {
-                    <a
-                      class="button"
-                      [routerLink]="['/games/social-challenges', challenge.id, 'edit']"
-                      >Izmeni</a
-                    >
+                    <a class="button" [routerLink]="['/games/social-challenges', challenge.id, 'edit']">Izmeni</a>
                   }
                 </td>
                 <td class="col-actions">
-                  @if (challenge.status !== 'Archived') {
-                    <button
-                      class="button"
-                      type="button"
-                      [class.button--primary]="challenge.status === 'Draft'"
-                      [disabled]="pending()"
-                      (click)="changeState(challenge)"
-                    >
-                      @switch (challenge.status) {
-                        @case ('Draft') {
-                          Objavi
-                        }
-                        @case ('Published') {
-                          Povuci
-                        }
-                        @case ('Retired') {
-                          Arhiviraj
-                        }
-                      }
-                    </button>
+                  @switch (challenge.status) {
+                    @case ('Draft') {
+                      <button
+                        class="button button--primary"
+                        type="button"
+                        [disabled]="pending()"
+                        (click)="changeState(challenge)"
+                      >
+                        Objavi
+                      </button>
+                    }
+                    @case ('Published') {
+                      <button
+                        class="button"
+                        type="button"
+                        [disabled]="pending()"
+                        (click)="changeState(challenge)"
+                      >
+                        Povuci
+                      </button>
+                    }
+                    @case ('Retired') {
+                      <button
+                        class="button"
+                        type="button"
+                        [disabled]="pending()"
+                        (click)="changeState(challenge)"
+                      >
+                        Arhiviraj
+                      </button>
+                    }
+                    @case ('Archived') {
+                      <button
+                        class="button"
+                        type="button"
+                        [disabled]="pending()"
+                        (click)="changeState(challenge, 'unarchive')"
+                      >
+                        Vrati u povučeno stanje
+                      </button>
+                    }
                   }
                   @if (stateErrorId() === challenge.id && error(); as message) {
-                    <p class="error" role="alert">⚠ {{ message }}</p>
+                    <p class="error" role="alert">{{ message }}</p>
                   }
                 </td>
                 <td class="col-actions">
+                  @switch (challenge.status) {
+                    @case ('Published') {
+                      <button
+                        class="button"
+                        type="button"
+                        [disabled]="pending()"
+                        (click)="changeState(challenge, 'returnToDraft')"
+                      >
+                        Vrati u nacrt
+                      </button>
+                    }
+                    @case ('Retired') {
+                      <button
+                        class="button"
+                        type="button"
+                        [disabled]="pending()"
+                        (click)="changeState(challenge, 'publish')"
+                      >
+                        Objavi ponovo
+                      </button>
+                    }
+                  }
                   @if (challenge.status === 'Draft' || challenge.status === 'Archived') {
                     <button
                       class="button"

@@ -18,7 +18,8 @@ internal sealed class LocationChallengePlayReadRepository : ILocationChallengePl
         return _context.LocationChallenges.AsNoTracking()
             .Where(challenge => challenge.Id == challengeId)
             .Select(challenge => new LocationChallengeDto(challenge.Id, challenge.Name,
-                challenge.StartLatitude, challenge.StartLongitude, challenge.XpReward, challenge.HiddenLocations.Count))
+                challenge.StartLatitude, challenge.StartLongitude, challenge.XpReward, challenge.HiddenLocations.Count,
+                false, null, challenge.Status.ToString()))
             .SingleOrDefaultAsync();
     }
 

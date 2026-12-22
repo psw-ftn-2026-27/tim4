@@ -77,7 +77,7 @@ public sealed class LocationChallengePlayingCommandTests : BaseIntegrationTest
         attempt.AwardedXp.Should().Be(25);
         context.XpAwards.Count().Should().Be(awardCountBefore + 1);
         var award = context.XpAwards.Single(award => award.UserId == WellKnownUsers.Explorer
-            && award.ChallengeType == ChallengeType.Location && award.ChallengeId == Challenge.Id);
+            && award.Source == XpSource.Location && award.SourceId == Challenge.Id);
         award.Xp.Should().Be(attempt.AwardedXp);
         award.EarnedAt.Should().Be(attempt.CompletedAt!.Value);
     }

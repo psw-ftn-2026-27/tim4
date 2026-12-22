@@ -66,6 +66,20 @@ public sealed class SocialChallengePreparationController : ControllerBase
         await _service.RetireAsync(id);
         return NoContent();
     }
+    [HttpPost("{id:guid}/return-to-draft")]
+    public async Task<ActionResult<object>> ReturnToDraft(Guid id)
+    {
+        await _service.ReturnToDraftAsync(id);
+        return NoContent();
+    }
+
+    [HttpPost("{id:guid}/unarchive")]
+    public async Task<ActionResult<object>> Unarchive(Guid id)
+    {
+        await _service.UnarchiveAsync(id);
+        return NoContent();
+    }
+
     [HttpPost("{id:guid}/archive")]
     public async Task<ActionResult<object>> Archive(Guid id)
     {

@@ -1,6 +1,7 @@
 import { httpResource } from '@angular/common/http';
 import { Component, computed, inject, signal } from '@angular/core';
 import { FormField, form, max, min, required } from '@angular/forms/signals';
+import { RouterLink } from '@angular/router';
 import { PageResult } from '../../../../shared/api/page-result';
 import { serverMessage } from '../../../../shared/util/server-message';
 import { ExplorerWalletDto, WalletTransactionDto } from '../../api/payment-api-types';
@@ -16,7 +17,7 @@ const HISTORY_PAGE_SIZE = 20;
 // tourists with none are counted on top with one button for all of them. The list filters as
 // it is typed into; a click on a tourist opens their wallet beside the list.
 @Component({
-  imports: [FormField, WalletTransactions],
+  imports: [FormField, WalletTransactions, RouterLink],
   selector: 'app-wallet-administration',
   styleUrl: './wallet-administration.scss',
   templateUrl: './wallet-administration.html',

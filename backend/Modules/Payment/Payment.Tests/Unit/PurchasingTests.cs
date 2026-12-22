@@ -12,12 +12,34 @@ namespace Payment.Tests.Unit;
 public sealed class PurchasingTests
 {
     [Fact]
+    public void Only_an_active_purchase_blocks_adding_the_same_tour_again()
+    {
+        var product = new Product(Guid.NewGuid(), "Tura", Guid.NewGuid(), 20);
+        var cart = PreparedCart(Guid.NewGuid(), product, out var firstCheckout);
+        var wallet = FundedWallet(cart.UserId, 100);
+        var purchasing = new Purchasing();
+        var original = purchasing.Complete(cart, wallet, firstCheckout, null, null, cart.TotalToPay, [], Now);
+        original.RefundItem(cart.UserId, original.Items.Single().Id);
+        product.ChangePrice(product.OwnerId, 30);
+
+        purchasing.AddToCart(cart, product, [], [original], Now);
+        var checkout = cart.PrepareCheckout([product], [], Now);
+        var active = purchasing.Complete(cart, wallet, checkout, null, null, cart.TotalToPay, [original], Now);
+        var duplicate = () => purchasing.AddToCart(cart, product, [], [original, active], Now);
+
+        active.Items.Single().Price.Should().Be(30);
+        original.Items.Single().Price.Should().Be(20);
+        duplicate.Should().Throw<DomainException>();
+        cart.Items.Should().BeEmpty();
+    }
+
+    [Fact]
     public void A_price_change_after_checkout_does_not_change_the_agreed_charge()
     {
         var product = new Product(Guid.NewGuid(), "Resource", Guid.NewGuid(), 10);
         var cart = new ShoppingCart(Guid.NewGuid());
-        cart.Add(product);
-        var checkout = cart.PrepareCheckout([product]);
+        cart.Add(product, [], Now);
+        var checkout = cart.PrepareCheckout([product], [], Now);
         product.ChangePrice(product.OwnerId, 20);
         var wallet = new Wallet(cart.UserId);
         wallet.Credit(10, Guid.NewGuid(), DateTime.UtcNow);
@@ -35,12 +57,12 @@ public sealed class PurchasingTests
     {
         var product = new Product(Guid.NewGuid(), "Resource", Guid.NewGuid(), 0);
         var cart = new ShoppingCart(Guid.NewGuid());
-        cart.Add(product);
-        var checkout = cart.PrepareCheckout([product]);
+        cart.Add(product, [], Now);
+        var checkout = cart.PrepareCheckout([product], [], Now);
         var purchasing = new Purchasing();
         var purchased = purchasing.Complete(cart, new Wallet(cart.UserId), checkout, null, null, 0, [], DateTime.UtcNow);
 
-        var add = () => purchasing.AddToCart(cart, product, [purchased]);
+        var add = () => purchasing.AddToCart(cart, product, [], [purchased], Now);
 
         add.Should().Throw<DomainException>();
         cart.Items.Should().BeEmpty();
@@ -125,8 +147,8 @@ public sealed class PurchasingTests
     private static ShoppingCart PreparedCart(Guid buyerId, Product product, out Guid checkout)
     {
         var cart = new ShoppingCart(buyerId);
-        cart.Add(product);
-        checkout = cart.PrepareCheckout([product]);
+        cart.Add(product, [], Now);
+        checkout = cart.PrepareCheckout([product], [], Now);
         return cart;
     }
 

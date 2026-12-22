@@ -1,0 +1,11 @@
+:host {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+// The explorer's own completion stands out from the others.
+.row--own {
+  background: var(--color-accent-soft);
+  font-weight: 600;
+}

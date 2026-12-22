@@ -41,16 +41,25 @@ export class SocialChallengeList {
   protected readonly error = signal<string | null>(null);
   protected readonly stateErrorId = signal<string | null>(null);
 
-  protected async changeState(challenge: SocialChallengeDto): Promise<void> {
+  protected async changeState(challenge: SocialChallengeDto, action?: 'publish' | 'returnToDraft' | 'unarchive'): Promise<void> {
     this.pending.set(true);
     this.error.set(null);
     this.notice.set(null);
     this.stateErrorId.set(null);
     try {
-      switch (challenge.status) {
+      switch (action ?? challenge.status) {
+        case 'publish':
         case 'Draft':
           await this.preparation.publish(challenge.id);
           this.notice.set(`„${challenge.name}” je objavljen.`);
+          break;
+        case 'returnToDraft':
+          await this.preparation.returnToDraft(challenge.id);
+          this.notice.set('Izazov je vraćen u nacrt.');
+          break;
+        case 'unarchive':
+          await this.preparation.unarchive(challenge.id);
+          this.notice.set('Izazov je vraćen u povučeno stanje.');
           break;
         case 'Published':
           await this.preparation.retire(challenge.id);

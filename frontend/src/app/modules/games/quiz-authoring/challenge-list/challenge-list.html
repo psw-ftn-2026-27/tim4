@@ -81,11 +81,10 @@
               </td>
             } @else {
               <td class="col-actions">
-                <a class="button" [routerLink]="['/games/quizzes', challenge.id]">{{
-                  challenge.status === 'Draft' ? 'Izmeni' : 'Pogledaj'
-                }}</a>
+                <a class="button" [routerLink]="['/games/quizzes', challenge.id]">
+                  {{ challenge.status === 'Draft' ? 'Izmeni' : 'Pogledaj' }}
+                </a>
               </td>
-              <!-- The one next step of the lifecycle: Nacrt → Objavljen ⇄ Povučen → Arhiviran. -->
               <td class="col-actions">
                 @switch (challenge.status) {
                   @case ('Draft') {
@@ -113,24 +112,47 @@
                       class="button"
                       type="button"
                       [disabled]="pending()"
+                      (click)="archive(challenge.id)"
+                    >
+                      Arhiviraj
+                    </button>
+                  }
+                  @case ('Archived') {
+                    <button
+                      class="button"
+                      type="button"
+                      [disabled]="pending()"
+                      (click)="unarchive(challenge.id)"
+                    >
+                      Vrati u povučeno stanje
+                    </button>
+                  }
+                }
+              </td>
+              <td class="col-actions">
+                @switch (challenge.status) {
+                  @case ('Published') {
+                    <button
+                      class="button"
+                      type="button"
+                      [disabled]="pending()"
+                      (click)="returnToDraft(challenge.id)"
+                    >
+                      Vrati u nacrt
+                    </button>
+                  }
+                  @case ('Retired') {
+                    <button
+                      class="button"
+                      type="button"
+                      [disabled]="pending()"
                       (click)="publish(challenge.id)"
                     >
                       Objavi ponovo
                     </button>
                   }
                 }
-              </td>
-              <td class="col-actions">
-                @if (challenge.status === 'Retired') {
-                  <button
-                    class="button"
-                    type="button"
-                    [disabled]="pending()"
-                    (click)="archive(challenge.id)"
-                  >
-                    Arhiviraj
-                  </button>
-                } @else if (challenge.status === 'Draft' || challenge.status === 'Archived') {
+                @if (challenge.status === 'Draft' || challenge.status === 'Archived') {
                   <button
                     class="button"
                     type="button"

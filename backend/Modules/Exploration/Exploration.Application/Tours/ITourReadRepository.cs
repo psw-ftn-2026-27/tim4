@@ -9,8 +9,8 @@ public interface ITourReadRepository
     Task<List<TourDto>> GetByAuthorAsync(Guid authorId);
     Task<PageResult<TourDto>> GetPublishedAsync(PublishedTourSearchDto search, int page, int pageSize);
 
-    // Every published tour meeting the search criteria other than price and the circle (the length
-    // range included), without paging.
+    // Every published tour meeting the search criteria other than price, discount, and the circle
+    // (the length range included), without paging.
     Task<List<TourDto>> GetAllPublishedAsync(PublishedTourSearchDto search);
 
     // For each of the given tours, the locations of its key points open without purchase, in tour order.
@@ -28,4 +28,8 @@ public interface ITourReadRepository
 
     // Null when the tour does not exist or belongs to another author.
     Task<List<KeyPointDto>?> GetKeyPointsOfAuthoredTourAsync(Guid tourId, Guid authorId);
+
+    // Null when the tour does not exist, belongs to another author, or has no such key point.
+    // The details are in the order of the key point.
+    Task<KeyPointWithDetailsDto?> GetKeyPointDetailsOfAuthoredTourAsync(Guid tourId, Guid keyPointId, Guid authorId);
 }

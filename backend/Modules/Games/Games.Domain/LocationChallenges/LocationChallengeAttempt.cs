@@ -6,7 +6,7 @@ namespace Games.Domain.LocationChallenges;
 
 public sealed class LocationChallengeAttempt : AggregateRoot
 {
-    private const double DiscoveryDistanceInMeters = 5;
+    private const double DiscoveryDistanceInMeters = 20;
     private Guid[] _discoveredPointIds = [];
 
     public Guid UserId { get; private set; }
@@ -58,6 +58,6 @@ public sealed class LocationChallengeAttempt : AggregateRoot
 
         CompletedAt = utcNow;
         AwardedXp = challenge.XpReward;
-        return new EarnedXp(UserId, ChallengeType.Location, ChallengeId, AwardedXp, utcNow);
+        return new EarnedXp(UserId, XpSource.Location, ChallengeId, AwardedXp, utcNow);
     }
 }

@@ -30,6 +30,20 @@ public sealed class QuizLifecycleController : ControllerBase
         return NoContent();
     }
 
+    [HttpPost("{id:guid}/return-to-draft")]
+    public async Task<ActionResult<object>> ReturnToDraft(Guid id)
+    {
+        await _lifecycleService.ReturnToDraftAsync(id);
+        return NoContent();
+    }
+
+    [HttpPost("{id:guid}/unarchive")]
+    public async Task<ActionResult<object>> Unarchive(Guid id)
+    {
+        await _lifecycleService.UnarchiveAsync(id);
+        return NoContent();
+    }
+
     [HttpPost("{id:guid}/archive")]
     public async Task<ActionResult> Archive(Guid id)
     {

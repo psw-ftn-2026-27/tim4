@@ -4,6 +4,10 @@
   actionLink="/games/location-challenges/create"
 />
 
+@if (notice(); as message) {
+  <p class="notice notice--success" role="status">{{ message }}</p>
+}
+
 @if (challenges.error()) {
   <div class="state state--error" role="alert">
     <strong>Izazovi nisu učitani.</strong>
@@ -20,10 +24,6 @@
       >
     </div>
   } @else {
-    <p class="meta">
-      Lokacijski izazov je vidljiv turistima čim se napravi; objava i povlačenje za ovu vrstu još ne
-      postoje.
-    </p>
     <div class="table-wrap">
       <table class="table">
         <thead>
@@ -31,7 +31,8 @@
             <th scope="col">Naziv</th>
             <th scope="col" class="col-fit">Skrivenih mesta</th>
             <th scope="col" class="col-fit">Nagrada</th>
-            <th scope="col" class="col-actions">Radnje</th>
+            <th scope="col" class="col-fit">Stanje</th>
+            <th scope="col" class="col-actions" colspan="3">Radnje</th>
           </tr>
         </thead>
         <tbody>
@@ -46,11 +47,126 @@
               <td class="col-fit">
                 <span class="badge badge--xp">★ {{ challenge.xpReward }} XP</span>
               </td>
-              <td class="col-actions">
-                <a class="button" [routerLink]="['/games/location-challenges', challenge.id]"
-                  >Pogledaj</a
-                >
+              <td class="col-fit">
+                <span [class]="(statusLabels[challenge.status] || statusLabels.Published).badge">
+                  {{ (statusLabels[challenge.status] || statusLabels.Published).label }}
+                </span>
               </td>
+              @if (confirmation()?.id === challenge.id) {
+                <td colspan="3">
+                  <div class="confirm">
+                    <p>
+                      {{ confirmation()?.action === 'archive' ? 'Arhivirati' : 'Trajno obrisati' }}
+                      izazov „{{ challenge.name }}“?
+                    </p>
+                    <button class="button button--danger" type="button" [disabled]="pending()" (click)="runAction(challenge.id, confirmation()?.action === 'archive' ? 'archive' : 'delete')">
+                      {{ confirmation()?.action === 'archive' ? 'Arhiviraj' : 'Obriši' }}
+                    </button>
+                    <button
+                      class="button"
+                      type="button"
+                      [disabled]="pending()"
+                      (click)="confirmation.set(null); error.set(null)"
+                    >
+                      Odustani
+                    </button>
+                  </div>
+                  @if (error(); as failure) {
+                    @if (failure.id === challenge.id) {
+                      <p class="error" role="alert">{{ failure.message }}</p>
+                    }
+                  }
+                </td>
+              } @else {
+                <td class="col-actions">
+                  <a class="button" [routerLink]="['/games/location-challenges', challenge.id]">
+                    {{ 'Pogledaj' }}
+                  </a>
+                </td>
+                <td class="col-actions">
+                  @switch (challenge.status || 'Published') {
+                    @case ('Draft') {
+                      <button
+                        class="button button--primary"
+                        type="button"
+                        [disabled]="pending()"
+                        (click)="runAction(challenge.id, 'publish')"
+                      >
+                        Objavi
+                      </button>
+                    }
+                    @case ('Published') {
+                      <button
+                        class="button"
+                        type="button"
+                        [disabled]="pending()"
+                        (click)="runAction(challenge.id, 'retire')"
+                      >
+                        Povuci
+                      </button>
+                    }
+                    @case ('Retired') {
+                      <button
+                        class="button"
+                        type="button"
+                        [disabled]="pending()"
+                        (click)="confirmation.set({ id: challenge.id, action: 'archive' }); error.set(null)"
+                      >
+                        Arhiviraj
+                      </button>
+                    }
+                    @case ('Archived') {
+                      <button
+                        class="button"
+                        type="button"
+                        [disabled]="pending()"
+                        (click)="runAction(challenge.id, 'unarchive')"
+                      >
+                        Vrati u povučeno stanje
+                      </button>
+                    }
+                  }
+                  @if (error(); as failure) {
+                    @if (failure.id === challenge.id) {
+                      <p class="error" role="alert">{{ failure.message }}</p>
+                    }
+                  }
+                </td>
+                <td class="col-actions">
+                  @switch (challenge.status || 'Published') {
+                    @case ('Published') {
+                      <button
+                        class="button"
+                        type="button"
+                        [disabled]="pending()"
+                        (click)="runAction(challenge.id, 'return-to-draft')"
+                      >
+                        Vrati u nacrt
+                      </button>
+                    }
+                    @case ('Retired') {
+                      <button
+                        class="button"
+                        type="button"
+                        [disabled]="pending()"
+                        (click)="runAction(challenge.id, 'publish')"
+                      >
+                        Objavi ponovo
+                      </button>
+                    }
+                  }
+                  @if (challenge.status === 'Draft' || challenge.status === 'Archived') {
+                    <button
+                      class="button"
+                      type="button"
+                      [disabled]="pending()"
+                      (click)="confirmation.set({ id: challenge.id, action: 'delete' }); error.set(null)"
+                    >
+                      Obriši…
+                    </button>
+                  }
+                </td>
+              }
             </tr>
           }
         </tbody>
@@ -61,7 +177,7 @@
         <button
           class="button"
           type="button"
-          [disabled]="page() === 1"
+          [disabled]="page() === 1 || pending()"
           (click)="page.set(page() - 1)"
         >
           Prethodna
@@ -70,7 +186,7 @@
         <button
           class="button"
           type="button"
-          [disabled]="page() >= pageCount()"
+          [disabled]="page() >= pageCount() || pending()"
           (click)="page.set(page() + 1)"
         >
           Sledeća

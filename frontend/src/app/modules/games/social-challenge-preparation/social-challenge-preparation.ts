@@ -28,6 +28,14 @@ export class SocialChallengePreparation {
     await firstValueFrom(this.http.post<void>(`${baseUrl}/${id}/retire`, {}));
   }
 
+  async returnToDraft(id: string): Promise<void> {
+    await firstValueFrom(this.http.post<void>(`${baseUrl}/${id}/return-to-draft`, {}));
+  }
+
+  async unarchive(id: string): Promise<void> {
+    await firstValueFrom(this.http.post<void>(`${baseUrl}/${id}/unarchive`, {}));
+  }
+
   async archive(id: string): Promise<void> {
     await firstValueFrom(this.http.post<void>(`${baseUrl}/${id}/archive`, {}));
   }

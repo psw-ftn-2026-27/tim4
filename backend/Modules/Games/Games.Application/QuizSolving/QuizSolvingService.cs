@@ -11,16 +11,16 @@ public sealed class QuizSolvingService
 {
     private readonly IQuizRepository _quizRepository;
     private readonly IQuizAttemptRepository _attemptRepository;
-    private readonly IEarnedXpRepository _earnedXpRepository;
+    private readonly XpRecordingService _xpRecording;
     private readonly QuizAnswering _quizAnswering;
     private readonly IUnitOfWork _unitOfWork;
 
     public QuizSolvingService(IQuizRepository quizRepository, IQuizAttemptRepository attemptRepository,
-        IEarnedXpRepository earnedXpRepository, QuizAnswering quizAnswering, IUnitOfWork unitOfWork)
+        XpRecordingService xpRecording, QuizAnswering quizAnswering, IUnitOfWork unitOfWork)
     {
         _quizRepository = quizRepository;
         _attemptRepository = attemptRepository;
-        _earnedXpRepository = earnedXpRepository;
+        _xpRecording = xpRecording;
         _quizAnswering = quizAnswering;
         _unitOfWork = unitOfWork;
     }
@@ -52,12 +52,9 @@ public sealed class QuizSolvingService
         }
 
         var award = _quizAnswering.Answer(quiz, attempt, questionId, dto.SelectedOptions ?? [], DateTime.UtcNow);
-        if (award is not null)
-        {
-            _earnedXpRepository.Add(award);
-        }
-
+        var fulfilledGoals = await _xpRecording.RecordAsync(award is null ? [] : [award]);
         await _unitOfWork.SaveChangesAsync();
+        await _xpRecording.CancelExpirationsAsync(fulfilledGoals);
     }
 
     private async Task<Quiz> GetQuizAsync(Guid quizId)

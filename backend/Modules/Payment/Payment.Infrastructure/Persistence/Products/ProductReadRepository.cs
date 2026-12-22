@@ -1,5 +1,4 @@
 using Microsoft.EntityFrameworkCore;
-using Payment.Application.OwnerCoupons;
 using Payment.Application.Products;
 
 namespace Payment.Infrastructure.Persistence.Products;
@@ -31,6 +30,12 @@ internal sealed class ProductReadRepository : IProductReadRepository
 
     public Task<List<OwnerProductDto>> GetByOwnerAsync(Guid ownerId) => _context.Products
         .Where(product => product.OwnerId == ownerId)
+        .OrderBy(product => product.Name).ThenBy(product => product.Id)
+        .Select(product => new OwnerProductDto(product.Id, product.Name))
+        .ToListAsync();
+
+    public Task<List<OwnerProductDto>> GetPaidByOwnerAsync(Guid ownerId) => _context.Products
+        .Where(product => product.OwnerId == ownerId && product.Price > 0)
         .OrderBy(product => product.Name).ThenBy(product => product.Id)
         .Select(product => new OwnerProductDto(product.Id, product.Name))
         .ToListAsync();

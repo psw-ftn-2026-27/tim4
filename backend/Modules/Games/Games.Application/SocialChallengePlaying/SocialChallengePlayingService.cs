@@ -12,16 +12,16 @@ public sealed class SocialChallengePlayingService
 {
     private readonly ISocialChallengeRepository _challenges;
     private readonly ISocialChallengeRunRepository _runs;
-    private readonly IEarnedXpRepository _xpAwards;
+    private readonly XpRecordingService _xpRecording;
     private readonly SocialChallengeJoining _joining;
     private readonly IUnitOfWork _unitOfWork;
 
     public SocialChallengePlayingService(ISocialChallengeRepository challenges, ISocialChallengeRunRepository runs,
-        IEarnedXpRepository xpAwards, SocialChallengeJoining joining, IUnitOfWork unitOfWork)
+        XpRecordingService xpRecording, SocialChallengeJoining joining, IUnitOfWork unitOfWork)
     {
         _challenges = challenges;
         _runs = runs;
-        _xpAwards = xpAwards;
+        _xpRecording = xpRecording;
         _joining = joining;
         _unitOfWork = unitOfWork;
     }
@@ -49,12 +49,9 @@ public sealed class SocialChallengePlayingService
 
         var awards = run.ReportLocation(challenge, userId,
             new ChallengeLocation(position.Latitude, position.Longitude), DateTime.UtcNow);
-        foreach (var award in awards)
-        {
-            _xpAwards.Add(award);
-        }
-
+        var fulfilledGoals = await _xpRecording.RecordAsync(awards);
         await _unitOfWork.SaveChangesAsync();
+        await _xpRecording.CancelExpirationsAsync(fulfilledGoals);
     }
 
     private async Task<SocialChallenge> GetChallengeAsync(Guid challengeId)

@@ -1,0 +1,179 @@
+<a class="back-link" [routerLink]="['/exploration/mine', id(), 'key-points']"
+  >← Nazad na ključne tačke</a
+>
+
+@if (keyPoint.error()) {
+  <div class="state state--error" role="alert">
+    <strong>Detalji tačke nisu učitani.</strong>
+    <button class="button" type="button" (click)="keyPoint.reload()">Pokušaj ponovo</button>
+  </div>
+} @else if (!keyPoint.hasValue()) {
+  <p class="state" role="status">Učitavanje detalja tačke…</p>
+} @else {
+  <div class="layout">
+    <div class="page-header">
+      <h1>Detalji: {{ keyPoint.value().keyPointName }}</h1>
+    </div>
+
+    @if (notice(); as message) {
+      <p class="notice notice--success" role="status">✓ {{ message }}</p>
+    }
+    @if (!isDraft()) {
+      <p class="notice notice--muted">Detalji mogu da se menjaju samo dok je tura u pripremi.</p>
+    }
+
+    @if (error(); as message) {
+      <p class="error" role="alert">⚠ {{ message }}</p>
+    }
+    @if (isDraft() && isFull() && !formOpen()) {
+      <p class="meta">Tačka već ima 5 detalja.</p>
+    } @else if (canDraw()) {
+      <p class="meta">
+        {{
+          editedDetail()
+            ? 'Prevucite nov okvir preko slike da pomerite detalj.'
+            : 'Prevucite okvir preko slike da obeležite detalj.'
+        }}
+      </p>
+    }
+
+    <div class="picture">
+      <!-- The image area: a drag over it draws a frame, in percent of the image. -->
+      <div
+        class="picture__area"
+        [class.picture__area--drawing]="canDraw()"
+        (pointerdown)="startDrawing($event)"
+        (pointermove)="continueDrawing($event)"
+        (pointerup)="stopDrawing()"
+        (pointercancel)="stopDrawing()"
+      >
+        <img
+          [src]="keyPoint.value().imageAddress"
+          [alt]="keyPoint.value().keyPointName"
+          draggable="false"
+        />
+        @for (shown of shownFrames(); track shown.number) {
+          <div
+            class="frame"
+            [class.frame--current]="shown.current"
+            [style.left.%]="shown.frame.left"
+            [style.top.%]="shown.frame.top"
+            [style.width.%]="shown.frame.width"
+            [style.height.%]="shown.frame.height"
+          ></div>
+          <!-- The arrow with the number points at the frame's top left corner. -->
+          <span class="marker" [style.left.%]="shown.frame.left" [style.top.%]="shown.frame.top">
+            <span class="marker__number">{{ shown.number }}</span>
+            <span class="marker__arrow" aria-hidden="true">↘</span>
+          </span>
+        }
+      </div>
+    </div>
+
+    @if (formOpen()) {
+      <form class="card stack detail-form" (submit)="save($event)">
+        <h2>{{ editedDetail() ? 'Izmena detalja' : 'Nov detalj' }}</h2>
+
+        <div class="field">
+          <label for="detail-name">Naziv</label>
+          <input
+            id="detail-name"
+            type="text"
+            [formField]="form.name"
+            [attr.aria-invalid]="
+              (form.name().dirty() || form.name().touched()) && form.name().errors().length > 0
+            "
+          />
+          @if (form.name().dirty() || form.name().touched()) {
+            @for (message of form.name().errors(); track $index) {
+              <p class="error">{{ message.message }}</p>
+            }
+          }
+        </div>
+
+        <div class="field">
+          <label for="detail-story">Priča</label>
+          <textarea
+            id="detail-story"
+            rows="4"
+            [formField]="form.story"
+            [attr.aria-invalid]="
+              (form.story().dirty() || form.story().touched()) && form.story().errors().length > 0
+            "
+          ></textarea>
+          @if (form.story().dirty() || form.story().touched()) {
+            @for (message of form.story().errors(); track $index) {
+              <p class="error">{{ message.message }}</p>
+            }
+          }
+        </div>
+
+        <div class="form-actions">
+          <button class="button button--primary" type="submit" [disabled]="pending()">
+            Sačuvaj
+          </button>
+          <button class="button" type="button" [disabled]="pending()" (click)="closeForm()">
+            Odustani
+          </button>
+        </div>
+      </form>
+    }
+
+    <ol class="details">
+      @for (detail of details(); track detail.id; let index = $index) {
+        <li class="detail" [class.detail--edited]="editedDetail()?.id === detail.id">
+          <span class="marker__number">{{ index + 1 }}</span>
+          <div class="detail__body">
+            <h3>{{ detail.name }}</h3>
+            <p>{{ detail.story }}</p>
+            @if (editedDetail()?.id === detail.id) {
+              <p class="meta"><strong>✎ Menjate ovaj detalj.</strong></p>
+            }
+            @if (removedDetail()?.id === detail.id) {
+              <div class="confirm">
+                <p>Ukloniti detalj „{{ detail.name }}“?</p>
+                <button
+                  class="button button--danger"
+                  type="button"
+                  [disabled]="pending()"
+                  (click)="confirmRemove()"
+                >
+                  Ukloni
+                </button>
+                <button
+                  class="button"
+                  type="button"
+                  [disabled]="pending()"
+                  (click)="cancelRemove()"
+                >
+                  Odustani
+                </button>
+              </div>
+            } @else if (isDraft()) {
+              <p class="detail__actions">
+                <button
+                  class="quiet"
+                  type="button"
+                  [disabled]="pending() || formOpen() || removedDetail() !== null"
+                  (click)="startEdit(detail)"
+                >
+                  Izmeni
+                </button>
+                <button
+                  class="quiet quiet--danger"
+                  type="button"
+                  [disabled]="pending() || formOpen() || removedDetail() !== null"
+                  (click)="startRemove(detail)"
+                >
+                  Ukloni…
+                </button>
+              </p>
+            }
+          </div>
+        </li>
+      } @empty {
+        <li class="state">Tačka još nema detalja.</li>
+      }
+    </ol>
+  </div>
+}

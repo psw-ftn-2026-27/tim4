@@ -31,6 +31,20 @@ public sealed class QuizLifecycleService
         await _unitOfWork.SaveChangesAsync();
     }
 
+    public async Task ReturnToDraftAsync(Guid quizId)
+    {
+        var quiz = await GetQuizAsync(quizId);
+        quiz.ReturnToDraft();
+        await _unitOfWork.SaveChangesAsync();
+    }
+
+    public async Task UnarchiveAsync(Guid quizId)
+    {
+        var quiz = await GetQuizAsync(quizId);
+        quiz.Unarchive();
+        await _unitOfWork.SaveChangesAsync();
+    }
+
     public async Task ArchiveAsync(Guid quizId)
     {
         var quiz = await GetQuizAsync(quizId);

@@ -1,5 +1,5 @@
 import { httpResource } from '@angular/common/http';
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, computed, inject, input, signal } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { Auth } from '../../../../core/auth/auth';
 import { CoordinatesDto } from '../../../../shared/api/coordinates-dto';
@@ -55,6 +55,9 @@ const LOCATION_ACTIVATION_METERS = 50;
   styleUrl: './quiz-map.scss',
 })
 export class QuizMap {
+  readonly socialChallengeId = input<string>();
+  readonly quizId = input<string>();
+
   private readonly auth = inject(Auth);
   private readonly router = inject(Router);
   private readonly quizSolving = inject(QuizSolving);
@@ -115,9 +118,9 @@ export class QuizMap {
         name: challenge.name,
         latitude: challenge.startLatitude,
         longitude: challenge.startLongitude,
-        solved: false,
-        started: false,
-        xpText: String(challenge.xpReward),
+        solved: challenge.earnedXp != null,
+        started: challenge.started,
+        xpText: formatNumber(challenge.earnedXp ?? challenge.xpReward),
       }),
     );
     const list = [...quizzes, ...social, ...location];
@@ -132,7 +135,8 @@ export class QuizMap {
   protected readonly visible = computed(() =>
     this.all().filter(
       (item) =>
-        (this.kind() === 'all' || item.kind === this.kind()) && (this.showSolved() || !item.solved),
+        (this.kind() === 'all' || item.kind === this.kind()) &&
+        item.solved === this.showSolved(),
     ),
   );
 
@@ -159,7 +163,13 @@ export class QuizMap {
   );
 
   // The challenge chosen from the list or the map; its panel replaces the list.
-  protected readonly selectedKey = signal<string | null>(null);
+  protected readonly routeSelection = computed(() => this.quizId() ?? this.socialChallengeId());
+  private readonly choice = signal<{ routeId: string | undefined; id: string | null } | null>(null);
+  private readonly selectedKey = computed(() => {
+    const routeId = this.routeSelection();
+    const choice = this.choice();
+    return choice !== null && choice.routeId === routeId ? choice.id : (routeId ?? null);
+  });
   protected readonly selected = computed(
     () => this.all().find((item) => item.id === this.selectedKey()) ?? null,
   );
@@ -272,6 +282,31 @@ export class QuizMap {
     return (this.selectedChallenge()?.solved ?? false) || (run?.completionMessage ?? null) !== null;
   });
 
+  protected readonly completionMessageParts = computed(() => {
+    const message = this.run.hasValue() ? this.run.value().completionMessage : null;
+    if (!message) return [];
+
+    const quizIds = new Map<string, string | null>();
+    for (const quiz of this.quizzes.value() ?? []) {
+      quizIds.set(quiz.name, quizIds.has(quiz.name) ? null : quiz.id);
+    }
+
+    const names = [...quizIds.keys()].filter((name) => quizIds.get(name) !== null);
+    if (names.length === 0) return [{ text: message, quizId: null }];
+
+    const titles = names
+      .sort((a, b) => b.length - a.length)
+      .map((name) => name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
+    const titlePattern = new RegExp(
+      '(?<![\\p{L}\\p{N}])(' + titles.join('|') + ')(?![\\p{L}\\p{N}])',
+      'u',
+    );
+    return message
+      .split(titlePattern)
+      .filter((text) => text.length > 0)
+      .map((text) => ({ text, quizId: quizIds.get(text) ?? null }));
+  });
+
   protected readonly awardedXp = computed(() => {
     const run = this.run.hasValue() ? this.run.value() : null;
     return run?.awardedXp ?? this.selectedChallenge()?.awardedXp ?? 0;
@@ -322,7 +357,10 @@ export class QuizMap {
     if (id === this.selectedKey()) {
       return;
     }
-    this.selectedKey.set(id);
+    if (id === null && this.selected()?.kind === 'social') {
+      this.socialChallenges.reload();
+    }
+    this.choice.set({ routeId: this.routeSelection(), id });
     this.startError.set(null);
     this.checkedChallengeId.set(null);
     this.droppedOut.set(false);

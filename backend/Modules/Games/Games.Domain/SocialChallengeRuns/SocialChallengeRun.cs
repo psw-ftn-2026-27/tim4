@@ -60,7 +60,7 @@ public sealed class SocialChallengeRun : AggregateRoot
         SolvedAt = now;
         AwardedXp = challenge.XpReward;
         return _participants
-            .Select(participant => new EarnedXp(participant.UserId, ChallengeType.Social, ChallengeId, AwardedXp, now))
+            .Select(participant => new EarnedXp(participant.UserId, XpSource.Social, ChallengeId, AwardedXp, now))
             .ToList();
     }
 

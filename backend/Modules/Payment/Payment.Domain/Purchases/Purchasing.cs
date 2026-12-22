@@ -1,4 +1,5 @@
 using Payment.Domain.Coupons;
+using Payment.Domain.Discounts;
 using Payment.Domain.GiftCards;
 using Payment.Domain.Products;
 using Payment.Domain.ShoppingCarts;
@@ -9,10 +10,11 @@ namespace Payment.Domain.Purchases;
 
 public sealed class Purchasing
 {
-    public void AddToCart(ShoppingCart cart, Product product, IReadOnlyCollection<Purchase> existingPurchases)
+    public void AddToCart(ShoppingCart cart, Product product, IReadOnlyCollection<Discount> discounts,
+        IReadOnlyCollection<Purchase> existingPurchases, DateTime now)
     {
         EnsureNotOwned(cart.UserId, [product.EntityId], existingPurchases);
-        cart.Add(product);
+        cart.Add(product, discounts, now);
     }
 
     public void EnsureNotCompleted(Purchase? completed)
@@ -85,7 +87,7 @@ public sealed class Purchasing
     private static void EnsureNotOwned(Guid userId, IEnumerable<Guid> entityIds, IReadOnlyCollection<Purchase> purchases)
     {
         if (purchases.Where(purchase => purchase.UserId == userId).SelectMany(purchase => purchase.Items)
-            .Any(item => entityIds.Contains(item.EntityId)))
+            .Any(item => !item.Refunded && entityIds.Contains(item.EntityId)))
             throw new DomainException("Već si kupio ovaj proizvod.");
     }
 }

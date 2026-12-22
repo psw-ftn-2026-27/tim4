@@ -1,5 +1,5 @@
 export type TransactionStatus = 'Available' | 'Cancelled';
-export type TransactionKind = 'Credit' | 'Purchase' | 'GiftCard';
+export type TransactionKind = 'Credit' | 'Purchase' | 'GiftCard' | 'Refund';
 
 export interface WalletBalanceDto {
   availableBalance: number;
@@ -17,6 +17,10 @@ export interface WalletTransactionDto {
   purchaseId: string | null;
   entityId: string | null;
   giftCardId: string | null;
+  purchaseItemName: string | null;
+  purchaseItemId: string | null;
+  refundRequestId: string | null;
+  refundUnavailableReason: string | null;
 }
 
 export interface WalletTransactionSearchDto {
@@ -43,6 +47,7 @@ export interface CartItemDto {
   entityId: string;
   name: string;
   price: number;
+  regularPrice: number;
 }
 
 export interface CartDto {
@@ -143,6 +148,50 @@ export interface CreateCouponDto {
   productId: string | null;
 }
 
+export type DiscountStatus = 'Scheduled' | 'Active' | 'Finished';
+
+export interface OwnerDiscountDto {
+  id: string;
+  products: OwnerProductDto[];
+  percent: number;
+  firstDay: string;
+  lastDay: string;
+  status: DiscountStatus;
+}
+
+export interface CreateDiscountDto {
+  productIds: string[];
+  percent: number;
+  firstDay: string;
+  lastDay: string;
+}
+
+export interface ChangeDiscountDto {
+  productIds: string[];
+  percent: number;
+  firstDay: string;
+  lastDay: string;
+}
+
+export interface DiscountSuccessDto {
+  discountId: string;
+  products: ProductSuccessDto[];
+}
+
+export interface ProductSuccessDto {
+  productId: string;
+  productName: string;
+  during: PeriodSalesDto;
+  before: PeriodSalesDto | null;
+  averageChange: number | null;
+}
+
+export interface PeriodSalesDto {
+  saleCount: number;
+  dayCount: number;
+  averagePerDay: number;
+}
+
 export type GiftCardStatus = 'Valid' | 'Redeemed' | 'Expired';
 
 export interface GiftCardDto {
@@ -162,4 +211,129 @@ export interface BuyGiftCardDto {
   recipientEmail: string;
   amount: number;
   message: string;
+}
+
+export type RefundReason =
+  'ContentMismatch' | 'TourCannotBeCompleted' | 'TechnicalProblem' | 'PersonalCircumstances';
+export type RefundStatus = 'Pending' | 'Approved' | 'Rejected';
+
+export interface RefundFormDto {
+  purchaseId: string;
+  purchaseItemId: string;
+  entityId: string;
+  name: string;
+  paidAmount: number;
+  purchasedAt: string;
+  requestDeadline: string;
+  canRequest: boolean;
+  unavailableReason: string | null;
+  personalCircumstancesAvailable: boolean;
+  personalCircumstancesUnavailableReason: string | null;
+}
+
+export interface RefundMessageDto {
+  id: string;
+  content: string;
+  senderId: string;
+  sentAt: string;
+}
+
+export interface RefundSummaryDto {
+  id: string;
+  purchaseId: string;
+  purchaseItemId: string;
+  name: string;
+  paidAmount: number;
+  submittedAt: string;
+  reason: RefundReason;
+  status: RefundStatus;
+}
+
+export interface RefundRequestDto {
+  id: string;
+  purchaseId: string;
+  purchaseItemId: string;
+  name: string;
+  paidAmount: number;
+  purchasedAt: string;
+  submittedAt: string;
+  reason: RefundReason;
+  description: string;
+  status: RefundStatus;
+  decidedBy: string | null;
+  decidedAt: string | null;
+  decisionExplanation: string | null;
+  responseDeadline: string;
+  messages: RefundMessageDto[];
+}
+
+export interface RequestRefundDto {
+  purchaseId: string;
+  purchaseItemId: string;
+  reason: RefundReason;
+  description: string;
+}
+
+export interface SendRefundMessageDto {
+  content: string;
+}
+
+export interface AdminRefundSummaryDto {
+  request: RefundSummaryDto;
+  buyerId: string;
+  buyerEmail: string | null;
+}
+
+export interface AdminRefundRequestDto {
+  request: RefundRequestDto;
+  buyerId: string;
+  buyerEmail: string | null;
+  canDecide: boolean;
+  tourStarted: boolean | null;
+  approvalUnavailableReason: string | null;
+}
+
+export interface RefundClarificationDto {
+  content: string;
+}
+
+export interface RefundDecisionDto {
+  explanation: string;
+}
+
+export interface RefundStatisticsDto {
+  total: number;
+  pending: number;
+  approved: number;
+  rejected: number;
+  returnedEc: number;
+  averageProcessingHours: number | null;
+}
+
+export interface RefundRiskDto {
+  buyerId: string;
+  buyerEmail: string | null;
+  evaluatedAt: string;
+  from: string;
+  score: number | null;
+  reliability: string;
+  paidItems: number;
+  requestedItems: number;
+  signals: RefundRiskSignalDto[];
+  timeline: RefundRiskMonthDto[];
+  description: string;
+}
+
+export interface RefundRiskSignalDto {
+  name: string;
+  explanation: string;
+  points: number;
+}
+
+export interface RefundRiskMonthDto {
+  month: string;
+  paidItems: number;
+  requests: number;
+  approved: number;
+  rejected: number;
 }

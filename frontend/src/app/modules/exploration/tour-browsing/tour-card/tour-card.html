@@ -27,17 +27,28 @@
     @if (isInProgress()) {
       <span class="badge badge--published">▶ U toku</span>
       <a class="button button--primary" routerLink="/exploration/active">Nastavi</a>
+    } @else if (isPurchased()) {
+      <span class="badge badge--success">✓ Kupljena</span>
+      <a class="button" [routerLink]="['/exploration/tours', tour().id]">Pogledaj</a>
     } @else if (isOwn()) {
       <span class="badge badge--draft">✎ Vaša tura</span>
       <a class="button" [routerLink]="['/exploration/tours', tour().id]">Pogledaj</a>
     } @else {
-      @if (price() === null) {
-        <span class="meta">Cena nije određena</span>
-      } @else if (price() === 0) {
-        <span class="price price--free">Besplatno</span>
-      } @else {
-        <span class="price">{{ price() }} EC</span>
-      }
+      <div class="tour__price">
+        @if (discountPercent() !== null) {
+          <app-price-before-discount
+            [regularPrice]="regularPrice()"
+            [discountPercent]="discountPercent()"
+          />
+        }
+        @if (price() === null) {
+          <span class="meta">Cena nije određena</span>
+        } @else if (price() === 0) {
+          <span class="price price--free">Besplatno</span>
+        } @else {
+          <span class="price">{{ price() }} EC</span>
+        }
+      </div>
       <a class="button" [routerLink]="['/exploration/tours', tour().id]">Pogledaj</a>
     }
   </div>

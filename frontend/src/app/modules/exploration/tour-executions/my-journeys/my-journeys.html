@@ -1,5 +1,6 @@
 <div class="page-header">
   <h1>Moja putovanja</h1>
+  <a class="button" routerLink="/exploration/my-details">Moji detalji</a>
 </div>
 
 @if (activeTour.error()) {
@@ -90,6 +91,11 @@
                   <button class="journey__map-link" type="button" (click)="chosen.set(item.tour.id)">
                     ⌖ Na mapi
                   </button>
+                  @if (item.lastCompletedExecutionId; as executionId) {
+                    <a class="button" [routerLink]="['/exploration/journeys', executionId]"
+                      >Pregled obilaska</a
+                    >
+                  }
                 </article>
               </li>
             }

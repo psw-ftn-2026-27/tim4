@@ -345,6 +345,12 @@ input[type='radio'] {
   color: var(--color-muted-text);
 }
 
+// A state that ended in failure, such as a scheduled job that failed on every attempt.
+.badge--failed {
+  background: var(--color-danger);
+  color: var(--color-danger-text);
+}
+
 // Difficulty: three dots before the text, filled up to the level. The dots are drawn here,
 // not typed as characters, so they are the same size on every system; the template writes
 // only the level as text (Lako, Srednje, Teško).

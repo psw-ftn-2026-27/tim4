@@ -1,0 +1,191 @@
+<a class="back-link" routerLink="/design-preview">← Nazad na pregled</a>
+<div class="page-header">
+  <h1>Zakazani poslovi</h1>
+  <button class="button" type="button" [disabled]="jobs.isLoading()" (click)="refresh()">
+    Osveži
+  </button>
+</div>
+<p class="meta">
+  Probni poslovi idu kroz isti <code>IJobScheduler</code> koji koriste moduli. Stranica se ne
+  menja sama kada se posao izvrši na serveru; kliknite „Osveži“.
+</p>
+
+@if (notice(); as message) {
+  <p class="notice notice--success" role="status">✓ {{ message }}</p>
+}
+
+<form class="card stack schedule-form" (submit)="schedule($event)">
+  <h2>Probni posao</h2>
+  <div class="field">
+    <label for="job-run-at">Trenutak izvršavanja</label>
+    <input
+      id="job-run-at"
+      type="datetime-local"
+      [formField]="scheduleForm.runAt"
+      [attr.aria-invalid]="
+        (scheduleForm.runAt().dirty() || scheduleForm.runAt().touched()) &&
+        scheduleForm.runAt().errors().length > 0
+      "
+    />
+    @if (scheduleForm.runAt().dirty() || scheduleForm.runAt().touched()) {
+      @for (message of scheduleForm.runAt().errors().slice(0, 1); track $index) {
+        <p class="error">{{ message.message }}</p>
+      }
+    }
+  </div>
+  <label class="choice">
+    <input type="checkbox" [formField]="scheduleForm.shouldFail" /> Neka ne uspe
+  </label>
+  @if (scheduleError(); as message) {
+    <p class="error" role="alert">⚠ {{ message }}</p>
+  }
+  <div class="form-actions">
+    <button class="button button--primary" type="submit" [disabled]="pending()">Zakaži</button>
+  </div>
+</form>
+
+@if (jobs.error()) {
+  <div class="state state--error" role="alert">
+    <strong>Probni poslovi nisu učitani.</strong>
+    <button class="button" type="button" (click)="jobs.reload()">Pokušaj ponovo</button>
+  </div>
+} @else if (!jobs.hasValue()) {
+  <p class="state" role="status">Učitavanje probnih poslova…</p>
+} @else {
+  <section class="stack">
+    <h2>Probni periodični posao</h2>
+    @if (jobs.value().lastRecurringRunAt; as lastRun) {
+      <p>Radi svakog minuta. Poslednji put izvršen {{ formatDateTime(lastRun) }}.</p>
+    } @else {
+      <p>Radi svakog minuta, ali se još nije izvršio.</p>
+    }
+  </section>
+
+  <section class="stack">
+    <h2>Probni poslovi</h2>
+    @if (jobs.value().jobs.length === 0) {
+      <div class="state">
+        <strong>Još nema probnih poslova.</strong>
+        <span>Zakažite probni posao formom iznad.</span>
+      </div>
+    } @else {
+      <div class="table-wrap">
+        <table class="table">
+          <thead>
+            <tr>
+              <th scope="col" class="col-fit">Stanje</th>
+              <th scope="col" class="col-fit">Trenutak</th>
+              <th scope="col" class="col-fit">Izvršen</th>
+              <th scope="col" class="col-fit">Pokušaji</th>
+              <th scope="col">Poslednja greška</th>
+              <th scope="col" class="col-actions" colspan="2">Radnje</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (job of jobs.value().jobs; track job.key) {
+              <tr>
+                <td class="col-fit">
+                  <span [class]="statusLabels[job.status].badge">{{
+                    statusLabels[job.status].label
+                  }}</span>
+                </td>
+                <td class="col-fit">{{ formatDateTime(job.runAt) }}</td>
+                <td class="col-fit">
+                  @if (job.executedAt; as executedAt) {
+                    {{ formatDateTime(executedAt) }}
+                  }
+                </td>
+                <td class="col-fit">{{ job.attemptCount }}</td>
+                <td>{{ job.lastError }}</td>
+                @if (moving() === job.key) {
+                  <td colspan="2">
+                    <form class="move-form" (submit)="move($event, job.key)">
+                      <div class="field">
+                        <label for="job-move-run-at">Nov trenutak</label>
+                        <input
+                          id="job-move-run-at"
+                          type="datetime-local"
+                          [formField]="moveForm.runAt"
+                          [attr.aria-invalid]="
+                            (moveForm.runAt().dirty() || moveForm.runAt().touched()) &&
+                            moveForm.runAt().errors().length > 0
+                          "
+                        />
+                        @if (moveForm.runAt().dirty() || moveForm.runAt().touched()) {
+                          @for (message of moveForm.runAt().errors().slice(0, 1); track $index) {
+                            <p class="error">{{ message.message }}</p>
+                          }
+                        }
+                      </div>
+                      @if (rowError()?.key === job.key) {
+                        <p class="error" role="alert">⚠ {{ rowError()?.message }}</p>
+                      }
+                      <div class="form-actions">
+                        <button
+                          class="button button--primary"
+                          type="submit"
+                          [disabled]="pending()"
+                        >
+                          Sačuvaj
+                        </button>
+                        <button class="button" type="button" (click)="moving.set(null)">
+                          Odustani
+                        </button>
+                      </div>
+                    </form>
+                  </td>
+                } @else if (cancelling() === job.key) {
+                  <td colspan="2">
+                    <div class="confirm">
+                      <p>Otkazati probni posao? Ovo ne može da se poništi.</p>
+                      <button
+                        class="button button--danger"
+                        type="button"
+                        [disabled]="pending()"
+                        (click)="cancel(job.key)"
+                      >
+                        Otkaži
+                      </button>
+                      <button class="button" type="button" (click)="cancelling.set(null)">
+                        Odustani
+                      </button>
+                    </div>
+                    @if (rowError()?.key === job.key) {
+                      <p class="error" role="alert">⚠ {{ rowError()?.message }}</p>
+                    }
+                  </td>
+                } @else {
+                  <!-- Only a scheduled job can be moved or cancelled. -->
+                  <td class="col-actions">
+                    @if (job.status === 'Scheduled') {
+                      <button
+                        class="button"
+                        type="button"
+                        [disabled]="pending()"
+                        (click)="openMove(job.key)"
+                      >
+                        Pomeri
+                      </button>
+                    }
+                  </td>
+                  <td class="col-actions">
+                    @if (job.status === 'Scheduled') {
+                      <button
+                        class="button"
+                        type="button"
+                        [disabled]="pending()"
+                        (click)="openCancel(job.key)"
+                      >
+                        Otkaži…
+                      </button>
+                    }
+                  </td>
+                }
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  </section>
+}

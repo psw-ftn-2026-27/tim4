@@ -1,0 +1,8 @@
+// The funnel column is wide enough for its bar to show the difference between the steps.
+.funnel {
+  min-width: calc(var(--space-6) * 4);
+}
+
+.badge {
+  margin-left: var(--space-2);
+}

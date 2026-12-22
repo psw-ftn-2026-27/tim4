@@ -7,6 +7,14 @@ import { LocationChallengeContentDto } from '../api/games-api-types';
 export class LocationChallengeAuthoring {
   private readonly http = inject(HttpClient);
 
+  changeState(id: string, action: 'publish' | 'retire' | 'archive' | 'return-to-draft' | 'unarchive'): Promise<void> {
+    return firstValueFrom(this.http.post<void>(`/api/games/location-challenges/${id}/${action}`, null));
+  }
+
+  remove(id: string): Promise<void> {
+    return firstValueFrom(this.http.delete<void>(`/api/games/location-challenges/${id}`));
+  }
+
   create(content: LocationChallengeContentDto): Promise<string> {
     const request = new FormData();
     request.append('name', content.name);

@@ -54,6 +54,20 @@ public sealed class SocialChallengePreparationService
         challenge.Retire();
         await _unitOfWork.SaveChangesAsync();
     }
+    public async Task ReturnToDraftAsync(Guid id)
+    {
+        var challenge = await GetChallengeAsync(id);
+        challenge.ReturnToDraft();
+        await _unitOfWork.SaveChangesAsync();
+    }
+
+    public async Task UnarchiveAsync(Guid id)
+    {
+        var challenge = await GetChallengeAsync(id);
+        challenge.Unarchive();
+        await _unitOfWork.SaveChangesAsync();
+    }
+
     public async Task ArchiveAsync(Guid id)
     {
         var challenge = await GetChallengeAsync(id);

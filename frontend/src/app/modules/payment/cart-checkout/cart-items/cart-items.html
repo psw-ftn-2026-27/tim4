@@ -6,6 +6,12 @@
         <a [routerLink]="['/exploration/tours', item.entityId]">{{ item.name }}</a>
       </h3>
       <div class="line__price">
+        @if (item.price < item.regularPrice) {
+          <span class="line__old">
+            <span class="visually-hidden">Redovna cena: </span>{{ item.regularPrice }} EC
+          </span>
+          <span class="visually-hidden">Cena sa popustom: </span>
+        }
         <span class="line__amount">{{ item.price === 0 ? 'Besplatno' : item.price + ' EC' }}</span>
         @if (removable()) {
           <button

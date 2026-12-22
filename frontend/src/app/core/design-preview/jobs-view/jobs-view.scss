@@ -1,0 +1,5 @@
+// The move field opens in the row, under the job's own values.
+.move-form {
+  display: grid;
+  gap: var(--space-2);
+}

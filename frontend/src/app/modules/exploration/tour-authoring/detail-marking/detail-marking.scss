@@ -1,0 +1,137 @@
+// The large image, the form and the list sit in one centred column.
+.layout {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  margin-inline: auto;
+  max-width: calc(var(--page-narrow-width) * 1.5);
+}
+
+h2,
+h3,
+p {
+  margin: 0;
+}
+
+// Room around the image, so an arrow at the image's edge stays visible.
+.picture {
+  padding: var(--space-6) 0 0 var(--space-6);
+}
+
+// The frames and arrows are placed over the image in percent of this area, which is the image.
+.picture__area {
+  position: relative;
+  touch-action: none;
+  user-select: none;
+}
+
+.picture__area--drawing {
+  cursor: crosshair;
+}
+
+.picture__area img {
+  border-radius: var(--radius);
+  display: block;
+  width: 100%;
+}
+
+.frame {
+  border: 1px solid var(--color-accent-text);
+  box-shadow:
+    0 0 0 1px var(--color-accent),
+    inset 0 0 0 1px var(--color-accent);
+  pointer-events: none;
+  position: absolute;
+}
+
+.frame--current {
+  border-style: dashed;
+}
+
+.marker {
+  align-items: center;
+  display: inline-flex;
+  font-weight: 700;
+  pointer-events: none;
+  position: absolute;
+  transform: translate(-100%, -100%);
+}
+
+.marker__arrow {
+  color: var(--color-accent);
+  font-size: var(--font-size-lg);
+  line-height: 1;
+}
+
+.marker__number {
+  align-items: center;
+  background: var(--color-accent);
+  border-radius: 50%;
+  color: var(--color-accent-text);
+  display: inline-flex;
+  flex-shrink: 0;
+  font-weight: 700;
+  height: var(--space-6);
+  justify-content: center;
+  width: var(--space-6);
+}
+
+.detail-form {
+  border-color: var(--color-accent);
+}
+
+.details {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.detail {
+  align-items: start;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  display: grid;
+  gap: var(--space-3);
+  grid-template-columns: auto minmax(0, 1fr);
+  padding: var(--space-3);
+}
+
+.detail--edited {
+  border-color: var(--color-accent);
+}
+
+.detail__body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.detail__actions {
+  display: flex;
+  gap: var(--space-4);
+  margin-top: var(--space-1);
+}
+
+.quiet {
+  background: none;
+  border: none;
+  color: var(--color-accent);
+  cursor: pointer;
+  font: inherit;
+  font-size: var(--font-size-sm);
+  padding: 0;
+  text-decoration: underline;
+}
+
+.quiet--danger {
+  color: var(--color-text-muted);
+}
+
+.quiet--danger:hover {
+  color: var(--color-danger);
+}

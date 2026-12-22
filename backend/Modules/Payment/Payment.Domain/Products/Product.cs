@@ -9,13 +9,20 @@ public sealed class Product : AggregateRoot
     public string Name { get; private set; }
     public Guid OwnerId { get; private set; }
     public long Price { get; private set; }
+    public DateOnly? OfferedSince { get; private set; }
+    public Guid Version { get; private set; }
 
     private Product()
     {
         Name = null!;
     }
 
-    public Product(Guid entityId, string name, Guid ownerId, long price) : base(Guid.NewGuid())
+    public Product(Guid entityId, string name, Guid ownerId, long price)
+        : this(entityId, name, ownerId, price, DateOnly.FromDateTime(DateTime.UtcNow))
+    {
+    }
+
+    public Product(Guid entityId, string name, Guid ownerId, long price, DateOnly offeredSince) : base(Guid.NewGuid())
     {
         if (entityId == Guid.Empty || ownerId == Guid.Empty)
         {
@@ -34,7 +41,13 @@ public sealed class Product : AggregateRoot
         Name = name;
         OwnerId = ownerId;
         Price = price;
+        OfferedSince = offeredSince;
+        Version = Guid.NewGuid();
     }
+
+    // Two discounts planned at the same moment do not see each other. Both change the version of the product
+    // they share, so only the first one can be saved.
+    internal void MarkDiscountsChanged() => Version = Guid.NewGuid();
 
     public void ChangePrice(Guid ownerId, long price)
     {
