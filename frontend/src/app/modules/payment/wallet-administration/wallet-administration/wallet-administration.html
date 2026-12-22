@@ -1,9 +1,9 @@
 <div class="page-header">
-  <a class="button" routerLink="/payment/administration/refunds">Pregledaj zahteve za povracaj</a>
   <h1>Novčanici turista</h1>
   @if (users.hasValue()) {
     <span class="meta">{{ users.value().totalCount }} turista</span>
   }
+  <a class="button" routerLink="/payment/administration/refunds">Pregledaj zahteve za povraćaj</a>
 </div>
 
 @if (users.error()) {
