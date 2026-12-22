@@ -10,11 +10,12 @@ internal sealed class PurchaseReadRepository : IPurchaseReadRepository
     public PurchaseReadRepository(PaymentDbContext context) { _context = context; }
 
     public Task<bool> HasPurchasedAsync(Guid userId, Guid entityId) => _context.Purchases
-        .AnyAsync(purchase => purchase.UserId == userId && purchase.Items.Any(item => item.EntityId == entityId));
+        .AnyAsync(purchase => purchase.UserId == userId && purchase.Items.Any(item => item.EntityId == entityId && !item.Refunded));
 
     public Task<List<Guid>> GetPurchasedEntityIdsAsync(Guid userId) => _context.Purchases
         .Where(purchase => purchase.UserId == userId)
         .SelectMany(purchase => purchase.Items)
+        .Where(item => !item.Refunded)
         .Select(item => item.EntityId)
         .OrderBy(entityId => entityId)
         .ToListAsync();

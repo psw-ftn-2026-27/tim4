@@ -1,3 +1,4 @@
+using Payment.Domain.Refunds;
 using Payment.Domain.Coupons;
 using Payment.Domain.GiftCards;
 using Payment.Domain.ShoppingCarts;
@@ -19,6 +20,29 @@ public sealed class Purchase : AggregateRoot
     public long Total => _items.Sum(item => item.Price);
 
     private Purchase() { }
+
+    public PurchaseItem GetRefundableItem(Guid buyerId, Guid itemId, DateTime now, bool hasBlockingRequest = false)
+    {
+        if (buyerId != UserId)
+            throw new NotFoundException("Kupovina ne postoji.");
+        var item = _items.SingleOrDefault(item => item.Id == itemId)
+            ?? throw new NotFoundException("Kupljena stavka ne postoji.");
+        var reason = RefundPolicy.UnavailableReason(PurchasedAt, item.Price, item.Refunded, hasBlockingRequest, now);
+        if (reason is not null) throw new DomainException(reason);
+        return item;
+    }
+
+    public PurchaseItem GetItemForRefund(Guid buyerId, Guid itemId)
+    {
+        if (buyerId != UserId) throw new DomainException("Zahtev ne pripada kupcu ove kupovine.");
+        var item = _items.SingleOrDefault(item => item.Id == itemId)
+            ?? throw new NotFoundException("Kupljena stavka ne postoji.");
+        if (item.Refunded || item.Price <= 0)
+            throw new DomainException("Stavka je vec refundirana ili nema placene EC.");
+        return item;
+    }
+
+    public void RefundItem(Guid buyerId, Guid itemId) => GetItemForRefund(buyerId, itemId).MarkRefunded();
 
     internal Purchase(Guid userId, Guid checkoutId, IReadOnlyCollection<OrderItem> items,
         AppliedCoupon? appliedCoupon, AppliedGiftCard? appliedGiftCard, long giftCardDiscount, DateTime purchasedAt)

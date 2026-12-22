@@ -14,6 +14,7 @@ internal static class ShoppingCartSeed
     public static readonly Guid FinishedDiscountBuyer = Guid.Parse("20000000-0000-0000-0000-000000000018");
     public static readonly Guid TwoDiscountsBuyer = Guid.Parse("20000000-0000-0000-0000-000000000019");
     public static readonly ShoppingCart Ready;
+    public static readonly ShoppingCart Repurchase;
     public static readonly ShoppingCart TooExpensive;
     public static readonly ShoppingCart Free;
     public static readonly ShoppingCart MultipleItems;
@@ -32,6 +33,9 @@ internal static class ShoppingCartSeed
     {
         var now = DateTime.UtcNow;
         var today = DateOnly.FromDateTime(now);
+        Repurchase = new ShoppingCart(PurchaseSeed.RefundedBuyer);
+        Repurchase.Add(ProductSeed.ExistingOffer, [], now);
+        Repurchase.PrepareCheckout([ProductSeed.ExistingOffer], [], now);
         Ready = new ShoppingCart(WellKnownUsers.Explorer);
         Ready.Add(ProductSeed.CartOffer, [], now);
         Ready.PrepareCheckout([ProductSeed.CartOffer], [], now);
@@ -79,7 +83,7 @@ internal static class ShoppingCartSeed
         WithFinishedAndActiveDiscount = new ShoppingCart(TwoDiscountsBuyer);
         WithFinishedAndActiveDiscount.Add(ProductSeed.CartOffer, [DiscountSeed.SecondExplorerFinished], now.AddDays(-1));
         WithFinishedAndActiveDiscount.Add(ProductSeed.ExpensiveOffer, [DiscountSeed.ExplorerActive], now);
-        All = [Ready, TooExpensive, Free, MultipleItems, Unprepared, WithCoupon, WithCouponExpiredAfterApplying,
+        All = [Ready, Repurchase, TooExpensive, Free, MultipleItems, Unprepared, WithCoupon, WithCouponExpiredAfterApplying,
             WithUsableGiftCard, WithGiftCard, WithGiftCardExpiredAfterApplying,
             WithActiveDiscount, WithFinishedDiscount, WithFinishedAndActiveDiscount,
             PurchaseSeed.CompletedCart, PurchaseSeed.CouponCart, PurchaseSeed.GiftCardCart,

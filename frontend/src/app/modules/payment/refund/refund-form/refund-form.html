@@ -1,0 +1,53 @@
+@if (error(); as message) {
+  <p class="error" role="alert">{{ message }}</p>
+}
+<form class="stack" (submit)="submit($event)">
+  <div class="field">
+    <label for="refund-reason">Razlog povraćaja</label>
+    <select
+      id="refund-reason"
+      [formField]="fields().reason"
+      [attr.aria-invalid]="
+        (fields().reason().dirty() || fields().reason().touched()) && !fields().reason().valid()
+      "
+    >
+      <option value="">Izaberite razlog</option>
+      <option value="ContentMismatch">Sadržaj ne odgovara opisu</option>
+      <option value="TourCannotBeCompleted">Turu nije moguće završiti</option>
+      <option value="TechnicalProblem">Tehnički problem</option>
+      <option value="PersonalCircumstances" [disabled]="!personalCircumstancesAvailable()">
+        Lične okolnosti
+      </option>
+    </select>
+    @if (fields().reason().dirty() || fields().reason().touched()) {
+      @for (error of fields().reason().errors(); track $index) {
+        <p class="error">{{ error.message }}</p>
+      }
+    }
+    @if (!personalCircumstancesAvailable()) {
+      <p class="meta">Lične okolnosti: {{ personalCircumstancesReason() }}</p>
+    }
+  </div>
+  <div class="field">
+    <label for="refund-description">Opis problema</label>
+    <textarea
+      id="refund-description"
+      rows="5"
+      [formField]="fields().description"
+      [attr.aria-invalid]="
+        (fields().description().dirty() || fields().description().touched()) &&
+        !fields().description().valid()
+      "
+    ></textarea>
+    @if (fields().description().dirty() || fields().description().touched()) {
+      @for (error of fields().description().errors(); track $index) {
+        <p class="error">{{ error.message }}</p>
+      }
+    }
+  </div>
+  <div class="form-actions">
+    <button class="button button--danger" type="submit" [disabled]="pending()">
+      {{ pending() ? 'Slanje…' : 'Podnesi zahtev' }}
+    </button>
+  </div>
+</form>
