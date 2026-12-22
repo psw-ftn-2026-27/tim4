@@ -5,6 +5,7 @@ import { TransactionKind, WalletTransactionDto } from '../../api/payment-api-typ
 
 const KINDS: Record<TransactionKind, { label: string; mark: string }> = {
   Credit: { label: 'Uplata od administratora', mark: '+' },
+  Refund: { label: 'Povracaj EC', mark: '+' },
   Purchase: { label: 'Kupovina', mark: '−' },
   GiftCard: { label: 'Poklon kartica', mark: '🎁' },
 };
@@ -19,8 +20,13 @@ const KINDS: Record<TransactionKind, { label: string; mark: string }> = {
 export class WalletTransactions {
   // Newest first, as the server sends them.
   readonly transactions = input.required<WalletTransactionDto[]>();
+  readonly allowRefund = input(false);
 
   protected readonly kinds = KINDS;
+
+  protected isInflow(kind: TransactionKind): boolean {
+    return kind === 'Credit' || kind === 'Refund';
+  }
 
   // The transactions under their date.
   protected readonly days = computed(() => {

@@ -1,0 +1,36 @@
+:host {
+  display: block;
+}
+
+.risk-summary {
+  padding: var(--space-4);
+  border-left: var(--space-1) solid var(--color-control-border);
+  background: var(--color-muted-bg);
+}
+
+.risk-summary--green {
+  border-color: var(--color-success-text);
+  background: var(--color-success-bg);
+}
+
+.risk-summary--yellow {
+  border-color: var(--color-difficulty-moderate-text);
+  background: var(--color-difficulty-moderate-bg);
+}
+
+.risk-summary--red {
+  border-color: var(--color-danger);
+  background: var(--color-difficulty-hard-bg);
+}
+
+.text {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.conversation__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}

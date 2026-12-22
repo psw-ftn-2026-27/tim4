@@ -1,0 +1,35 @@
+<a class="back-link" routerLink="/payment">← Novčanik</a>
+<div class="page-header"><h1>Zahtev za povraćaj</h1></div>
+@if (item.error()) {
+  <div class="state state--error" role="alert">
+    <strong>{{ serverMessage(item.error(), 'Podaci o kupovini nisu učitani.') }}</strong>
+    <button class="button" type="button" (click)="item.reload()">Pokušaj ponovo</button>
+  </div>
+} @else if (!item.hasValue()) {
+  <p class="state" role="status">Učitavanje kupljene ture…</p>
+} @else {
+  <section class="card stack">
+    <h2>{{ item.value().name }}</h2>
+    <p>
+      <span class="badge badge--ec">{{ number(item.value().paidAmount) }} EC plaćeno</span>
+    </p>
+    <p class="meta">Kupljeno: {{ dateTime(item.value().purchasedAt) }}</p>
+    <p class="meta">Rok za zahtev: {{ dateTime(item.value().requestDeadline) }}</p>
+  </section>
+  @if (!item.value().canRequest) {
+    <p class="state" role="status">{{ item.value().unavailableReason }}</p>
+  } @else {
+    <p class="meta">
+      Podnošenje zahteva ne menja stanje novčanika niti pristup turi. Administrator odlučuje o
+      povraćaju.
+    </p>
+    <app-refund-form
+      [fields]="fields"
+      [pending]="pending()"
+      [error]="error()"
+      [personalCircumstancesAvailable]="item.value().personalCircumstancesAvailable"
+      [personalCircumstancesReason]="item.value().personalCircumstancesUnavailableReason"
+      (save)="save()"
+    />
+  }
+}

@@ -12,6 +12,8 @@ public sealed class WalletTransaction : Entity
     public Guid? PurchaseId { get; private set; }
     public Guid? EntityId { get; private set; }
     public Guid? GiftCardId { get; private set; }
+    public Guid? RefundRequestId { get; private set; }
+    public Guid? PurchaseItemId { get; private set; }
     public Guid? CancelledByAdministratorId { get; private set; }
     public DateTime? CancelledAt { get; private set; }
 
@@ -55,6 +57,22 @@ public sealed class WalletTransaction : Entity
     }
 
     public TransactionStatus GetStatus() => GetStatus(CancelledAt);
+
+    internal WalletTransaction(Guid requestId, Guid purchaseId, Guid itemId, Guid entityId, long amount,
+        Guid administratorId, DateTime now) : base(Guid.NewGuid())
+    {
+        if (requestId == Guid.Empty || purchaseId == Guid.Empty || itemId == Guid.Empty || entityId == Guid.Empty
+            || amount <= 0 || administratorId == Guid.Empty)
+            throw new DomainException("Povracaj mora da ima zahtev, kupljenu stavku, administratora i pozitivan iznos.");
+        RefundRequestId = requestId;
+        PurchaseId = purchaseId;
+        PurchaseItemId = itemId;
+        EntityId = entityId;
+        Amount = amount;
+        AdministratorId = administratorId;
+        SubmittedAt = now;
+        Kind = TransactionKind.Refund;
+    }
 
     public static TransactionStatus GetStatus(DateTime? cancelledAt) => cancelledAt is null
         ? TransactionStatus.Available : TransactionStatus.Cancelled;

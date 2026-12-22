@@ -24,6 +24,9 @@ internal static class PurchaseSeed
     public static readonly ShoppingCart GiftCardCart;
     public static readonly Wallet GiftCardWallet;
     public static readonly Purchase CompletedWithGiftCard;
+    public static readonly Guid RefundedBuyer = Guid.Parse("20000000-0000-0000-0000-000000000022");
+    public static readonly Wallet RefundedWallet;
+    public static readonly Purchase RefundedPurchase;
     public static readonly Guid ReviewedOfferBuyer = Guid.Parse("20000000-0000-0000-0000-000000000020");
     public static readonly Guid ReviewedOffersBuyer = Guid.Parse("20000000-0000-0000-0000-000000000021");
     public static readonly ShoppingCart ReviewedOfferCart;
@@ -75,6 +78,13 @@ internal static class PurchaseSeed
         GiftCardWallet.Credit(100, WellKnownUsers.Administrator, now.AddHours(-1));
         CompletedWithGiftCard = new Purchasing().Complete(GiftCardCart, GiftCardWallet, giftCardCheckout, null,
             RedeemedGiftCard, GiftCardCart.TotalToPay, [], now);
+        var refundCart = new ShoppingCart(RefundedBuyer);
+        refundCart.Add(ProductSeed.ExistingOffer, [], now);
+        var refundCheckout = refundCart.PrepareCheckout([ProductSeed.ExistingOffer], [], now);
+        RefundedWallet = new Wallet(RefundedBuyer);
+        RefundedWallet.Credit(100, WellKnownUsers.Administrator, now.AddHours(-1));
+        RefundedPurchase = new Purchasing().Complete(refundCart, RefundedWallet, refundCheckout, null, null,
+            refundCart.TotalToPay, [], now);
         ReviewedOfferCart = new ShoppingCart(ReviewedOfferBuyer);
         ReviewedOfferCart.Add(ProductSeed.ReviewedOfferWithShortHistory, [], now.AddDays(-21));
         var checkoutBefore = ReviewedOfferCart.PrepareCheckout([ProductSeed.ReviewedOfferWithShortHistory], [],
@@ -103,6 +113,6 @@ internal static class PurchaseSeed
         CompletedDuringDiscount = new Purchasing().Complete(ReviewedOffersCart, ReviewedOffersWallet, checkoutDuring,
             null, null, ReviewedOffersCart.TotalToPay, [], now.AddDays(-18));
         All = [Completed, CompletedFree, CompletedWithCoupon, CompletedWithGiftCard, CompletedBeforeDiscount,
-            CompletedDuringDiscountWithCoupon, CompletedDuringDiscount];
+            CompletedDuringDiscountWithCoupon, CompletedDuringDiscount, RefundedPurchase];
     }
 }

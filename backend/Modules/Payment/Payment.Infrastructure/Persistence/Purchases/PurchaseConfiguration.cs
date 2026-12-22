@@ -29,6 +29,7 @@ internal static class PurchaseConfiguration
     {
         builder.ToTable("PurchaseItems");
         builder.Property(item => item.Id).ValueGeneratedNever();
-        builder.HasIndex(item => new { item.BuyerId, item.EntityId }).IsUnique();
+        builder.HasIndex(item => new { item.BuyerId, item.EntityId }).IsUnique()
+            .HasFilter("\"Refunded\" = FALSE");
     }
 }

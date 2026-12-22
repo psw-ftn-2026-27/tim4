@@ -53,6 +53,6 @@ internal static class WalletSeed
             MultiItemWallet, CouponBuyerWalletWithDiscountedPrice, ExpiredCouponBuyerWallet, PurchaseSeed.CouponWallet,
             GiftCardSeed.GiverWallet, AppliedGiftCardBuyerWithPriceToPay, ExpiredGiftCardBuyerWithFullPrice,
             PurchaseSeed.GiftCardWallet, PurchaseSeed.GiftCardGiverWallet, PurchaseSeed.ReviewedOfferWallet,
-            PurchaseSeed.ReviewedOffersWallet, FinishedDiscountBuyerWithFullPrice];
+            PurchaseSeed.ReviewedOffersWallet, FinishedDiscountBuyerWithFullPrice, PurchaseSeed.RefundedWallet];
     }
 }

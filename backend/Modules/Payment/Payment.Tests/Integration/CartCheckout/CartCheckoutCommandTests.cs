@@ -17,6 +17,30 @@ public sealed class CartCheckoutCommandTests : BaseIntegrationTest
     public CartCheckoutCommandTests(PaymentApiFactory factory) : base(factory) { }
 
     [Fact]
+    public async Task A_refunded_tour_can_be_bought_again_without_overwriting_the_original_purchase()
+    {
+        var buyer = PurchaseSeed.RefundedBuyer;
+        var client = Factory.CreateClientFor(buyer, "explorer");
+        var cart = ShoppingCartSeed.Repurchase;
+
+        var response = await client.PostAsJsonAsync($"/api/payment/cart/checkouts/{cart.CheckoutId}/confirm",
+            new ConfirmCheckoutDto(cart.TotalToPay));
+
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+        var newId = await response.Content.ReadFromJsonAsync<Guid>();
+        using var context = Factory.CreateContext<PaymentDbContext>();
+        var purchases = await context.Purchases.Include(p => p.Items).Where(p => p.UserId == buyer).ToListAsync();
+        purchases.Should().HaveCount(2);
+        purchases.Single(p => p.Id == PurchaseSeed.RefundedPurchase.Id).Items.Single().Refunded.Should().BeTrue();
+        var item = purchases.Single(p => p.Id == newId).Items.Single();
+        item.EntityId.Should().Be(ProductSeed.ExistingOffer.EntityId);
+        item.Refunded.Should().BeFalse();
+        var wallet = await context.Wallets.Include(w => w.Transactions).SingleAsync(w => w.UserId == buyer);
+        wallet.Balance.Should().Be(PurchaseSeed.RefundedWallet.Balance - cart.TotalToPay);
+        wallet.Transactions.Should().ContainSingle(t => t.PurchaseId == newId && t.Amount == item.Price);
+    }
+
+    [Fact]
     public async Task A_missing_cart_cannot_be_prepared_and_is_not_created()
     {
         var userId = Guid.NewGuid();

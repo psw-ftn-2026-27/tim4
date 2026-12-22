@@ -1,0 +1,4 @@
+:host { display: block; }
+.period, .metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); gap: var(--space-4); }
+.metrics { margin-top: var(--space-5); }
+.metric { font-size: 1.5rem; font-weight: 700; margin-top: var(--space-3); }

@@ -1,0 +1,36 @@
+<a class="back-link" routerLink="/payment/administration/refunds">Zahtevi za povraćaj</a>
+<div class="page-header"><h1>Statistika povraćaja</h1></div>
+<form class="card stack" (submit)="show($event)">
+  <p class="meta">Period obuhvata datum podnošenja zahteva, uključujući oba izabrana dana (UTC). Stanja i odluke su trenutni.</p>
+  <div class="period">
+    <div class="field">
+      <label for="statistics-from">Od</label>
+      <input id="statistics-from" type="date" [formField]="period.from" />
+      @if (period.from().touched() || period.from().dirty()) {
+        @for (error of period.from().errors(); track $index) { <p class="error">{{ error.message }}</p> }
+      }
+    </div>
+    <div class="field">
+      <label for="statistics-to">Do</label>
+      <input id="statistics-to" type="date" [formField]="period.to" />
+      @if (period.to().touched() || period.to().dirty()) {
+        @for (error of period.to().errors(); track $index) { <p class="error">{{ error.message }}</p> }
+      }
+    </div>
+  </div>
+  @if (statistics.error()) { <p class="error" role="alert">{{ serverMessage(statistics.error(), 'Statistika nije učitana.') }}</p> }
+  <div class="form-actions"><button class="button button--primary" type="submit" [disabled]="statistics.isLoading()">Prikaži statistiku</button></div>
+</form>
+@if (statistics.isLoading()) {
+  <p class="state" role="status">Učitavanje statistike…</p>
+} @else if (statistics.hasValue() && !statistics.error()) {
+  <div class="metrics">
+    <section class="card"><h2>Ukupno zahteva</h2><p class="metric">{{ number(statistics.value().total) }}</p></section>
+    <section class="card"><h2>Na čekanju</h2><p class="metric">{{ number(statistics.value().pending) }}</p></section>
+    <section class="card"><h2>Odobreno</h2><p class="metric">{{ number(statistics.value().approved) }}</p></section>
+    <section class="card"><h2>Odbijeno</h2><p class="metric">{{ number(statistics.value().rejected) }}</p></section>
+    <section class="card"><h2>Vraćeno EC</h2><p class="metric">{{ number(statistics.value().returnedEc) }} EC</p></section>
+    <section class="card"><h2>Prosečna obrada</h2><p class="metric">{{ statistics.value().averageProcessingHours === null ? 'Nema završenih zahteva' : number(statistics.value().averageProcessingHours!) + ' h' }}</p></section>
+  </div>
+  @if (statistics.value().total === 0) { <p class="state">Nema zahteva podnetih u izabranom periodu.</p> }
+}

@@ -13,4 +13,8 @@ public sealed record WalletTransactionDto(
     TransactionKind Kind,
     Guid? PurchaseId,
     Guid? EntityId,
-    Guid? GiftCardId);
+    Guid? GiftCardId,
+    string? PurchaseItemName = null,
+    Guid? PurchaseItemId = null,
+    Guid? RefundRequestId = null,
+    string? RefundUnavailableReason = null);
