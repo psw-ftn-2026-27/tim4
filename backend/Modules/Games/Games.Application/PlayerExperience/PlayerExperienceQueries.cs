@@ -1,3 +1,4 @@
+using Games.Application.Badges;
 using Games.Application.Experience;
 using Games.Domain.Experience;
 using Shared.Domain;
@@ -7,10 +8,12 @@ namespace Games.Application.PlayerExperience;
 public sealed class PlayerExperienceQueries
 {
     private readonly IEarnedXpReadRepository _repository;
+    private readonly IBadgeReadRepository _badges;
 
-    public PlayerExperienceQueries(IEarnedXpReadRepository repository)
+    public PlayerExperienceQueries(IEarnedXpReadRepository repository, IBadgeReadRepository badges)
     {
         _repository = repository;
+        _badges = badges;
     }
 
     public Task<TotalXpDto> GetTotalXpAsync(Guid userId)
@@ -33,5 +36,10 @@ public sealed class PlayerExperienceQueries
         var thresholds = TitleProgress.Thresholds.Select(title => new TitleThresholdDto(title.Title, title.RequiredXp)).ToList();
         return new TitleProgressDto(titles.TotalXp, titles.CurrentTitle, titles.CurrentTitleXp, titles.NextTitle,
             titles.NextTitleXp, history, thresholds);
+    }
+
+    public Task<List<BadgeDto>> GetBadgesAsync(Guid userId)
+    {
+        return _badges.GetByUserAsync(userId);
     }
 }

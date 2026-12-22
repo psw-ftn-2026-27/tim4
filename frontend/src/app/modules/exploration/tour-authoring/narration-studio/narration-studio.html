@@ -1,0 +1,103 @@
+<div class="page--narrow stack">
+  <a
+    class="back-link"
+    [routerLink]="['/exploration/mine', id(), 'key-points', keyPointId(), 'narration']"
+    >← Priča tačke</a
+  >
+
+  @if (keyPoint.error() || narrations.error()) {
+    <div class="state state--error" role="alert">
+      <strong>Studio nije učitan.</strong>
+      <button class="button" type="button" (click)="keyPoint.reload(); narrations.reload()">
+        Pokušaj ponovo
+      </button>
+    </div>
+  } @else if (!keyPoint.hasValue() || !narrations.hasValue()) {
+    <p class="state" role="status">Učitavanje studija…</p>
+  } @else {
+    <div class="page-header">
+      <h1>Snimanje priče: {{ keyPoint.value().keyPointName }}</h1>
+    </div>
+
+    @if (!isDraft()) {
+      <p class="state">Priča može da se snima samo dok je tura u pripremi.</p>
+    } @else if (isFull()) {
+      <p class="state">
+        Tačka već ima {{ maxTakes }} verzija priče. Uklonite neku da biste snimili novu.
+      </p>
+    } @else {
+      <section class="card stack">
+        <h2>Snimak</h2>
+        <app-audio-recorder
+          [maxSeconds]="recorderSeconds"
+          (recorded)="useRecording($event)"
+          (recordingChange)="onRecordingChange($event)"
+          (failed)="recorderError.set($event)"
+        />
+        <p class="meta">Snimanje staje samo posle 2 minuta. Novi snimak zamenjuje prethodni.</p>
+        @if (recorderError(); as message) {
+          <p class="error" role="alert">⚠ {{ message }}</p>
+        }
+
+        @if (last(); as sound) {
+          <app-audio-waveform
+            [peaks]="sound.peaks"
+            [duration]="sound.duration"
+            [progress]="progress()"
+            (seek)="seekTo.set($event)"
+          />
+          <app-audio-player
+            [src]="sound.src"
+            [seekTo]="seekTo()"
+            (positionChange)="progress.set($event)"
+          />
+          <p class="meta">Trajanje: {{ seconds(sound.duration) }}</p>
+          <div class="form-actions">
+            <button
+              class="button"
+              type="button"
+              [disabled]="pending() || recording()"
+              (click)="discard()"
+            >
+              Odbaci snimak
+            </button>
+          </div>
+        }
+      </section>
+
+      <form class="card stack" novalidate (submit)="save($event)">
+        <div class="field">
+          <label for="studio-transcript">Tekst priče</label>
+          <textarea
+            id="studio-transcript"
+            rows="5"
+            [formField]="form.transcript"
+            [attr.aria-invalid]="
+              (form.transcript().dirty() || form.transcript().touched()) &&
+              form.transcript().errors().length > 0
+            "
+          ></textarea>
+          <p class="meta">Turisti ga čitaju kada ne mogu da slušaju.</p>
+          @if (form.transcript().dirty() || form.transcript().touched()) {
+            @for (message of form.transcript().errors(); track $index) {
+              <p class="error">{{ message.message }}</p>
+            }
+          }
+        </div>
+
+        <div class="form-actions">
+          <button
+            class="button button--primary"
+            type="submit"
+            [disabled]="pending() || recording() || last() === null"
+          >
+            Sačuvaj verziju
+          </button>
+        </div>
+        @if (error(); as message) {
+          <p class="error" role="alert">⚠ {{ message }}</p>
+        }
+      </form>
+    }
+  }
+</div>

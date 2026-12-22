@@ -1,0 +1,33 @@
+<article class="card stack" [class.take-preview--active]="isActive()">
+  <div class="take-preview__header">
+    <h2>Verzija {{ number() }}</h2>
+    @if (isActive()) {
+      <span class="badge badge--success">✓ Aktivna</span>
+    }
+  </div>
+  <p class="meta">{{ details() }}</p>
+
+  @if (failed()) {
+    <p class="error" role="alert">
+      ⚠ Talasni oblik nije moguće prikazati, ali verzija može da se sluša.
+    </p>
+  } @else if (sound(); as decoded) {
+    <app-audio-waveform
+      [peaks]="decoded.peaks"
+      [duration]="decoded.duration"
+      [range]="range()"
+      [progress]="progress()"
+      (seek)="seekTo.set($event)"
+    />
+  } @else {
+    <p class="meta" role="status">Učitavanje talasnog oblika…</p>
+  }
+  <app-audio-player
+    [src]="audioAddress()"
+    [range]="range()"
+    [seekTo]="seekTo()"
+    (positionChange)="progress.set($event)"
+  />
+
+  <p class="take-preview__transcript">{{ take().transcript }}</p>
+</article>

@@ -102,6 +102,12 @@
   white-space: nowrap;
 }
 
+.tour__price {
+  align-items: flex-end;
+  display: flex;
+  flex-direction: column;
+}
+
 .price {
   color: var(--color-ec-text);
   font-size: var(--font-size-xl);

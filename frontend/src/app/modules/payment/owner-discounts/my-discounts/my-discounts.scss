@@ -10,3 +10,8 @@
 .state {
   margin: 0;
 }
+
+// The actions of all rows line up: every button is as wide as its column.
+.col-actions .button {
+  width: 100%;
+}

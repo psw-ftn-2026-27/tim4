@@ -1,0 +1,14 @@
+:host {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+// In a table row the question and its two buttons stay on one line, as on the quiz tab.
+.confirm {
+  flex-wrap: nowrap;
+}
+
+.confirm .button {
+  flex: 0 0 auto;
+}

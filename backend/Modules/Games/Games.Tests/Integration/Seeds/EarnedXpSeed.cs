@@ -9,6 +9,8 @@ internal static class EarnedXpSeed
     public static readonly EarnedXp SecondExplorerQuizAward;
     public static readonly EarnedXp ExplorerSocialAward;
     public static readonly EarnedXp SecondExplorerSocialAward;
+    public static readonly EarnedXp ExplorerBridgeHuntAward;
+    public static readonly EarnedXp SecondExplorerBridgeHuntAward;
 
     static EarnedXpSeed()
     {
@@ -25,8 +27,17 @@ internal static class EarnedXpSeed
             run.ChallengeId, run.AwardedXp, run.SolvedAt!.Value);
         SecondExplorerSocialAward = new EarnedXp(WellKnownUsers.SecondExplorer, XpSource.Social,
             run.ChallengeId, run.AwardedXp, run.SolvedAt!.Value);
+
+        var bridge = TreasureHuntSeed.PublishedBridgeHunt;
+        var explorerHuntAttempt = TreasureHuntAttemptSeed.ExplorerBridgeAttemptCompletedInNinetyMinutes;
+        ExplorerBridgeHuntAward = new EarnedXp(explorerHuntAttempt.UserId, XpSource.TreasureHunt,
+            explorerHuntAttempt.HuntId, bridge.XpReward, explorerHuntAttempt.CompletedAt!.Value);
+        var secondExplorerHuntAttempt = TreasureHuntAttemptSeed.SecondExplorerBridgeAttemptCompletedInFortyFiveMinutes;
+        SecondExplorerBridgeHuntAward = new EarnedXp(secondExplorerHuntAttempt.UserId, XpSource.TreasureHunt,
+            secondExplorerHuntAttempt.HuntId, bridge.XpReward, secondExplorerHuntAttempt.CompletedAt!.Value);
     }
 
     public static EarnedXp[] All =>
-        [SecondExplorerLocationAward, SecondExplorerQuizAward, ExplorerSocialAward, SecondExplorerSocialAward];
+        [SecondExplorerLocationAward, SecondExplorerQuizAward, ExplorerSocialAward, SecondExplorerSocialAward,
+            ExplorerBridgeHuntAward, SecondExplorerBridgeHuntAward];
 }

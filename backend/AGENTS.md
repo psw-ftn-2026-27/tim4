@@ -22,13 +22,15 @@ backend/
     Shared.Domain/                 Entity, AggregateRoot, PageResult,
                                    DomainException, NotFoundException,
                                    ImageFile (JPEG/PNG, at most 5 MB,
-                                   metadata removed)                         [platform]
+                                   metadata removed), SpeechVoice            [platform]
     Shared.Domain.Tests/           Unit/ tests of Shared.Domain              [platform]
-    Shared.Application/            IImageStorage                             [platform]
+    Shared.Application/            IImageStorage, ISpeechSynthesizer         [platform]
     Shared.Api/                    ClaimsPrincipal.GetUserId()               [platform]
     Shared.Infrastructure/         AddModuleDbContext (Npgsql, schema-per-
                                    module, per-schema migrations history),
-                                   disk IImageStorage, AddImageStorage       [platform]
+                                   disk IImageStorage, AddImageStorage,
+                                   Azure and silent ISpeechSynthesizer,
+                                   AddSpeechSynthesis                        [platform]
     Shared.Tests/                  ExplorerApiFactory (per-assembly test DB and
                                    image folder, reseed, test JWTs),
                                    WellKnownUsers                            [platform]
@@ -263,6 +265,27 @@ required, and deleting images no longer used, are decisions of the module. Integ
 tests write images to a temporary folder set by `ExplorerApiFactory`, not to
 `Host.Api/images/`.
 
+## Speech synthesis
+
+A module that turns text into speech injects `ISpeechSynthesizer` from `Shared.Application`
+(like a repository) and calls `SynthesizeAsync(text, voiceCode, speed)`. It gets back
+`SynthesizedSpeech`: the audio bytes and their duration in seconds. The module stores the bytes
+with its own audio storage and keeps the address, as with an uploaded recording.
+
+The voices are `SpeechVoice.All` in `Shared.Domain`: our own codes (`sr-zenski`, `sr-muski`) with
+a Serbian name to show the author. A module stores the code, never the service's voice name, and
+its domain checks `SpeechVoice.IsKnown(code)` and the speed between `SpeechVoice.MinimumSpeed`
+and `MaximumSpeed` (1 is normal) before calling the synthesizer.
+
+With a key in `Speech:Key` the speech comes from Azure AI Speech (Serbian, Latin script, MP3),
+called over its REST API with `HttpClient`, so there is no SDK package. Without a key a silent
+stand-in returns WAV silence about as long as the text would take to say, so local work, CI and
+integration tests run without an account; integration tests always get the stand-in, even when
+the machine has a key. A failed call to the service is an ordinary 500. The key never goes into
+`appsettings*.json`: locally it is a user secret
+(`dotnet user-secrets set "Speech:Key" "<key>" --project Host.Api`, plus `Speech:Region` if the
+resource is not in `westeurope`); in Docker it is `SPEECH_KEY` in `.env`.
+
 ## Events
 
 There are none. Modules communicate synchronously through `I<Name>Api` in `Contracts`.
@@ -288,6 +311,33 @@ guide, with examples, is `backend/Modules/Jobs/README.md`.
 
 A module sends a mail through `IMailSender` in `Mail.Contracts`, never with its own SMTP code;
 the guide is `backend/Modules/Mail/README.md`.
+
+A module notifies a user through `INotificationsApi` in `Notifications.Contracts`, never with
+its own storage or display of notifications; the guide is `backend/Modules/Notifications/README.md`.
+
+## Live delivery (SignalR)
+
+The server pushes to the browser only through a SignalR hub, and today there is one:
+`NotificationsHub` in `Notifications.Api`, mapped by `Host.Api` at `/api/notifications/hub`.
+A hub is an entry point like a controller, not a command or a query: it is marked
+`[Authorize]`, holds no state, reads no database, and sends a signal without data, after
+which the client reads through the existing queries. SignalR identifies a connection's user
+by the same claim `User.GetUserId()` reads, so `Clients.User(id)` reaches every open
+connection of that user and nobody else; a user ID sent by the client is never trusted.
+A browser cannot set a header on a WebSocket connection, so `Host.Api` reads the JWT from
+the `access_token` query parameter, and only for the hub's path; every other request still
+needs the `Authorization` header.
+
+An application service that must push asks through a port interface declared in its
+`Application` (`ILiveNotifications`), because `Application` must not name ASP.NET types
+such as `IHubContext`. The adapter implementing that port is the one exception to
+"implemented in `Infrastructure`": it lives in `<Name>.Api`, next to its hub, because only
+`Api` may name ASP.NET types, and it is registered in `Add<Name>Controllers`. The service
+calls the port after `SaveChangesAsync`. The adapter catches and logs any exception, so a
+failed live delivery never fails the command; the data is already saved and the client
+sees it on its next read. The adapter is a thin wrapper and gets no test of its own; the
+module's integration tests connect to the hub with `Microsoft.AspNetCore.SignalR.Client`
+over the test server and pass the token in the query string, as a browser does.
 
 ## Controllers
 

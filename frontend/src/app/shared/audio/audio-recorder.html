@@ -1,0 +1,19 @@
+<button
+  type="button"
+  class="button"
+  [class.button--primary]="!recording()"
+  [disabled]="starting()"
+  (click)="toggle()"
+>
+  {{ recording() ? 'Zaustavi' : 'Snimi' }}
+</button>
+<div
+  class="meter"
+  role="meter"
+  aria-label="Jačina zvuka"
+  aria-valuemin="0"
+  aria-valuemax="100"
+  [attr.aria-valuenow]="percent()"
+>
+  <span class="meter__fill" [style.width.%]="percent()"></span>
+</div>

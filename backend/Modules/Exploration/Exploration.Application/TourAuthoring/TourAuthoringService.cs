@@ -1,4 +1,5 @@
 using AutoMapper;
+using Exploration.Application.KeyPointNarrations;
 using Exploration.Application.Tours;
 using Exploration.Domain.Tours;
 using Games.Contracts;
@@ -14,15 +15,19 @@ public sealed class TourAuthoringService
     private readonly IMapper _mapper;
     private readonly IPaymentApi _paymentApi;
     private readonly IGamesApi _gamesApi;
+    private readonly IKeyPointNarrationRepository _narrationRepository;
+    private readonly TourPublishing _tourPublishing;
 
     public TourAuthoringService(ITourRepository tourRepository, IUnitOfWork unitOfWork, IMapper mapper, IPaymentApi paymentApi,
-        IGamesApi gamesApi)
+        IGamesApi gamesApi, IKeyPointNarrationRepository narrationRepository, TourPublishing tourPublishing)
     {
         _tourRepository = tourRepository;
         _unitOfWork = unitOfWork;
         _mapper = mapper;
         _paymentApi = paymentApi;
         _gamesApi = gamesApi;
+        _narrationRepository = narrationRepository;
+        _tourPublishing = tourPublishing;
     }
 
     public async Task<TourDto> CreateAsync(Guid authorId, CreateTourDto dto)
@@ -49,8 +54,9 @@ public sealed class TourAuthoringService
         var tour = await GetOwnedTourAsync(tourId, authorId);
         var pricing = new TourPricing(dto.PricingType, dto.PricingAmount);
         var availableChallenges = await FindAvailableChallengesAsync(tour);
+        var narrations = await _narrationRepository.GetByTourAsync(tour.Id);
 
-        tour.Publish(pricing, availableChallenges);
+        _tourPublishing.Publish(tour, narrations, pricing, availableChallenges);
         await _paymentApi.CreateProductAsync(new CreateProductRequest(tour.Id, tour.Name, tour.AuthorId, pricing.PriceInEc()));
         await _unitOfWork.SaveChangesAsync();
     }

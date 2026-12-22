@@ -1,0 +1,14 @@
+.take-preview--active {
+  border-color: var(--color-accent);
+}
+
+.take-preview__header {
+  align-items: center;
+  display: flex;
+  gap: var(--space-2);
+  justify-content: space-between;
+}
+
+.take-preview__transcript {
+  white-space: pre-line;
+}

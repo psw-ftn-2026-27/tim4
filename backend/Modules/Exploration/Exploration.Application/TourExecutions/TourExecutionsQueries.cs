@@ -1,5 +1,7 @@
 using Exploration.Application.Tours;
 using Exploration.Domain.TourExecutions;
+using Exploration.Domain.Tours;
+using Games.Contracts;
 using Shared.Domain.Exceptions;
 
 namespace Exploration.Application.TourExecutions;
@@ -10,15 +12,17 @@ public sealed class TourExecutionsQueries
     private readonly ITourExecutionReadRepository _executionReadRepository;
     private readonly ITourRepository _tourRepository;
     private readonly DetailFindingOverview _detailFindingOverview;
+    private readonly IGamesApi _gamesApi;
 
     public TourExecutionsQueries(ITourExecutionRepository executionRepository,
         ITourExecutionReadRepository executionReadRepository, ITourRepository tourRepository,
-        DetailFindingOverview detailFindingOverview)
+        DetailFindingOverview detailFindingOverview, IGamesApi gamesApi)
     {
         _executionRepository = executionRepository;
         _executionReadRepository = executionReadRepository;
         _tourRepository = tourRepository;
         _detailFindingOverview = detailFindingOverview;
+        _gamesApi = gamesApi;
     }
 
     // Null when the tourist has no tour in progress.
@@ -31,9 +35,14 @@ public sealed class TourExecutionsQueries
         }
 
         var tour = await GetExecutedTourAsync(execution);
-        var keyPoints = tour.KeyPoints
-            .Select(keyPoint => new ActiveKeyPointDto(keyPoint.Id, keyPoint.Name, keyPoint.Latitude, keyPoint.Longitude))
-            .ToList();
+        var keyPoints = new List<ActiveKeyPointDto>();
+        foreach (var keyPoint in tour.KeyPoints)
+        {
+            var state = StoryStateOf(execution, keyPoint);
+            // Only a locked chapter shows its challenge, so only for it Games is asked for the name.
+            var challenge = state == StoryState.Locked ? await DescribeAsync(keyPoint) : null;
+            keyPoints.Add(new ActiveKeyPointDto(keyPoint.Id, keyPoint.Name, keyPoint.Latitude, keyPoint.Longitude, state, challenge));
+        }
         var nextKeyPointId = execution.NextKeyPointId(keyPoints.Select(keyPoint => keyPoint.Id).ToList());
         return new ActiveTourDto(execution.Id, tour.TourId, tour.TourName, keyPoints, nextKeyPointId,
             execution.ReachedKeyPointCount, ReachedKeyPoints(execution, tour));
@@ -82,6 +91,33 @@ public sealed class TourExecutionsQueries
             ?? throw new NotFoundException($"Tour {execution.TourId} does not exist.");
     }
 
+    private static StoryState StoryStateOf(TourExecution execution, ExecutedKeyPointDto keyPoint)
+    {
+        if (!execution.HasReached(keyPoint.Id))
+        {
+            return StoryState.NotReached;
+        }
+        if (keyPoint.Challenge is null)
+        {
+            return StoryState.NoChallenge;
+        }
+        return execution.HasUnlocked(keyPoint.Id) ? StoryState.Unlocked : StoryState.Locked;
+    }
+
+    // Availability is asked by ID, as when the story is unlocked, so the screen and the unlocking never
+    // disagree. The name comes from the same search as when the challenge was bound, so the contract
+    // with Games stays as it is; an active challenge moved away from the key point keeps no name.
+    private async Task<KeyPointChallengeDto> DescribeAsync(ExecutedKeyPointDto keyPoint)
+    {
+        var bound = keyPoint.Challenge!;
+        var challenge = new KeyPointChallenge(bound.Kind, bound.ChallengeId);
+        var isActive = await _gamesApi.IsChallengeActiveAsync(GamesChallenges.ToChallengeReference(challenge));
+        var nearby = await _gamesApi.FindActiveChallengesNearAsync(
+            keyPoint.Latitude, keyPoint.Longitude, KeyPointChallenge.MaximumDistanceInMeters);
+        var found = nearby.FirstOrDefault(near => GamesChallenges.ToKeyPointChallenge(near.Challenge) == challenge);
+        return bound with { Name = found?.Name, IsAvailable = isActive };
+    }
+
     // Key points are reached in tour order, so tour order is also the order they were reached in.
     private static List<ReachedKeyPointDto> ReachedKeyPoints(TourExecution execution, ExecutedTourDto tour)
     {
@@ -90,7 +126,8 @@ public sealed class TourExecutionsQueries
             .Select(keyPoint => new ReachedKeyPointDto(
                 keyPoint.Id,
                 keyPoint.Name,
-                keyPoint.Secret,
+                // The story of a key point with a challenge is revealed only once the tourist unlocks it.
+                StoryStateOf(execution, keyPoint) == StoryState.Locked ? null : keyPoint.Secret,
                 keyPoint.ImageAddress,
                 keyPoint.Details
                     .Select(detail => new ReachedKeyPointDetailDto(

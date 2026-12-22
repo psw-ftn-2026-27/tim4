@@ -3,12 +3,13 @@ using Exploration.Domain.Tours;
 namespace Exploration.Domain.TourExecutions;
 
 // Checking the tourist's position needs the tour's key points and the session, so the rule lives
-// here and not in one of the two aggregates.
+// here and not in one of the two aggregates. isChallengeSolved tells whether the challenge of the next
+// key point is solved, as Games reports it; it is ignored for a key point without a challenge.
 public sealed class TourWalking
 {
     private const double ProximityInMeters = 50;
 
-    public PositionCheckOutcome CheckPosition(Tour tour, TourExecution execution, Location position, DateTime now)
+    public PositionCheckOutcome CheckPosition(Tour tour, TourExecution execution, Location position, bool isChallengeSolved, DateTime now)
     {
         execution.RecordActivity(now);
 
@@ -20,7 +21,8 @@ public sealed class TourWalking
         }
 
         var isLast = nextKeyPoint.Id == keyPointIds[^1];
-        execution.ReachKeyPoint(nextKeyPoint.Id, isLast, now);
+        bool? wasChallengeSolved = nextKeyPoint.Challenge is null ? null : isChallengeSolved;
+        execution.ReachKeyPoint(nextKeyPoint.Id, wasChallengeSolved, isLast, now);
         return isLast ? PositionCheckOutcome.CompletedTour : PositionCheckOutcome.ReachedKeyPoint;
     }
 }

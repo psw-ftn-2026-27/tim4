@@ -90,4 +90,21 @@ public sealed class PlayerExperienceQueryTests : BaseIntegrationTest
 
         response.StatusCode.Should().Be(expected);
     }
+
+    [Fact]
+    public async Task Explorer_sees_only_their_own_badges_with_name_image_place_and_hunt()
+    {
+        var userId = WellKnownUsers.Explorer;
+        using var client = Factory.CreateClientFor(userId, "explorer");
+        var expected = BadgeSeed.All.Where(badge => badge.UserId == userId)
+            .OrderByDescending(badge => badge.AwardedAt)
+            .Select(badge => new BadgeDto(badge.Id, badge.Name(), badge.Place.ImageUrl(), badge.Place.Value,
+                badge.HuntId, badge.HuntName, badge.AwardedAt));
+
+        using var response = await client.GetAsync($"{Url}/badges");
+
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+        var badges = await response.Content.ReadFromJsonAsync<List<BadgeDto>>(JsonOptions);
+        badges.Should().Equal(expected);
+    }
 }

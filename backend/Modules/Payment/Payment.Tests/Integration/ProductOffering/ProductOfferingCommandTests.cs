@@ -102,6 +102,7 @@ public sealed class ProductOfferingCommandTests : BaseIntegrationTest
         product.Name.Should().Be(request.Name);
         product.OwnerId.Should().Be(request.OwnerId);
         product.Price.Should().Be(request.Price);
+        product.OfferedSince.Should().Be(DateOnly.FromDateTime(DateTime.UtcNow));
     }
 
     [Fact]

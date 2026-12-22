@@ -41,7 +41,7 @@ public class TourExecutionTests
     {
         var keyPointIds = new List<Guid> { Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid() };
         var execution = new TourExecution(Guid.NewGuid(), Guid.NewGuid(), new Location(45.25, 19.85), DateTime.UtcNow);
-        execution.ReachKeyPoint(keyPointIds[0], false, DateTime.UtcNow);
+        execution.ReachKeyPoint(keyPointIds[0], null, false, DateTime.UtcNow);
 
         var next = execution.NextKeyPointId(keyPointIds);
 
@@ -53,9 +53,9 @@ public class TourExecutionTests
     {
         var keyPointId = Guid.NewGuid();
         var execution = new TourExecution(Guid.NewGuid(), Guid.NewGuid(), new Location(45.25, 19.85), DateTime.UtcNow);
-        execution.ReachKeyPoint(keyPointId, false, DateTime.UtcNow);
+        execution.ReachKeyPoint(keyPointId, null, false, DateTime.UtcNow);
 
-        var reachAgain = () => execution.ReachKeyPoint(keyPointId, false, DateTime.UtcNow);
+        var reachAgain = () => execution.ReachKeyPoint(keyPointId, null, false, DateTime.UtcNow);
 
         reachAgain.Should().Throw<DomainException>();
         execution.ReachedKeyPointCount.Should().Be(1);
@@ -77,7 +77,7 @@ public class TourExecutionTests
     public void Completed_session_cannot_be_abandoned()
     {
         var execution = NewSession();
-        execution.ReachKeyPoint(Guid.NewGuid(), true, DateTime.UtcNow);
+        execution.ReachKeyPoint(Guid.NewGuid(), null, true, DateTime.UtcNow);
 
         var abandon = () => execution.Abandon(DateTime.UtcNow);
 
@@ -104,7 +104,7 @@ public class TourExecutionTests
     {
         var keyPointId = Guid.NewGuid();
         var execution = NewSession();
-        execution.ReachKeyPoint(keyPointId, false, DateTime.UtcNow);
+        execution.ReachKeyPoint(keyPointId, null, false, DateTime.UtcNow);
 
         execution.Abandon(DateTime.UtcNow);
 
@@ -117,7 +117,7 @@ public class TourExecutionTests
         var execution = NewSession();
         execution.Abandon(DateTime.UtcNow);
 
-        var reach = () => execution.ReachKeyPoint(Guid.NewGuid(), false, DateTime.UtcNow);
+        var reach = () => execution.ReachKeyPoint(Guid.NewGuid(), null, false, DateTime.UtcNow);
 
         reach.Should().Throw<DomainException>();
         execution.ReachedKeyPoints.Should().BeEmpty();
@@ -127,7 +127,7 @@ public class TourExecutionTests
     public void Detail_of_a_key_point_that_is_not_reached_cannot_be_found()
     {
         var execution = NewSession();
-        execution.ReachKeyPoint(Guid.NewGuid(), false, DateTime.UtcNow);
+        execution.ReachKeyPoint(Guid.NewGuid(), null, false, DateTime.UtcNow);
 
         var find = () => execution.FindDetail(Guid.NewGuid(), Guid.NewGuid(), DateTime.UtcNow);
 
@@ -141,7 +141,7 @@ public class TourExecutionTests
         var keyPointId = Guid.NewGuid();
         var detailId = Guid.NewGuid();
         var execution = NewSession();
-        execution.ReachKeyPoint(keyPointId, false, DateTime.UtcNow);
+        execution.ReachKeyPoint(keyPointId, null, false, DateTime.UtcNow);
         execution.FindDetail(keyPointId, detailId, DateTime.UtcNow);
 
         var findAgain = () => execution.FindDetail(keyPointId, detailId, DateTime.UtcNow);
@@ -155,7 +155,7 @@ public class TourExecutionTests
     {
         var keyPointId = Guid.NewGuid();
         var execution = NewSession();
-        execution.ReachKeyPoint(keyPointId, false, DateTime.UtcNow);
+        execution.ReachKeyPoint(keyPointId, null, false, DateTime.UtcNow);
         execution.Abandon(DateTime.UtcNow);
 
         var find = () => execution.FindDetail(keyPointId, Guid.NewGuid(), DateTime.UtcNow);
@@ -170,13 +170,54 @@ public class TourExecutionTests
         var keyPointId = Guid.NewGuid();
         var detailId = Guid.NewGuid();
         var execution = NewSession();
-        execution.ReachKeyPoint(keyPointId, true, DateTime.UtcNow);
+        execution.ReachKeyPoint(keyPointId, null, true, DateTime.UtcNow);
         var now = DateTime.UtcNow;
 
         execution.FindDetail(keyPointId, detailId, now);
 
         execution.HasFound(detailId).Should().BeTrue();
         execution.FoundDetails.Should().ContainSingle().Which.Should().Be(new FoundDetail(keyPointId, detailId, now));
+    }
+
+    [Fact]
+    public void Story_of_a_key_point_not_reached_in_the_session_is_not_unlocked()
+    {
+        var execution = NewSession();
+        execution.ReachKeyPoint(Guid.NewGuid(), false, false, DateTime.UtcNow);
+        var notReached = Guid.NewGuid();
+
+        var unlock = () => execution.UnlockStory(notReached, StoryUnlockMethod.Solving, DateTime.UtcNow);
+
+        unlock.Should().Throw<DomainException>();
+        execution.UnlockedKeyPoints.Should().BeEmpty();
+    }
+
+    // Unlike finding a detail, a completed session does not accept it either.
+    [Fact]
+    public void Story_is_not_unlocked_in_a_session_that_is_not_in_progress()
+    {
+        var keyPointId = Guid.NewGuid();
+        var execution = NewSession();
+        execution.ReachKeyPoint(keyPointId, false, true, DateTime.UtcNow);
+
+        var unlock = () => execution.UnlockStory(keyPointId, StoryUnlockMethod.Solving, DateTime.UtcNow);
+
+        unlock.Should().Throw<DomainException>();
+        execution.UnlockedKeyPoints.Should().BeEmpty();
+    }
+
+    [Fact]
+    public void Story_of_an_already_unlocked_key_point_is_not_unlocked_again()
+    {
+        var keyPointId = Guid.NewGuid();
+        var execution = NewSession();
+        execution.ReachKeyPoint(keyPointId, false, false, DateTime.UtcNow);
+        execution.UnlockStory(keyPointId, StoryUnlockMethod.Solving, DateTime.UtcNow);
+
+        var unlockAgain = () => execution.UnlockStory(keyPointId, StoryUnlockMethod.ChallengeInactive, DateTime.UtcNow);
+
+        unlockAgain.Should().Throw<DomainException>();
+        execution.UnlockedKeyPoints.Should().ContainSingle().Which.UnlockedBy.Should().Be(StoryUnlockMethod.Solving);
     }
 
     private static TourExecution NewSession()

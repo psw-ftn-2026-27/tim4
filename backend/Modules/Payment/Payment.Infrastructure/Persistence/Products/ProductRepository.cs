@@ -18,6 +18,9 @@ internal sealed class ProductRepository : IProductRepository
     public Task<Product?> GetByEntityIdAsync(Guid entityId) => _dbContext.Products
         .SingleOrDefaultAsync(product => product.EntityId == entityId);
 
+    public Task<List<Product>> GetByEntityIdsAsync(IReadOnlyCollection<Guid> entityIds) =>
+        _dbContext.Products.Where(product => entityIds.Contains(product.EntityId)).ToListAsync();
+
     public Task<List<Product>> GetByOwnerAsync(Guid ownerId) => _dbContext.Products
         .Where(product => product.OwnerId == ownerId).ToListAsync();
 

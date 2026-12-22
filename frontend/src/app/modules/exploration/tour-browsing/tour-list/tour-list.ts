@@ -14,6 +14,7 @@ import {
   TourSort,
   TransportMode,
 } from '../../api/exploration-api-types';
+import { PriceBeforeDiscount } from '../price-before-discount/price-before-discount';
 import { TourBrowsing } from '../tour-browsing';
 import { TourCard, difficultyLabels, transportLabels } from '../tour-card/tour-card';
 
@@ -28,6 +29,7 @@ const EMPTY_FILTERS = {
   transport: '' as TransportMode | '',
   priceTo: null as number | null,
   lengthTo: null as number | null,
+  onlyDiscounted: false,
   sort: '' as TourSort | '',
 };
 
@@ -43,7 +45,7 @@ interface SearchArea {
 // ovu oblast", which searches the circle around the visible area on the server and records the
 // search (E23), so the old separate map search is this page now.
 @Component({
-  imports: [FormField, LocationMap, RouterLink, TourCard],
+  imports: [FormField, LocationMap, PriceBeforeDiscount, RouterLink, TourCard],
   selector: 'app-tour-list',
   styleUrl: './tour-list.scss',
   templateUrl: './tour-list.html',
@@ -125,6 +127,7 @@ export class TourList {
       priceTo: wholeNumber(filters.priceTo),
       lengthFrom: null,
       lengthTo: positiveNumber(filters.lengthTo),
+      onlyDiscounted: filters.onlyDiscounted,
       sort: filters.sort || null,
       latitude: area?.latitude ?? null,
       longitude: area?.longitude ?? null,
@@ -227,6 +230,7 @@ export class TourList {
       criteria.transport !== null ||
       criteria.priceTo !== null ||
       criteria.lengthTo !== null ||
+      criteria.onlyDiscounted ||
       criteria.latitude !== null
     );
   });
@@ -241,6 +245,10 @@ export class TourList {
 
   protected togglePreference(): void {
     this.preferenceMode.set(this.usingPreference() ? 'off' : 'on');
+  }
+
+  protected toggleDiscounted(): void {
+    this.filters.onlyDiscounted().value.update((on) => !on);
   }
 
   protected clear(): void {
@@ -372,6 +380,9 @@ function toQuery(search: PublishedTourSearchDto, page: number): string {
   add('priceTo', search.priceTo);
   add('lengthFrom', search.lengthFrom);
   add('lengthTo', search.lengthTo);
+  if (search.onlyDiscounted) {
+    query.append('onlyDiscounted', 'true');
+  }
   add('sort', search.sort);
   add('latitude', search.latitude);
   add('longitude', search.longitude);

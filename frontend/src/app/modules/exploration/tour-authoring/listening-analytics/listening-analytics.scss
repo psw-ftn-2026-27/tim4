@@ -1,0 +1,40 @@
+.compare {
+  display: grid;
+  gap: var(--space-4);
+  grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
+}
+
+.compare__item {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.compare__value {
+  font-family: var(--font-display);
+  font-size: var(--font-size-xl);
+}
+
+// The key point whose stories are heard to the end least often.
+.weakest {
+  background: var(--color-difficulty-hard-bg);
+}
+
+// The heatmap of stops: equal strips side by side, as long as the story.
+.heatmap {
+  display: flex;
+  height: var(--space-5);
+  min-width: 12rem;
+}
+
+.heatmap__strip {
+  background: var(--color-danger);
+  border-right: 1px solid var(--color-surface);
+  flex: 1;
+}
+
+.heatmap__scale {
+  display: flex;
+  font-size: var(--font-size-sm);
+  justify-content: space-between;
+}

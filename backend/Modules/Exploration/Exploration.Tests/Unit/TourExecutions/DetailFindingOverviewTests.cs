@@ -15,14 +15,14 @@ public class DetailFindingOverviewTests
     {
         var tour = CreateTour("Šetnja");
         var older = Begin(tour, Start);
-        older.ReachKeyPoint(tour.KeyPoints[0].Id, false, Start.AddMinutes(10));
-        older.ReachKeyPoint(tour.KeyPoints[1].Id, true, Start.AddMinutes(20));
+        older.ReachKeyPoint(tour.KeyPoints[0].Id, null, false, Start.AddMinutes(10));
+        older.ReachKeyPoint(tour.KeyPoints[1].Id, null, true, Start.AddMinutes(20));
         var latest = Begin(tour, Start.AddDays(1));
-        latest.ReachKeyPoint(tour.KeyPoints[0].Id, false, Start.AddDays(1).AddMinutes(10));
+        latest.ReachKeyPoint(tour.KeyPoints[0].Id, null, false, Start.AddDays(1).AddMinutes(10));
         latest.FindDetail(tour.KeyPoints[0].Id, tour.KeyPoints[0].Details[0].Id, Start.AddDays(1).AddMinutes(12));
-        latest.ReachKeyPoint(tour.KeyPoints[1].Id, true, Start.AddDays(1).AddMinutes(20));
+        latest.ReachKeyPoint(tour.KeyPoints[1].Id, null, true, Start.AddDays(1).AddMinutes(20));
         var abandoned = Begin(tour, Start.AddDays(2));
-        abandoned.ReachKeyPoint(tour.KeyPoints[0].Id, false, Start.AddDays(2).AddMinutes(10));
+        abandoned.ReachKeyPoint(tour.KeyPoints[0].Id, null, false, Start.AddDays(2).AddMinutes(10));
         abandoned.FindDetail(tour.KeyPoints[0].Id, tour.KeyPoints[0].Details[0].Id, Start.AddDays(2).AddMinutes(11));
         abandoned.FindDetail(tour.KeyPoints[0].Id, tour.KeyPoints[0].Details[1].Id, Start.AddDays(2).AddMinutes(12));
         abandoned.Abandon(Start.AddDays(2).AddMinutes(15));
@@ -39,7 +39,7 @@ public class DetailFindingOverviewTests
     {
         var tour = CreateTour("Šetnja");
         var execution = Begin(tour, Start);
-        execution.ReachKeyPoint(tour.KeyPoints[0].Id, false, Start.AddMinutes(10));
+        execution.ReachKeyPoint(tour.KeyPoints[0].Id, null, false, Start.AddMinutes(10));
 
         var summary = new DetailFindingOverview().Summarize([execution], [tour]);
 
@@ -58,9 +58,9 @@ public class DetailFindingOverviewTests
         tourWithoutReachedDetails.AddKeyPointDetail(tourWithoutReachedDetails.KeyPoints[1].Id, "Zvono", "Zvono je izliveno u Pešti.", new DetailFrame(40, 40, 20, 20));
         tourWithoutReachedDetails.Publish(new TourPricing(TourPricingType.Free, null), []);
         var withDetails = Begin(tourWithDetails, Start);
-        withDetails.ReachKeyPoint(tourWithDetails.KeyPoints[0].Id, false, Start.AddMinutes(10));
+        withDetails.ReachKeyPoint(tourWithDetails.KeyPoints[0].Id, null, false, Start.AddMinutes(10));
         var withoutReachedDetails = Begin(tourWithoutReachedDetails, Start.AddDays(1));
-        withoutReachedDetails.ReachKeyPoint(tourWithoutReachedDetails.KeyPoints[0].Id, false, Start.AddDays(1).AddMinutes(10));
+        withoutReachedDetails.ReachKeyPoint(tourWithoutReachedDetails.KeyPoints[0].Id, null, false, Start.AddDays(1).AddMinutes(10));
 
         var summary = new DetailFindingOverview().Summarize([withDetails, withoutReachedDetails], [tourWithDetails, tourWithoutReachedDetails]);
 
@@ -73,9 +73,9 @@ public class DetailFindingOverviewTests
     {
         var tour = CreateTour("Šetnja");
         var execution = Begin(tour, Start);
-        execution.ReachKeyPoint(tour.KeyPoints[0].Id, false, Start.AddMinutes(10));
+        execution.ReachKeyPoint(tour.KeyPoints[0].Id, null, false, Start.AddMinutes(10));
         execution.FindDetail(tour.KeyPoints[0].Id, tour.KeyPoints[0].Details[0].Id, Start.AddMinutes(14));
-        execution.ReachKeyPoint(tour.KeyPoints[1].Id, true, Start.AddMinutes(30));
+        execution.ReachKeyPoint(tour.KeyPoints[1].Id, null, true, Start.AddMinutes(30));
         execution.FindDetail(tour.KeyPoints[1].Id, tour.KeyPoints[1].Details[0].Id, Start.AddMinutes(40));
 
         var summary = new DetailFindingOverview().Summarize([execution], [tour]);
@@ -93,16 +93,16 @@ public class DetailFindingOverviewTests
         var laterCompleted = CreateTour("Kasnije završena");
         var inProgress = CreateTour("U toku");
         var earlier = Begin(earlierCompleted, Start);
-        earlier.ReachKeyPoint(earlierCompleted.KeyPoints[0].Id, false, Start.AddMinutes(10));
+        earlier.ReachKeyPoint(earlierCompleted.KeyPoints[0].Id, null, false, Start.AddMinutes(10));
         earlier.FindDetail(earlierCompleted.KeyPoints[0].Id, earlierCompleted.KeyPoints[0].Details[0].Id, Start.AddMinutes(12));
-        earlier.ReachKeyPoint(earlierCompleted.KeyPoints[1].Id, true, Start.AddMinutes(20));
+        earlier.ReachKeyPoint(earlierCompleted.KeyPoints[1].Id, null, true, Start.AddMinutes(20));
         var later = Begin(laterCompleted, Start.AddDays(1));
-        later.ReachKeyPoint(laterCompleted.KeyPoints[0].Id, false, Start.AddDays(1).AddMinutes(10));
+        later.ReachKeyPoint(laterCompleted.KeyPoints[0].Id, null, false, Start.AddDays(1).AddMinutes(10));
         later.FindDetail(laterCompleted.KeyPoints[0].Id, laterCompleted.KeyPoints[0].Details[0].Id, Start.AddDays(1).AddMinutes(12));
-        later.ReachKeyPoint(laterCompleted.KeyPoints[1].Id, true, Start.AddDays(1).AddMinutes(20));
+        later.ReachKeyPoint(laterCompleted.KeyPoints[1].Id, null, true, Start.AddDays(1).AddMinutes(20));
         var unfinished = Begin(inProgress, Start.AddDays(2));
-        unfinished.ReachKeyPoint(inProgress.KeyPoints[0].Id, false, Start.AddDays(2).AddMinutes(10));
-        unfinished.ReachKeyPoint(inProgress.KeyPoints[1].Id, false, Start.AddDays(2).AddMinutes(20));
+        unfinished.ReachKeyPoint(inProgress.KeyPoints[0].Id, null, false, Start.AddDays(2).AddMinutes(10));
+        unfinished.ReachKeyPoint(inProgress.KeyPoints[1].Id, null, false, Start.AddDays(2).AddMinutes(20));
 
         var summary = new DetailFindingOverview().Summarize([earlier, later, unfinished], [earlierCompleted, laterCompleted, inProgress]);
 

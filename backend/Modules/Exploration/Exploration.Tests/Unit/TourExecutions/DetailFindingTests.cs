@@ -13,7 +13,7 @@ public class DetailFindingTests
     {
         var tour = CreateTour();
         var execution = new TourExecution(tour.Id, Guid.NewGuid(), new Location(45.24, 19.84), DateTime.UtcNow.AddHours(-1));
-        execution.ReachKeyPoint(tour.KeyPoints[0].Id, false, DateTime.UtcNow);
+        execution.ReachKeyPoint(tour.KeyPoints[0].Id, null, false, DateTime.UtcNow);
         var detailOfAnotherKeyPoint = tour.KeyPoints[1].Details[0].Id;
 
         var find = () => new DetailFinding().Find(tour, execution, tour.KeyPoints[0].Id, detailOfAnotherKeyPoint, DateTime.UtcNow);

@@ -1,0 +1,248 @@
+<form class="stack" novalidate (submit)="submit($event)">
+  <div class="field">
+    <label for="hunt-name">Naziv</label>
+    <input
+      id="hunt-name"
+      type="text"
+      [formField]="huntForm().name"
+      [attr.aria-invalid]="
+        (huntForm().name().dirty() || huntForm().name().touched()) &&
+        huntForm().name().errors().length > 0
+      "
+    />
+    @if (huntForm().name().dirty() || huntForm().name().touched()) {
+      @for (message of huntForm().name().errors(); track $index) {
+        <p class="error">{{ message.message }}</p>
+      }
+    }
+  </div>
+
+  <div class="field">
+    <label for="hunt-description">Opis</label>
+    <textarea
+      id="hunt-description"
+      rows="4"
+      [formField]="huntForm().description"
+      [attr.aria-invalid]="
+        (huntForm().description().dirty() || huntForm().description().touched()) &&
+        huntForm().description().errors().length > 0
+      "
+    ></textarea>
+    @if (huntForm().description().dirty() || huntForm().description().touched()) {
+      @for (message of huntForm().description().errors(); track $index) {
+        <p class="error">{{ message.message }}</p>
+      }
+    }
+  </div>
+
+  <div class="field">
+    <label for="hunt-xp">XP za pronalazak blaga</label>
+    <input
+      id="hunt-xp"
+      type="number"
+      step="1"
+      [formField]="huntForm().xpReward"
+      [attr.aria-invalid]="
+        (huntForm().xpReward().dirty() || huntForm().xpReward().touched()) &&
+        huntForm().xpReward().errors().length > 0
+      "
+    />
+    @if (huntForm().xpReward().dirty() || huntForm().xpReward().touched()) {
+      @for (message of huntForm().xpReward().errors(); track $index) {
+        <p class="error">{{ message.message }}</p>
+      }
+    }
+  </div>
+
+  <fieldset class="field-group">
+    <legend>Izazov 1 – kviz</legend>
+
+    <div class="field">
+      <p class="meta">Lokacija kviza, početna tačka potrage</p>
+      <app-location-map
+        [locations]="[]"
+        [selectable]="true"
+        [selected]="huntForm().quiz.location().value()"
+        (selectedChange)="huntForm().quiz.location().value.set($event)"
+      />
+      @if (huntForm().quiz.location().touched()) {
+        @for (message of huntForm().quiz.location().errors(); track $index) {
+          <p class="error">{{ message.message }}</p>
+        }
+      }
+    </div>
+
+    <div class="field">
+      <label for="quiz-range">Opseg aktivacije (m)</label>
+      <input
+        id="quiz-range"
+        type="number"
+        step="1"
+        [formField]="huntForm().quiz.rangeInMeters"
+        [attr.aria-invalid]="
+          (huntForm().quiz.rangeInMeters().dirty() || huntForm().quiz.rangeInMeters().touched()) &&
+          huntForm().quiz.rangeInMeters().errors().length > 0
+        "
+      />
+      @if (huntForm().quiz.rangeInMeters().dirty() || huntForm().quiz.rangeInMeters().touched()) {
+        @for (message of huntForm().quiz.rangeInMeters().errors(); track $index) {
+          <p class="error">{{ message.message }}</p>
+        }
+      }
+    </div>
+
+    <p class="meta">Pitanja</p>
+
+    @for (question of huntForm().quiz.questions; track question; let questionIndex = $index) {
+      <fieldset class="field-group">
+        <legend>Pitanje {{ questionIndex + 1 }}</legend>
+
+        <div class="field">
+          <label [for]="'question-text-' + questionIndex">Tekst</label>
+          <input
+            [id]="'question-text-' + questionIndex"
+            type="text"
+            [formField]="question.text"
+            [attr.aria-invalid]="question.text().touched() && question.text().value().trim() === ''"
+          />
+          @if (question.text().touched() && question.text().value().trim() === '') {
+            <p class="error">Unesite tekst pitanja.</p>
+          }
+        </div>
+
+        <p class="meta">Ponuđeni odgovori</p>
+
+        @for (option of question.options; track option; let optionIndex = $index) {
+          <div class="field option">
+            <input
+              type="text"
+              [attr.aria-label]="'Odgovor ' + (optionIndex + 1)"
+              [formField]="option.text"
+              [attr.aria-invalid]="option.text().touched() && option.text().value().trim() === ''"
+            />
+            <span class="choice">
+              <input
+                [id]="'option-correct-' + questionIndex + '-' + optionIndex"
+                type="checkbox"
+                [formField]="option.isCorrect"
+              />
+              <label [for]="'option-correct-' + questionIndex + '-' + optionIndex">Tačan</label>
+            </span>
+            <button class="button" type="button" (click)="removeOption(questionIndex, optionIndex)">
+              Ukloni odgovor
+            </button>
+          </div>
+          @if (option.text().touched() && option.text().value().trim() === '') {
+            <p class="error">Unesite tekst odgovora.</p>
+          }
+        }
+
+        <div class="form-actions">
+          <button class="button" type="button" (click)="addOption(questionIndex)">
+            Dodaj odgovor
+          </button>
+          <button class="button" type="button" (click)="removeQuestion(questionIndex)">
+            Ukloni pitanje
+          </button>
+        </div>
+      </fieldset>
+    } @empty {
+      <p class="meta">Kviz još nema pitanja.</p>
+    }
+
+    <div class="form-actions">
+      <button class="button" type="button" (click)="addQuestion()">Dodaj pitanje</button>
+    </div>
+  </fieldset>
+
+  @for (challenge of huntForm().locationChallenges; track challenge; let challengeIndex = $index) {
+    <fieldset class="field-group">
+      <legend>Izazov {{ challengeIndex + 2 }} – lokacijski izazov</legend>
+
+      <div class="field">
+        <p class="meta">Polazna lokacija</p>
+        <app-location-map
+          [locations]="[]"
+          [selectable]="true"
+          [selected]="challenge.start().value()"
+          (selectedChange)="challenge.start().value.set($event)"
+        />
+        @if (challenge.start().touched() && challenge.start().value() === null) {
+          <p class="error">Izaberite polaznu lokaciju na mapi.</p>
+        }
+      </div>
+
+      @for (point of challenge.hiddenLocations; track point; let pointIndex = $index) {
+        <fieldset class="field-group">
+          <legend>Skrivena tačka {{ pointIndex + 1 }}</legend>
+
+          <app-location-map
+            [locations]="[]"
+            [selectable]="true"
+            [selected]="point.location().value()"
+            (selectedChange)="point.location().value.set($event)"
+          />
+          @if (point.location().touched() && point.location().value() === null) {
+            <p class="error">Izaberite lokaciju skrivene tačke na mapi.</p>
+          }
+
+          @if (point.imageAddress().value(); as address) {
+            <img
+              class="stored-photo"
+              width="320"
+              [src]="address"
+              [alt]="'Sačuvana fotografija skrivene tačke ' + (pointIndex + 1)"
+            />
+            <p class="meta">Sačuvana fotografija ostaje ako ne izaberete novu.</p>
+          }
+          <app-image-upload (imageChange)="point.image().value.set($event)" />
+          @if (point.image().touched() && !hasPhoto(point().value())) {
+            <p class="error">Dodajte fotografiju skrivene tačke.</p>
+          }
+
+          @if (challenge.hiddenLocations().value().length > 1) {
+            <div class="form-actions">
+              <button
+                class="button"
+                type="button"
+                (click)="removeHiddenLocation(challengeIndex, pointIndex)"
+              >
+                Ukloni tačku
+              </button>
+            </div>
+          }
+        </fieldset>
+      }
+
+      <div class="form-actions">
+        <button class="button" type="button" (click)="addHiddenLocation(challengeIndex)">
+          Dodaj tačku
+        </button>
+        @if (huntForm().locationChallenges().value().length > 2) {
+          <button class="button" type="button" (click)="removeLocationChallenge(challengeIndex)">
+            Ukloni izazov
+          </button>
+        }
+      </div>
+    </fieldset>
+  }
+
+  <div class="form-actions">
+    <button class="button" type="button" (click)="addLocationChallenge()">
+      Dodaj lokacijski izazov
+    </button>
+  </div>
+
+  @if (error(); as message) {
+    <p class="error" role="alert">⚠ {{ message }}</p>
+  }
+
+  <div class="form-actions">
+    @if (cancelable()) {
+      <button class="button" type="button" [disabled]="pending()" (click)="cancelEdit.emit()">
+        Otkaži
+      </button>
+    }
+    <button class="button button--primary" type="submit" [disabled]="pending()">Sačuvaj</button>
+  </div>
+</form>

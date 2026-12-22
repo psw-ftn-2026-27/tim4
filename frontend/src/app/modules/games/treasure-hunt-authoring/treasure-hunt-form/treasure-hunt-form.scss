@@ -1,0 +1,21 @@
+fieldset {
+  margin: 0;
+}
+
+// One answer in a row: its text, whether it is correct, and the button that removes it.
+.option {
+  align-items: center;
+  flex-direction: row;
+  gap: var(--space-2);
+}
+
+.option input[type='text'] {
+  flex: 1;
+}
+
+.stored-photo {
+  border-radius: var(--radius);
+  display: block;
+  height: auto;
+  max-width: 100%;
+}

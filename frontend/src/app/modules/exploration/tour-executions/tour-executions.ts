@@ -5,6 +5,8 @@ import {
   CheckPositionDto,
   FindDetailDto,
   PositionCheckResultDto,
+  RecordListeningDto,
+  UnlockStoryDto,
 } from '../api/exploration-api-types';
 
 const EXECUTIONS_URL = '/api/exploration/tour-executions';
@@ -27,11 +29,30 @@ export class TourExecutions {
     await firstValueFrom(this.http.post<void>(`${ACTIVE_URL}/abandonment`, {}));
   }
 
+  // One report per playback of a key point's story: how many seconds of it the tourist heard.
+  // The server decides whether that counts as heard to the end and whether it is a replay.
+  async recordListening(executionId: string, dto: RecordListeningDto): Promise<void> {
+    await firstValueFrom(
+      this.http.post<void>(
+        `/api/exploration/tour-executions/${executionId}/narration-listenings`,
+        dto,
+      ),
+    );
+  }
+
   // The tourist states that they found a detail of a reached key point; the server then reveals
   // its story through the page's queries.
   async findDetail(executionId: string, dto: FindDetailDto): Promise<void> {
     await firstValueFrom(
       this.http.post<void>(`${EXECUTIONS_URL}/${executionId}/found-details`, dto),
+    );
+  }
+
+  // The tourist asks to unlock the story of a reached key point; the server asks Games whether
+  // its challenge is solved and reveals the story through the page's queries.
+  async unlockStory(executionId: string, dto: UnlockStoryDto): Promise<void> {
+    await firstValueFrom(
+      this.http.post<void>(`${EXECUTIONS_URL}/${executionId}/unlocked-key-points`, dto),
     );
   }
 }

@@ -8,11 +8,12 @@ import { PositionSimulation } from '../../../../shared/position/position-simulat
 import { serverMessage } from '../../../../shared/util/server-message';
 import { formatKm, formatMinutes } from '../../../../shared/util/format';
 import { TourDetailsDto } from '../../api/exploration-api-types';
+import { PriceBeforeDiscount } from '../price-before-discount/price-before-discount';
 import { TourBrowsing } from '../tour-browsing';
 import { difficultyBadges, difficultyLabels, transportLabels } from '../tour-card/tour-card';
 
 @Component({
-  imports: [LocationMap, RouterLink],
+  imports: [LocationMap, PriceBeforeDiscount, RouterLink],
   selector: 'app-tour-details',
   styleUrl: './tour-details.scss',
   templateUrl: './tour-details.html',

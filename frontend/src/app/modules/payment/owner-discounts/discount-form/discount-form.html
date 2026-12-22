@@ -41,19 +41,18 @@
     </p>
   </div>
 
+  <!-- Angular marks an empty required date as dirty as soon as it appears, so the two dates
+       show their error only once touched. -->
   <div class="field">
     <label for="discount-first-day">Prvi dan</label>
     <input
       id="discount-first-day"
       type="date"
       [formField]="fields().firstDay"
-      [attr.aria-invalid]="
-        (fields().firstDay().dirty() || fields().firstDay().touched()) &&
-        fields().firstDay().errors().length > 0
-      "
+      [attr.aria-invalid]="fields().firstDay().touched() && fields().firstDay().errors().length > 0"
     />
     <p class="error discount-form__message">
-      @if (fields().firstDay().dirty() || fields().firstDay().touched()) {
+      @if (fields().firstDay().touched()) {
         @for (message of fields().firstDay().errors().slice(0, 1); track $index) {
           {{ message.message }}
         }
@@ -67,13 +66,10 @@
       id="discount-last-day"
       type="date"
       [formField]="fields().lastDay"
-      [attr.aria-invalid]="
-        (fields().lastDay().dirty() || fields().lastDay().touched()) &&
-        fields().lastDay().errors().length > 0
-      "
+      [attr.aria-invalid]="fields().lastDay().touched() && fields().lastDay().errors().length > 0"
     />
     <p class="error discount-form__message">
-      @if (fields().lastDay().dirty() || fields().lastDay().touched()) {
+      @if (fields().lastDay().touched()) {
         @for (message of fields().lastDay().errors().slice(0, 1); track $index) {
           {{ message.message }}
         }

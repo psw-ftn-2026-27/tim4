@@ -82,6 +82,7 @@ internal static class ShoppingCartSeed
         All = [Ready, TooExpensive, Free, MultipleItems, Unprepared, WithCoupon, WithCouponExpiredAfterApplying,
             WithUsableGiftCard, WithGiftCard, WithGiftCardExpiredAfterApplying,
             WithActiveDiscount, WithFinishedDiscount, WithFinishedAndActiveDiscount,
-            PurchaseSeed.CompletedCart, PurchaseSeed.CouponCart, PurchaseSeed.GiftCardCart];
+            PurchaseSeed.CompletedCart, PurchaseSeed.CouponCart, PurchaseSeed.GiftCardCart,
+            PurchaseSeed.ReviewedOfferCart, PurchaseSeed.ReviewedOffersCart];
     }
 }

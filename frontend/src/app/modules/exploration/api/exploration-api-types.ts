@@ -107,6 +107,8 @@ export interface TourDetailsDto {
   transportTimes: TransportTimeDto[];
   keyPoints: TourKeyPointDto[];
   price: number | null;
+  regularPrice: number | null;
+  discountPercent: number | null;
   isPurchased: boolean;
   isInProgress: boolean;
 }
@@ -148,7 +150,8 @@ export type TourSort =
   | 'DifficultyAscending'
   | 'DifficultyDescending'
   | 'PriceAscending'
-  | 'PriceDescending';
+  | 'PriceDescending'
+  | 'HighestDiscount';
 
 export interface PublishedTourSearchDto {
   name: string | null;
@@ -159,6 +162,7 @@ export interface PublishedTourSearchDto {
   priceTo: number | null;
   lengthFrom: number | null;
   lengthTo: number | null;
+  onlyDiscounted: boolean;
   sort: TourSort | null;
   latitude: number | null;
   longitude: number | null;
@@ -173,6 +177,8 @@ export interface LocationDto {
 export interface PublishedTourDto {
   tour: TourDto;
   price: number | null;
+  regularPrice: number | null;
+  discountPercent: number | null;
   pinLocation: LocationDto | null;
   isInProgress: boolean;
   isPurchased: boolean;
@@ -205,11 +211,15 @@ export interface StartTourDto {
   longitude: number;
 }
 
+export type StoryState = 'NotReached' | 'NoChallenge' | 'Locked' | 'Unlocked';
+
 export interface ActiveKeyPointDto {
   id: string;
   name: string;
   latitude: number;
   longitude: number;
+  storyState: StoryState;
+  challenge: KeyPointChallengeDto | null;
 }
 
 export interface ActiveTourDto {
@@ -246,6 +256,10 @@ export interface FindDetailDto {
   detailId: string;
 }
 
+export interface UnlockStoryDto {
+  keyPointId: string;
+}
+
 export interface CheckPositionDto {
   latitude: number;
   longitude: number;
@@ -264,6 +278,93 @@ export interface TourExecutionDto {
   tourName: string;
   status: TourExecutionStatus;
   reachedKeyPoints: ReachedKeyPointDto[];
+}
+
+export type NarrationSource = 'Recorded' | 'Uploaded' | 'Generated';
+
+export interface NarrationTakeDto {
+  id: string;
+  source: NarrationSource;
+  audioFileName: string;
+  durationInSeconds: number;
+  trimStartInSeconds: number | null;
+  trimEndInSeconds: number | null;
+  transcript: string;
+  voice: string | null;
+  speed: number | null;
+  createdAt: string;
+}
+
+export interface KeyPointNarrationDto {
+  id: string;
+  keyPointId: string;
+  activeTakeId: string | null;
+  takes: NarrationTakeDto[];
+}
+
+export interface AddNarrationTakeDto {
+  isRecorded: boolean;
+  durationInSeconds: number;
+  transcript: string;
+}
+
+export interface TrimNarrationTakeDto {
+  startInSeconds: number;
+  endInSeconds: number;
+}
+
+export interface GenerateNarrationTakeDto {
+  transcript: string;
+  voice: string;
+  speed: number;
+}
+
+export type NarrationStatus = 'NoStory' | 'Unreached' | 'NotListened' | 'Listened';
+
+export interface RecordListeningDto {
+  keyPointId: string;
+  listenedSeconds: number;
+}
+
+export interface PlayableNarrationDto {
+  audioFileName: string;
+  durationInSeconds: number;
+  trimStartInSeconds: number | null;
+  trimEndInSeconds: number | null;
+  transcript: string;
+}
+
+export interface ExecutionNarrationDto {
+  keyPointId: string;
+  keyPointName: string;
+  status: NarrationStatus;
+  story: PlayableNarrationDto | null;
+}
+
+export interface KeyPointListeningAnalyticsDto {
+  keyPointId: string;
+  keyPointName: string;
+  source: NarrationSource;
+  audioFileName: string;
+  durationInSeconds: number;
+  trimStartInSeconds: number | null;
+  trimEndInSeconds: number | null;
+  reachedCount: number;
+  playCount: number;
+  completionRate: number | null;
+  averageListenedShare: number | null;
+  averageStopSecond: number | null;
+  replayCount: number;
+  stopHeatmap: number[];
+}
+
+export interface TourListeningAnalyticsDto {
+  tourId: string;
+  tourName: string;
+  keyPoints: KeyPointListeningAnalyticsDto[];
+  authorVoiceCompletionRate: number | null;
+  generatedCompletionRate: number | null;
+  weakestKeyPointId: string | null;
 }
 
 export interface TourFindingDto {
@@ -297,4 +398,21 @@ export interface MyDetailsDto {
   averageMinutesToFind: number | null;
   mostMissedTour: MostMissedTourDto | null;
   lastFind: LastFindDto | null;
+}
+
+export interface ChallengeFunnelStepDto {
+  keyPointId: string;
+  keyPointName: string;
+  reachedCount: number;
+  unlockedCount: number;
+  unlockRate: number | null;
+  averageMinutesToUnlock: number | null;
+  abandonedWhileLockedCount: number;
+  isHardest: boolean;
+}
+
+export interface ChallengeFunnelDto {
+  tourId: string;
+  tourName: string;
+  steps: ChallengeFunnelStepDto[];
 }

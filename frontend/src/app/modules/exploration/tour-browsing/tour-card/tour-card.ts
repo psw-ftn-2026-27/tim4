@@ -2,6 +2,7 @@ import { Component, computed, input, output } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { formatKm, formatMinutes } from '../../../../shared/util/format';
 import { TourDifficulty, TourDto, TransportMode } from '../../api/exploration-api-types';
+import { PriceBeforeDiscount } from '../price-before-discount/price-before-discount';
 
 const EXCERPT_LENGTH = 150;
 
@@ -27,7 +28,7 @@ export const transportLabels: Record<TransportMode, string> = {
 // this tourist, the tour in progress, a bought tour, their own tour or a price, with the one
 // action that fits.
 @Component({
-  imports: [RouterLink],
+  imports: [PriceBeforeDiscount, RouterLink],
   selector: 'app-tour-card',
   styleUrl: './tour-card.scss',
   templateUrl: './tour-card.html',
@@ -36,6 +37,9 @@ export class TourCard {
   readonly tour = input.required<TourDto>();
   // Null when the tour has no price yet; zero when it is free.
   readonly price = input.required<number | null>();
+  readonly regularPrice = input.required<number | null>();
+  // Null when the tour has no active discount.
+  readonly discountPercent = input.required<number | null>();
   readonly isInProgress = input(false);
   readonly isPurchased = input(false);
   readonly isOwn = input(false);

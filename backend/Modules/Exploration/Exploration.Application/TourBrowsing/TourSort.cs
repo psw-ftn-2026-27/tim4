@@ -5,5 +5,6 @@ public enum TourSort
     DifficultyAscending,
     DifficultyDescending,
     PriceAscending,
-    PriceDescending
+    PriceDescending,
+    HighestDiscount
 }
