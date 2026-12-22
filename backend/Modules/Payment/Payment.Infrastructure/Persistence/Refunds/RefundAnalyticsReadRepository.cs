@@ -10,10 +10,10 @@ internal sealed class RefundAnalyticsReadRepository : IRefundAnalyticsReadReposi
 
     public RefundAnalyticsReadRepository(PaymentDbContext context) { _context = context; }
 
-    public Task<List<RefundObservation>> GetSubmittedAsync(DateTime from, DateTime until) =>
+    public Task<List<RefundObservationDto>> GetSubmittedAsync(DateTime from, DateTime until) =>
         Observations(_context.RefundRequests.Where(request => request.SubmittedAt >= from && request.SubmittedAt < until)).ToListAsync();
 
-    public Task<List<RefundObservation>> GetRiskRequestsAsync(Guid buyerId, DateTime from, DateTime until)
+    public Task<List<RefundObservationDto>> GetRiskRequestsAsync(Guid buyerId, DateTime from, DateTime until)
     {
         var buyerItemIds = _context.RefundRequests.Where(request => request.BuyerId == buyerId
             && request.SubmittedAt >= from && request.SubmittedAt < until).Select(request => request.PurchaseItemId);
@@ -25,16 +25,16 @@ internal sealed class RefundAnalyticsReadRepository : IRefundAnalyticsReadReposi
             && (request.BuyerId == buyerId || relatedItemIds.Contains(request.PurchaseItemId)))).ToListAsync();
     }
 
-    public Task<List<RefundPurchaseObservation>> GetPaidItemsAsync(Guid buyerId, DateTime from, DateTime until) =>
+    public Task<List<RefundPurchaseObservationDto>> GetPaidItemsAsync(Guid buyerId, DateTime from, DateTime until) =>
         _context.Purchases.Where(purchase => purchase.UserId == buyerId && purchase.PurchasedAt >= from && purchase.PurchasedAt < until)
             .SelectMany(purchase => purchase.Items.Where(item => item.Price > 0)
-                .Select(item => new RefundPurchaseObservation(item.Id, purchase.PurchasedAt))).ToListAsync();
+                .Select(item => new RefundPurchaseObservationDto(item.Id, purchase.PurchasedAt))).ToListAsync();
 
-    private IQueryable<RefundObservation> Observations(IQueryable<RefundRequest> requests) =>
+    private IQueryable<RefundObservationDto> Observations(IQueryable<RefundRequest> requests) =>
         from request in requests.AsNoTracking()
         from purchase in _context.Purchases.Where(purchase => purchase.Id == request.PurchaseId)
         from item in purchase.Items
         where item.Id == request.PurchaseItemId
-        select new RefundObservation(request.Id, request.BuyerId, request.PurchaseItemId, item.EntityId,
+        select new RefundObservationDto(request.Id, request.BuyerId, request.PurchaseItemId, item.EntityId,
             request.Reason, request.Status, item.Price, request.SubmittedAt, request.DecidedAt);
 }

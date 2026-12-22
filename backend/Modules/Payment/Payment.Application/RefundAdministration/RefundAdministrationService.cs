@@ -1,5 +1,5 @@
+using Exploration.Contracts;
 using Payment.Application.Purchases;
-using Payment.Application.Refund;
 using Payment.Application.Refunds;
 using Payment.Application.Wallets;
 using Payment.Domain.Refunds;
@@ -12,17 +12,17 @@ public sealed class RefundAdministrationService
     private readonly IRefundRequestRepository _requests;
     private readonly IPurchaseRepository _purchases;
     private readonly IWalletRepository _wallets;
-    private readonly ITourExecutionLookup _tourExecutions;
+    private readonly IExplorationApi _exploration;
     private readonly RefundApproval _approval;
     private readonly IUnitOfWork _unitOfWork;
 
     public RefundAdministrationService(IRefundRequestRepository requests, IPurchaseRepository purchases,
-        IWalletRepository wallets, ITourExecutionLookup tourExecutions, RefundApproval approval, IUnitOfWork unitOfWork)
+        IWalletRepository wallets, IExplorationApi exploration, RefundApproval approval, IUnitOfWork unitOfWork)
     {
         _requests = requests;
         _purchases = purchases;
         _wallets = wallets;
-        _tourExecutions = tourExecutions;
+        _exploration = exploration;
         _approval = approval;
         _unitOfWork = unitOfWork;
     }
@@ -35,8 +35,8 @@ public sealed class RefundAdministrationService
         var wallet = await _wallets.GetByUserIdAsync(request.BuyerId)
             ?? throw new NotFoundException("Novcanik kupca ne postoji.");
         var item = purchase.GetItemForRefund(request.BuyerId, request.PurchaseItemId);
-        var started = request.Reason == RefundReason.PersonalCircumstances
-            ? await _tourExecutions.HasEverStartedAsync(request.BuyerId, item.EntityId) : null;
+        bool? started = request.Reason == RefundReason.PersonalCircumstances
+            ? await _exploration.HasEverStartedTourAsync(request.BuyerId, item.EntityId) : null;
         _approval.Approve(request, purchase, wallet, administratorId, dto.Explanation, started, DateTime.UtcNow);
         await _unitOfWork.SaveChangesAsync();
     }

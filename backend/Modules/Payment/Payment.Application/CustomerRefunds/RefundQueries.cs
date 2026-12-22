@@ -1,34 +1,30 @@
+using Exploration.Contracts;
 using Payment.Application.Refunds;
 using Shared.Domain;
 using Shared.Domain.Exceptions;
 
-namespace Payment.Application.Refund;
+namespace Payment.Application.CustomerRefunds;
 
 public sealed class RefundQueries
 {
     private readonly IRefundRequestReadRepository _requests;
-    private readonly ITourExecutionLookup _tourExecutions;
+    private readonly IExplorationApi _exploration;
 
-    public RefundQueries(IRefundRequestReadRepository requests, ITourExecutionLookup tourExecutions)
+    public RefundQueries(IRefundRequestReadRepository requests, IExplorationApi exploration)
     {
         _requests = requests;
-        _tourExecutions = tourExecutions;
+        _exploration = exploration;
     }
 
     public async Task<RefundFormDto> GetRefundFormAsync(Guid userId, Guid purchaseId, Guid itemId)
     {
         var form = await _requests.GetFormAsync(userId, purchaseId, itemId, DateTime.UtcNow)
             ?? throw new NotFoundException("Kupljena stavka ne postoji.");
-        var started = await _tourExecutions.HasEverStartedAsync(userId, form.EntityId);
+        var started = await _exploration.HasEverStartedTourAsync(userId, form.EntityId);
         return form with
         {
-            PersonalCircumstancesAvailable = started == false,
-            PersonalCircumstancesUnavailableReason = started switch
-            {
-                true => "Tura je vec zapoceta.",
-                null => "Provera pocetka ture trenutno nije dostupna.",
-                _ => null
-            }
+            PersonalCircumstancesAvailable = !started,
+            PersonalCircumstancesUnavailableReason = started ? "Tura je već započeta." : null
         };
     }
 

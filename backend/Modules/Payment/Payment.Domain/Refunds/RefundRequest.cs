@@ -39,8 +39,7 @@ public sealed class RefundRequest : AggregateRoot
         Version = Guid.NewGuid();
     }
 
-    public DateTime ResponseDeadline => LastAdministratorMessageAt is { } sentAt
-        && sentAt.AddHours(24) > PurchaseDeadline ? sentAt.AddHours(24) : PurchaseDeadline;
+    public DateTime ResponseDeadline => RefundPolicy.ResponseDeadline(PurchaseDeadline, LastAdministratorMessageAt);
 
     public void AskForClarification(Guid administratorId, string content, DateTime now)
     {

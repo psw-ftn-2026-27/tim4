@@ -205,7 +205,8 @@ namespace Payment.Infrastructure.Persistence.Migrations
                     b.HasIndex("PurchaseId");
 
                     b.HasIndex("BuyerId", "EntityId")
-                        .IsUnique();
+                        .IsUnique()
+                        .HasFilter("\"Refunded\" = FALSE");
 
                     b.ToTable("PurchaseItems", "payment");
                 });

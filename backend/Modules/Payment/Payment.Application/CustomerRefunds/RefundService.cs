@@ -1,24 +1,25 @@
+using Exploration.Contracts;
 using Payment.Application.Purchases;
 using Payment.Application.Refunds;
 using Payment.Domain.Refunds;
 using Shared.Domain.Exceptions;
 
-namespace Payment.Application.Refund;
+namespace Payment.Application.CustomerRefunds;
 
 public sealed class RefundService
 {
     private readonly IPurchaseRepository _purchases;
     private readonly IRefundRequestRepository _requests;
-    private readonly ITourExecutionLookup _tourExecutions;
+    private readonly IExplorationApi _exploration;
     private readonly RefundRequesting _requesting;
     private readonly IUnitOfWork _unitOfWork;
 
     public RefundService(IPurchaseRepository purchases, IRefundRequestRepository requests,
-        ITourExecutionLookup tourExecutions, RefundRequesting requesting, IUnitOfWork unitOfWork)
+        IExplorationApi exploration, RefundRequesting requesting, IUnitOfWork unitOfWork)
     {
         _purchases = purchases;
         _requests = requests;
-        _tourExecutions = tourExecutions;
+        _exploration = exploration;
         _requesting = requesting;
         _unitOfWork = unitOfWork;
     }
@@ -30,8 +31,8 @@ public sealed class RefundService
         var now = DateTime.UtcNow;
         var item = purchase.GetRefundableItem(userId, dto.PurchaseItemId, now);
         var previous = await _requests.GetByItemAsync(item.Id);
-        var started = dto.Reason == RefundReason.PersonalCircumstances
-            ? await _tourExecutions.HasEverStartedAsync(userId, item.EntityId) : null;
+        bool? started = dto.Reason == RefundReason.PersonalCircumstances
+            ? await _exploration.HasEverStartedTourAsync(userId, item.EntityId) : null;
         var request = _requesting.Request(purchase, item.Id, userId, dto.Reason, dto.Description, previous, started, now);
         _requests.Add(request);
         await _unitOfWork.SaveChangesAsync();

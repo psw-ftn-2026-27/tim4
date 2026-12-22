@@ -3,7 +3,6 @@ using System.Net;
 using System.Net.Http.Json;
 using FluentAssertions;
 using Payment.Application.RefundAdministration;
-using Payment.Application.Refund;
 using Payment.Contracts;
 using Payment.Tests.Integration.Seeds;
 using Microsoft.Extensions.DependencyInjection;

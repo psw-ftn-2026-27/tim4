@@ -1,7 +1,7 @@
 using Payment.Application.Refunds;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using Payment.Application.Refund;
+using Payment.Application.CustomerRefunds;
 using Shared.Api;
 using Shared.Domain;
 

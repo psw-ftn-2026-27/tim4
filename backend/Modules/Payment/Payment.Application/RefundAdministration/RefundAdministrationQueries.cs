@@ -1,5 +1,5 @@
+using Exploration.Contracts;
 using Identity.Contracts;
-using Payment.Application.Refund;
 using Payment.Application.Refunds;
 using Payment.Application.Purchases;
 using Payment.Domain.Refunds;
@@ -13,16 +13,16 @@ public sealed class RefundAdministrationQueries
     private readonly IRefundRequestReadRepository _reads;
     private readonly IRefundRequestRepository _requests;
     private readonly IIdentityApi _identity;
-    private readonly ITourExecutionLookup _tourExecutions;
+    private readonly IExplorationApi _exploration;
     private readonly IPurchaseReadRepository _purchases;
 
     public RefundAdministrationQueries(IRefundRequestReadRepository reads, IRefundRequestRepository requests,
-        IIdentityApi identity, ITourExecutionLookup tourExecutions, IPurchaseReadRepository purchases)
+        IIdentityApi identity, IExplorationApi exploration, IPurchaseReadRepository purchases)
     {
         _reads = reads;
         _requests = requests;
         _identity = identity;
-        _tourExecutions = tourExecutions;
+        _exploration = exploration;
         _purchases = purchases;
     }
 
@@ -40,14 +40,16 @@ public sealed class RefundAdministrationQueries
         // The aggregate is loaded only to derive the decision window, never to build the display.
         var request = await _requests.GetByIdAsync(id) ?? throw new NotFoundException("Zahtev ne postoji.");
         var users = await _identity.GetExplorersByIdsAsync([request.BuyerId]);
-        var purchase = await _purchases.GetCompletedAsync(request.BuyerId, request.PurchaseId)
-            ?? throw new NotFoundException("Kupovina ne postoji.");
-        var entityId = purchase.Items.Single(item => item.Id == request.PurchaseItemId).EntityId;
-        var started = request.Reason == RefundReason.PersonalCircumstances
-            ? await _tourExecutions.HasEverStartedAsync(request.BuyerId, entityId) : null;
-        var unavailable = request.Reason != RefundReason.PersonalCircumstances ? null
-            : started is null ? "Provera pocetka ture trenutno nije dostupna."
-            : started.Value ? "Kupac je zapoceo turu. Kontaktirajte ga radi razjasnjenja; povracaj po ovom osnovu nije moguc." : null;
+        bool? started = null;
+        if (request.Reason == RefundReason.PersonalCircumstances)
+        {
+            var purchase = await _purchases.GetCompletedAsync(request.BuyerId, request.PurchaseId)
+                ?? throw new NotFoundException("Kupovina ne postoji.");
+            var entityId = purchase.Items.Single(item => item.Id == request.PurchaseItemId).EntityId;
+            started = await _exploration.HasEverStartedTourAsync(request.BuyerId, entityId);
+        }
+        var unavailable = started == true
+            ? "Kupac je započeo turu. Kontaktirajte ga radi razjašnjenja. Povraćaj po ovom osnovu nije moguć." : null;
         return new AdminRefundRequestDto(detail, request.BuyerId, users.SingleOrDefault()?.Email,
             request.CanDecideAt(DateTime.UtcNow), started, unavailable);
     }

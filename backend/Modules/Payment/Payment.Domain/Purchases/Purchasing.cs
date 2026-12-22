@@ -87,7 +87,7 @@ public sealed class Purchasing
     private static void EnsureNotOwned(Guid userId, IEnumerable<Guid> entityIds, IReadOnlyCollection<Purchase> purchases)
     {
         if (purchases.Where(purchase => purchase.UserId == userId).SelectMany(purchase => purchase.Items)
-            .Any(item => entityIds.Contains(item.EntityId)))
+            .Any(item => !item.Refunded && entityIds.Contains(item.EntityId)))
             throw new DomainException("Već si kupio ovaj proizvod.");
     }
 }

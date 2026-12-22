@@ -1,5 +1,5 @@
 using Microsoft.EntityFrameworkCore;
-using Payment.Application.Refund;
+using Payment.Application.CustomerRefunds;
 using Payment.Application.Refunds;
 using Payment.Application.RefundAdministration;
 using Payment.Domain.Refunds;
@@ -20,13 +20,11 @@ internal sealed class RefundRequestReadRepository : IRefundRequestReadRepository
                 .Select(item => new { purchase.Id, purchase.PurchasedAt, ItemId = item.Id, item.EntityId, item.Name, item.Price, item.Refunded }))
             .SingleOrDefaultAsync();
         if (item is null) return null;
-        var reserved = await _context.RefundRequests.AnyAsync(request => request.PurchaseItemId == itemId
-            && request.Status != RefundStatus.Rejected);
-        var deadline = item.PurchasedAt.AddDays(7);
-        var reason = item.Refunded ? "Stavka je vec refundirana."
-            : item.Price == 0 ? "Za stavku bez placenih EC nije moguc povracaj."
-            : now > deadline ? "Rok od sedam dana za podnosenje zahteva je istekao."
-            : reserved ? "Za ovu stavku vec postoji zahtev na cekanju ili odobren povracaj." : null;
+        var statuses = await _context.RefundRequests.Where(request => request.PurchaseItemId == itemId)
+            .Select(request => request.Status).ToListAsync();
+        var deadline = RefundPolicy.RequestDeadline(item.PurchasedAt);
+        var reason = RefundPolicy.UnavailableReason(item.PurchasedAt, item.Price, item.Refunded,
+            statuses.Any(RefundPolicy.BlocksRequest), now);
         return new RefundFormDto(purchaseId, itemId, item.EntityId, item.Name, item.Price, item.PurchasedAt,
             deadline, reason is null, reason, false, null);
     }
@@ -76,9 +74,7 @@ internal sealed class RefundRequestReadRepository : IRefundRequestReadRepository
             _context.Purchases.Where(purchase => purchase.Id == request.PurchaseId).Select(purchase => purchase.PurchasedAt).Single(),
             request.SubmittedAt, request.Reason, request.Description, request.Status,
             request.DecidedBy, request.DecidedAt, request.DecisionExplanation,
-            request.LastAdministratorMessageAt != null
-                && request.LastAdministratorMessageAt.Value.AddHours(24) > request.PurchaseDeadline
-                ? request.LastAdministratorMessageAt.Value.AddHours(24) : request.PurchaseDeadline,
+            RefundPolicy.ResponseDeadline(request.PurchaseDeadline, request.LastAdministratorMessageAt),
             request.Messages.OrderBy(message => message.SentAt).ThenBy(message => message.Id)
                 .Select(message => new RefundMessageDto(message.Id, message.Content, message.SenderId, message.SentAt)).ToList()));
 }

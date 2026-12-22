@@ -19,11 +19,9 @@ public sealed class RefundAnalyticsQueries
 
     public async Task<RefundStatisticsDto> GetStatisticsAsync(DateOnly from, DateOnly to)
     {
-        if (to < from || to.DayNumber - from.DayNumber > 365 || to == DateOnly.MaxValue)
-            throw new DomainException("Izaberite ispravan period od najviše 366 dana.");
-        var result = RefundStatistics.Calculate(await _reads.GetSubmittedAsync(
-            from.ToDateTime(TimeOnly.MinValue, DateTimeKind.Utc),
-            to.AddDays(1).ToDateTime(TimeOnly.MinValue, DateTimeKind.Utc)));
+        var period = new RefundStatisticsPeriod(from, to);
+        var requests = await _reads.GetSubmittedAsync(period.FromUtc, period.UntilUtc);
+        var result = RefundStatistics.Calculate(requests.Select(r => r.ToDomain()).ToList());
         return new RefundStatisticsDto(result.Total, result.Pending, result.Approved, result.Rejected,
             result.ReturnedEc, result.AverageProcessingHours);
     }
@@ -36,7 +34,8 @@ public sealed class RefundAnalyticsQueries
         var from = now.AddDays(-180);
         var purchases = await _reads.GetPaidItemsAsync(buyerId, from, now);
         var requests = await _reads.GetRiskRequestsAsync(buyerId, from, now);
-        var result = _risk.Assess(buyerId, purchases, requests, now);
+        var result = _risk.Assess(buyerId, purchases.Select(p => p.ToDomain()).ToList(),
+            requests.Select(r => r.ToDomain()).ToList(), now);
         return new RefundRiskDto(buyerId, buyer.Email, now, from, result.Score, result.Reliability,
             result.PaidItems, result.RequestedItems,
             result.Signals.Select(signal => new RefundRiskSignalDto(signal.Name, signal.Explanation, signal.Points)).ToList(),

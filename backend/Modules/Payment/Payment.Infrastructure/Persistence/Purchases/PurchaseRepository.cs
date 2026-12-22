@@ -18,7 +18,8 @@ internal sealed class PurchaseRepository : IPurchaseRepository
 
     public Task<List<Purchase>> GetByContentAsync(Guid userId, IReadOnlyCollection<Guid> entityIds) =>
         _context.Purchases.Include(purchase => purchase.Items)
-            .Where(purchase => purchase.UserId == userId && purchase.Items.Any(item => entityIds.Contains(item.EntityId)))
+            .Where(purchase => purchase.UserId == userId &&
+                purchase.Items.Any(item => !item.Refunded && entityIds.Contains(item.EntityId)))
             .ToListAsync();
 
     public Task<List<Purchase>> GetByCouponAsync(Guid userId, Guid couponId) =>

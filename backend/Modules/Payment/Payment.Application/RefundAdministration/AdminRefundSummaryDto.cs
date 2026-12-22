@@ -1,5 +1,4 @@
 using Payment.Application.Refunds;
-using Payment.Application.Refund;
 
 namespace Payment.Application.RefundAdministration;
 

@@ -1,3 +1,4 @@
+using Payment.Domain.Refunds;
 using Payment.Domain.Coupons;
 using Payment.Domain.GiftCards;
 using Payment.Domain.ShoppingCarts;
@@ -20,17 +21,14 @@ public sealed class Purchase : AggregateRoot
 
     private Purchase() { }
 
-    public PurchaseItem GetRefundableItem(Guid buyerId, Guid itemId, DateTime now)
+    public PurchaseItem GetRefundableItem(Guid buyerId, Guid itemId, DateTime now, bool hasBlockingRequest = false)
     {
         if (buyerId != UserId)
             throw new NotFoundException("Kupovina ne postoji.");
         var item = _items.SingleOrDefault(item => item.Id == itemId)
             ?? throw new NotFoundException("Kupljena stavka ne postoji.");
-        if (now < PurchasedAt || now > PurchasedAt.AddDays(7))
-            throw new DomainException("Rok od sedam dana za podnosenje zahteva je istekao.");
-        if (item.Refunded) throw new DomainException("Stavka je vec refundirana.");
-        if (item.Price == 0)
-            throw new DomainException("Za stavku bez placenih EC nije moguc povracaj.");
+        var reason = RefundPolicy.UnavailableReason(PurchasedAt, item.Price, item.Refunded, hasBlockingRequest, now);
+        if (reason is not null) throw new DomainException(reason);
         return item;
     }
 

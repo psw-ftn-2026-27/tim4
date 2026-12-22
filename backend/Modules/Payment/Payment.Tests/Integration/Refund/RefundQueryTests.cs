@@ -2,7 +2,7 @@ using Payment.Application.Refunds;
 using System.Net;
 using System.Net.Http.Json;
 using FluentAssertions;
-using Payment.Application.Refund;
+using Payment.Application.CustomerRefunds;
 using Payment.Application.Wallets;
 using Payment.Tests.Integration.Seeds;
 using Shared.Domain;
