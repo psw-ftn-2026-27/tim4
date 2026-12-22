@@ -14,7 +14,7 @@ public sealed class RefundRequesting
         if (reason == RefundReason.PersonalCircumstances)
         {
             if (tourStarted is null)
-                throw new DomainException("Provera pocetka ture trenutno nije dostupna. Povracaj zbog licnih okolnosti trenutno nije moguc.");
+                throw new DomainException("Nije provereno da li je tura započeta.");
             if (tourStarted.Value)
                 throw new DomainException("Povracaj zbog licnih okolnosti nije moguc nakon pocetka ture.");
         }

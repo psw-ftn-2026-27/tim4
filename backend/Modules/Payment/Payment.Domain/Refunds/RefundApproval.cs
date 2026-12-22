@@ -13,7 +13,7 @@ public sealed class RefundApproval
         if (request.PurchaseId != purchase.Id || request.BuyerId != purchase.UserId || wallet.UserId != request.BuyerId)
             throw new DomainException("Zahtev, kupovina i novcanik moraju pripadati istom kupcu.");
         if (request.Reason == RefundReason.PersonalCircumstances && tourStarted != false)
-            throw new DomainException(tourStarted is null ? "Provera pocetka ture trenutno nije dostupna."
+            throw new DomainException(tourStarted is null ? "Nije provereno da li je tura započeta."
                 : "Kupac je zapoceo turu; kontaktirajte ga radi razjasnjenja. Povracaj po licnim okolnostima nije moguc.");
         var item = purchase.GetItemForRefund(request.BuyerId, request.PurchaseItemId);
         request.RecordDecision(administratorId, RefundStatus.Approved, explanation, now);

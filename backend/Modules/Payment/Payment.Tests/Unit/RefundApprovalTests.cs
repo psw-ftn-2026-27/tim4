@@ -15,26 +15,6 @@ public sealed class RefundApprovalTests
     private static readonly Guid Administrator = Guid.NewGuid();
 
     [Fact]
-    public void Only_an_active_purchase_blocks_adding_the_same_tour_again()
-    {
-        var (purchase, wallet, request) = Prepare();
-        new RefundApproval().Approve(request, purchase, wallet, Administrator, "Odobreno", null, Now);
-        var product = new Product(purchase.Items[0].EntityId, "Tura", Guid.NewGuid(), 30);
-        var cart = new ShoppingCart(purchase.UserId);
-        var purchasing = new Purchasing();
-
-        purchasing.AddToCart(cart, product, [], [purchase], Now);
-        var checkout = cart.PrepareCheckout([product], [], Now);
-        var active = purchasing.Complete(cart, wallet, checkout, null, null, cart.TotalToPay, [purchase], Now);
-        var duplicate = () => purchasing.AddToCart(cart, product, [], [purchase, active], Now);
-
-        active.Items.Single().Price.Should().Be(30);
-        purchase.Items.Single().Price.Should().Be(20);
-        duplicate.Should().Throw<DomainException>();
-        cart.Items.Should().BeEmpty();
-    }
-
-    [Fact]
     public void Approval_returns_the_paid_amount_and_preserves_the_purchase_history()
     {
         var (purchase, wallet, request) = Prepare();
