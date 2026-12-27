@@ -70,15 +70,34 @@
       </ol>
     </div>
 
-    <aside class="split__map" aria-label="Mapa planirane putanje">
-      <app-location-map
-        [locations]="pins()"
-        [showPath]="true"
-        [fill]="true"
-        [fitKey]="executionId()"
-        [activeIndex]="hoveredIndex()"
-        (locationHover)="hoveredIndex.set($event)"
-      />
+    <aside class="split__map maps" aria-label="Planirana i stvarna putanja">
+      <section class="maps__one" aria-labelledby="planned-title">
+        <h2 id="planned-title">Planirana putanja</h2>
+        <div class="maps__map">
+          <app-location-map
+            [locations]="pins()"
+            [showPath]="true"
+            [fill]="true"
+            [fitKey]="executionId()"
+            [activeIndex]="hoveredIndex()"
+            (locationHover)="hoveredIndex.set($event)"
+          />
+        </div>
+      </section>
+      @if (execution.value().walkedPath.length > 0) {
+        <section class="maps__one" aria-labelledby="walked-title">
+          <h2 id="walked-title">Vaša stvarna putanja</h2>
+          <div class="maps__map">
+            <app-location-map
+              [locations]="walkedPins()"
+              [fill]="true"
+              [fitKey]="executionId()"
+              [activeIndex]="hoveredIndex()"
+              (locationHover)="hoverWalkedPin($event)"
+            />
+          </div>
+        </section>
+      }
     </aside>
   </div>
 }

@@ -25,7 +25,7 @@ export const executionStatusLabels: Record<TourExecutionStatus, string> = {
 };
 
 // One of the tourist's sessions, opened from "Moja putovanja": every key point of the tour, reached
-// or missed, beside a map of the planned path. A reached key point has its image and details, where
+// or missed, beside the map of the planned path and the map of the walked one. A reached key point has its image and details, where
 // the tourist confirms the details still left to find.
 @Component({
   imports: [DetailPicture, LocationMap, RouterLink],
@@ -66,6 +66,26 @@ export class JourneyReview {
     })),
   );
 
+  // Where the tourist really walked: the same key points, so both maps share their order, and then a
+  // dot for every recorded position. Checks repeat while the tourist stands still, so a position
+  // equal to the one before it is left out.
+  protected readonly walkedPins = computed<MapLocation[]>(() => {
+    const path = this.execution.hasValue() ? this.execution.value().walkedPath.flat() : [];
+    const positions = path.filter(
+      (position, index) =>
+        index === 0 ||
+        position.latitude !== path[index - 1].latitude ||
+        position.longitude !== path[index - 1].longitude,
+    );
+    const dots = positions.map((position, index): MapLocation => ({
+      latitude: position.latitude,
+      longitude: position.longitude,
+      name: `Vaša pozicija ${index + 1} od ${positions.length}`,
+      tone: 'next',
+    }));
+    return [...this.pins(), ...dots];
+  });
+
   // While the tour is in progress the tourist can still reach the rest, so nothing is missed yet.
   protected readonly unreachedLabel = computed(() =>
     this.execution.hasValue() && this.execution.value().status === 'InProgress'
@@ -75,6 +95,11 @@ export class JourneyReview {
 
   // The key point whose card or pin is under the mouse.
   protected readonly hoveredIndex = signal<number | null>(null);
+
+  // On the map of the walked path the pins after the key points are positions, which have no card.
+  protected hoverWalkedPin(index: number | null): void {
+    this.hoveredIndex.set(index !== null && index < this.keyPoints().length ? index : null);
+  }
 
   protected readonly pending = signal(false);
   // A rejected confirmation of a detail, shown above the image of its key point.
