@@ -1,5 +1,8 @@
 using FluentAssertions;
 using Payment.Domain.GiftCards;
+using Payment.Domain.Products;
+using Payment.Domain.Purchases;
+using Payment.Domain.ShoppingCarts;
 using Payment.Domain.Wallets;
 using Xunit;
 
@@ -42,6 +45,62 @@ public sealed class GiftCardTests
             new DateOnly(2026, 11, 18));
 
         chosen.Should().BeSameAs(earlier);
+    }
+
+    [Theory]
+    [InlineData(30, true)]
+    [InlineData(0, true)]
+    [InlineData(31, false)]
+    public void A_gift_card_gets_an_expiration_reminder_only_when_it_expires_within_thirty_days(int daysLeft,
+        bool expected)
+    {
+        var giftCard = GiftCardCreatedOn(new DateTime(2026, 1, 1, 9, 0, 0, DateTimeKind.Utc));
+        var now = giftCard.ValidUntil.AddDays(-daysLeft).ToDateTime(new TimeOnly(8, 0), DateTimeKind.Utc);
+
+        var reminded = giftCard.RemindOfExpiration(now);
+
+        reminded.Should().Be(expected);
+        giftCard.ExpirationReminderSentAt.Should().Be(expected ? now : null);
+    }
+
+    [Fact]
+    public void Redeemed_and_expired_gift_cards_get_no_expiration_reminder()
+    {
+        var redeemed = RedeemedGiftCardCreatedOn(new DateTime(2026, 1, 1, 9, 0, 0, DateTimeKind.Utc));
+        var expired = GiftCardCreatedOn(new DateTime(2025, 1, 1, 9, 0, 0, DateTimeKind.Utc));
+        var now = redeemed.ValidUntil.AddDays(-10).ToDateTime(new TimeOnly(8, 0), DateTimeKind.Utc);
+
+        var reminded = new[] { redeemed, expired }.Select(giftCard => giftCard.RemindOfExpiration(now)).ToList();
+
+        reminded.Should().Equal(false, false);
+        redeemed.ExpirationReminderSentAt.Should().BeNull();
+        expired.ExpirationReminderSentAt.Should().BeNull();
+    }
+
+    [Fact]
+    public void A_gift_card_gets_the_expiration_reminder_only_once_and_keeps_the_first_moment()
+    {
+        var giftCard = GiftCardCreatedOn(new DateTime(2026, 1, 1, 9, 0, 0, DateTimeKind.Utc));
+        var firstReminder = giftCard.ValidUntil.AddDays(-20).ToDateTime(new TimeOnly(8, 0), DateTimeKind.Utc);
+        giftCard.RemindOfExpiration(firstReminder);
+
+        var remindedAgain = giftCard.RemindOfExpiration(firstReminder.AddDays(1));
+
+        remindedAgain.Should().BeFalse();
+        giftCard.ExpirationReminderSentAt.Should().Be(firstReminder);
+    }
+
+    private static GiftCard RedeemedGiftCardCreatedOn(DateTime now)
+    {
+        var giftCard = GiftCardCreatedOn(now);
+        var product = new Product(Guid.NewGuid(), "Resource", Guid.NewGuid(), 30);
+        var cart = new ShoppingCart(giftCard.RecipientId);
+        cart.Add(product, [], now);
+        var checkout = cart.PrepareCheckout([product], [], now);
+        var purchasing = new Purchasing();
+        purchasing.UseGiftCard(cart, checkout, [giftCard], DateOnly.FromDateTime(now));
+        purchasing.Complete(cart, new Wallet(giftCard.RecipientId), checkout, null, giftCard, 0, [], now);
+        return giftCard;
     }
 
     private static GiftCard GiftCardCreatedOn(DateTime now, Guid? recipientId = null)

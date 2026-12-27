@@ -67,6 +67,25 @@ public sealed class PersonalGiftCardsQueryTests : BaseIntegrationTest
         card.Status.Should().Be(GiftCardStatus.Redeemed);
     }
 
+    [Fact]
+    public async Task A_recipient_sees_valid_gift_cards_first_by_expiry_then_expired_ones_newest_first()
+    {
+        var client = Factory.CreateClientFor(GiftCardSeed.SeveralGiftCardsRecipient, "explorer");
+        var today = DateOnly.FromDateTime(DateTime.UtcNow);
+        var seeded = GiftCardSeed.All.Where(card => card.RecipientId == GiftCardSeed.SeveralGiftCardsRecipient).ToList();
+        var expected = seeded.Where(card => card.GetStatus(today) == GiftCardStatus.Valid)
+            .OrderBy(card => card.ValidUntil)
+            .Concat(seeded.Where(card => card.GetStatus(today) != GiftCardStatus.Valid)
+                .OrderByDescending(card => card.CreatedAt))
+            .ToList();
+
+        var received = await client.GetFromJsonAsync<PageResult<GiftCardDto>>(
+            "/api/payment/gift-cards/received", JsonOptions);
+
+        received!.Items.Select(card => card.Id).Should().Equal(expected.Select(card => card.Id));
+        received.Items.First().Id.Should().Be(GiftCardSeed.ExpiringInFifteenDays.Id);
+    }
+
     [Theory]
     [InlineData("bought")]
     [InlineData("received")]

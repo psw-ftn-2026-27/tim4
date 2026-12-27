@@ -99,6 +99,7 @@ public static class PaymentModuleExtensions
         services.AddScoped<CartRepricingService>();
         services.AddScoped<IJobHandler, DiscountStartHandler>();
         services.AddScoped<IJobHandler, DiscountEndHandler>();
+        services.AddScoped<IJobHandler, GiftCardExpirationReminderHandler>();
 
         return services;
     }

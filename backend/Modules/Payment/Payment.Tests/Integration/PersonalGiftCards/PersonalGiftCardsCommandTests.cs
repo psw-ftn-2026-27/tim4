@@ -1,7 +1,9 @@
 using System.Net;
 using System.Net.Http.Json;
 using FluentAssertions;
+using Jobs.Contracts;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
 using Payment.Application.PersonalGiftCards;
 using Payment.Domain.Wallets;
 using Payment.Infrastructure.Persistence;
@@ -85,5 +87,20 @@ public sealed class PersonalGiftCardsCommandTests : BaseIntegrationTest
             new BuyGiftCardDto("explorer2@explorer.dev", 50, "Poklon"));
 
         response.StatusCode.Should().Be(administrator ? HttpStatusCode.Forbidden : HttpStatusCode.Unauthorized);
+    }
+
+    [Fact]
+    public async Task The_daily_check_remembers_the_reminder_of_a_gift_card_that_expires_in_fifteen_days()
+    {
+        using var scope = Factory.Services.CreateScope();
+        var handler = scope.ServiceProvider.GetServices<IJobHandler>()
+            .Single(handler => handler.Kind == GiftCardExpirationReminderHandler.ReminderKind);
+
+        var run = () => handler.RunAsync(DateTime.UtcNow.ToString("O"), string.Empty);
+
+        await run.Should().NotThrowAsync();
+        using var context = Factory.CreateContext<PaymentDbContext>();
+        var giftCard = await context.GiftCards.SingleAsync(card => card.Id == GiftCardSeed.ExpiringInFifteenDays.Id);
+        giftCard.ExpirationReminderSentAt.Should().NotBeNull();
     }
 }
