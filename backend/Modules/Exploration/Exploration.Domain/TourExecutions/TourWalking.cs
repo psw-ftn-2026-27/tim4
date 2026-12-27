@@ -11,7 +11,7 @@ public sealed class TourWalking
 
     public PositionCheckOutcome CheckPosition(Tour tour, TourExecution execution, Location position, bool isChallengeSolved, DateTime now)
     {
-        execution.RecordActivity(now);
+        execution.RecordPosition(position, now);
 
         var keyPointIds = tour.KeyPoints.Select(keyPoint => keyPoint.Id).ToList();
         var nextKeyPoint = tour.GetKeyPoint(execution.NextKeyPointId(keyPointIds));

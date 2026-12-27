@@ -46,6 +46,7 @@ public static class ExplorationModuleExtensions
         services.AddScoped<ITourExecutionRepository, TourExecutionRepository>();
         services.AddScoped<ITourExecutionReadRepository, TourExecutionReadRepository>();
         services.AddScoped<TourStarting>();
+        services.AddScoped<TourResuming>();
         services.AddScoped<TourWalking>();
         services.AddScoped<IKeyPointNarrationRepository, KeyPointNarrationRepository>();
         services.AddScoped<IKeyPointNarrationReadRepository, KeyPointNarrationReadRepository>();

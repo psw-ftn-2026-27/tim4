@@ -17,6 +17,12 @@ public sealed class TourExecution : AggregateRoot
     // Sessions stored before stories could be unlocked have no unlocked key points in their row, and
     // loading such a session leaves this field null. Every member below treats null as an empty list.
     private List<UnlockedKeyPoint>? _unlockedKeyPoints = [];
+    // Sessions stored before the path was recorded have no positions in their row, and loading such a
+    // session leaves this field null. Every member below treats null as an empty list.
+    private List<WalkedPosition>? _walkedPositions = [];
+    // Sessions stored before an abandoned session could be resumed have no pauses in their row, and
+    // loading such a session leaves this field null. Every member below treats null as an empty list.
+    private List<TourPause>? _pauses = [];
 
     public Guid TourId { get; private set; }
     public Guid TouristId { get; private set; }
@@ -35,6 +41,10 @@ public sealed class TourExecution : AggregateRoot
     public IReadOnlyList<FoundDetail> FoundDetails => _foundDetails ?? [];
     // In the order they were unlocked.
     public IReadOnlyList<UnlockedKeyPoint> UnlockedKeyPoints => _unlockedKeyPoints ?? [];
+    // The path the tourist walked: one position per check, in the order they were recorded.
+    public IReadOnlyList<WalkedPosition> WalkedPositions => _walkedPositions ?? [];
+    // One per resumption, in the order they happened.
+    public IReadOnlyList<TourPause> Pauses => _pauses ?? [];
     // Changes with every change of the session, so that of two requests that loaded the same session,
     // the second save fails instead of overwriting the first one's change.
     public Guid Version { get; private set; }
@@ -72,10 +82,13 @@ public sealed class TourExecution : AggregateRoot
         Version = Guid.NewGuid();
     }
 
-    public void RecordActivity(DateTime now)
+    // Every check of the position extends the walked path, also when no key point is near.
+    public void RecordPosition(Location position, DateTime now)
     {
         EnsureInProgress();
 
+        _walkedPositions ??= [];
+        _walkedPositions.Add(new WalkedPosition(position, now));
         LastActivityAt = now;
         Version = Guid.NewGuid();
     }
@@ -106,6 +119,23 @@ public sealed class TourExecution : AggregateRoot
 
         Status = TourExecutionStatus.Abandoned;
         AbandonedAt = now;
+        Version = Guid.NewGuid();
+    }
+
+    // An abandoned session goes on with everything it already holds; the time it stood abandoned is kept
+    // as a pause. It is called through TourResuming, which knows the tourist's other sessions.
+    internal void Resume(DateTime now)
+    {
+        if (Status != TourExecutionStatus.Abandoned)
+        {
+            throw new DomainException("Nastaviti se može samo napuštena tura.");
+        }
+
+        _pauses ??= [];
+        _pauses.Add(new TourPause(AbandonedAt!.Value, now));
+        Status = TourExecutionStatus.InProgress;
+        AbandonedAt = null;
+        LastActivityAt = now;
         Version = Guid.NewGuid();
     }
 

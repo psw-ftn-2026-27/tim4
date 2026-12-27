@@ -25,6 +25,7 @@ internal static class TourExecutionSeed
     public static readonly TourExecution FutoskiParkInProgressWithNothingReached;
     public static readonly TourExecution ExplorersCityChallengesAbandonedWithFirstStoryUnlockedAndSecondLocked;
     public static readonly TourExecution FutoskiParkInProgressWithChallengeSolvedBeforeTourKeyPointReached;
+    public static readonly TourExecution SecondExplorersOldTownWalkAbandonedAfterFirstKeyPoint;
 
     static TourExecutionSeed()
     {
@@ -72,7 +73,12 @@ internal static class TourExecutionSeed
 
         FutoskiParkInProgressWithChallengeSolvedBeforeTourKeyPointReached = new(TourSeed.PublishedFutoskiParkWithFirstKeyPointBoundToActiveLocationChallenge.Id, TouristWhoSolvedLocationChallengeBeforeTour, new Location(45.25, 19.85), DateTime.UtcNow.AddMinutes(-30));
         FutoskiParkInProgressWithChallengeSolvedBeforeTourKeyPointReached.ReachKeyPoint(TourSeed.PublishedFutoskiParkWithFirstKeyPointBoundToActiveLocationChallenge.KeyPoints[0].Id, true, false, DateTime.UtcNow.AddMinutes(-20));
+
+        // The tourist's only session of a tour they own, abandoned recently enough to be resumed.
+        SecondExplorersOldTownWalkAbandonedAfterFirstKeyPoint = new(TourSeed.ArchivedOldTownWalk.Id, WellKnownUsers.SecondExplorer, new Location(45.255, 19.845), DateTime.UtcNow.AddDays(-1));
+        SecondExplorersOldTownWalkAbandonedAfterFirstKeyPoint.ReachKeyPoint(TourSeed.ArchivedOldTownWalk.KeyPoints[0].Id, null, false, DateTime.UtcNow.AddDays(-1).AddMinutes(10));
+        SecondExplorersOldTownWalkAbandonedAfterFirstKeyPoint.Abandon(DateTime.UtcNow.AddDays(-1).AddMinutes(20));
     }
 
-    public static TourExecution[] All => [ExplorersVineyardsByBicycleWithFirstKeyPointReached, SecondExplorersMonasteriesCompleted, ExplorersSuboticaCompletedWithFirstDetailFound, ExplorersSuboticaAbandonedAfterFirstKeyPoint, OldTownInProgressWithRetiredQuizKeyPointReached, FutoskiParkInProgressWithUnsolvedChallengeKeyPointReached, FutoskiParkInProgressWithNothingReached, ExplorersCityChallengesAbandonedWithFirstStoryUnlockedAndSecondLocked, FutoskiParkInProgressWithChallengeSolvedBeforeTourKeyPointReached, ExplorersEarlierVineyardsByBicycleAbandonedAfterListening];
+    public static TourExecution[] All => [ExplorersVineyardsByBicycleWithFirstKeyPointReached, SecondExplorersMonasteriesCompleted, ExplorersSuboticaCompletedWithFirstDetailFound, ExplorersSuboticaAbandonedAfterFirstKeyPoint, OldTownInProgressWithRetiredQuizKeyPointReached, FutoskiParkInProgressWithUnsolvedChallengeKeyPointReached, FutoskiParkInProgressWithNothingReached, ExplorersCityChallengesAbandonedWithFirstStoryUnlockedAndSecondLocked, FutoskiParkInProgressWithChallengeSolvedBeforeTourKeyPointReached, ExplorersEarlierVineyardsByBicycleAbandonedAfterListening, SecondExplorersOldTownWalkAbandonedAfterFirstKeyPoint];
 }

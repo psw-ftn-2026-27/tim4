@@ -143,6 +143,38 @@ public class TourExecutionsCommandTests : BaseIntegrationTest
     }
 
     [Fact]
+    public async Task Tourist_who_is_not_near_the_next_key_point_has_the_position_stored_in_the_walked_path()
+    {
+        var client = Factory.CreateClientFor(WellKnownUsers.Explorer, "explorer");
+        var execution = TourExecutionSeed.ExplorersVineyardsByBicycleWithFirstKeyPointReached;
+        var checkedAfter = DateTime.UtcNow;
+
+        var response = await client.PostAsJsonAsync("/api/exploration/tour-executions/active/position-checks", new CheckPositionDto(44.8, 20.4));
+
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+        using var assertContext = Factory.CreateContext<ExplorationDbContext>();
+        var stored = assertContext.TourExecutions.Single(stored => stored.Id == execution.Id);
+        var walked = stored.WalkedPositions.Should().ContainSingle().Which;
+        walked.Location.Should().Be(new Location(44.8, 20.4));
+        walked.RecordedAt.Should().BeOnOrAfter(checkedAfter);
+    }
+
+    [Fact]
+    public async Task Position_is_stored_in_a_session_stored_before_the_walked_path_was_recorded()
+    {
+        var client = Factory.CreateClientFor(WellKnownUsers.Explorer, "explorer");
+        var execution = TourExecutionSeed.ExplorersVineyardsByBicycleWithFirstKeyPointReached;
+        RemoveStoredWalkedPositionsOfExecution(execution.Id);
+
+        var response = await client.PostAsJsonAsync("/api/exploration/tour-executions/active/position-checks", new CheckPositionDto(44.8, 20.4));
+
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+        using var assertContext = Factory.CreateContext<ExplorationDbContext>();
+        var stored = assertContext.TourExecutions.Single(stored => stored.Id == execution.Id);
+        stored.WalkedPositions.Should().ContainSingle();
+    }
+
+    [Fact]
     public async Task Tourist_without_a_tour_in_progress_cannot_check_their_position_and_no_session_changes()
     {
         var client = Factory.CreateClientFor(WellKnownUsers.SecondExplorer, "explorer");
@@ -228,6 +260,70 @@ public class TourExecutionsCommandTests : BaseIntegrationTest
         var client = Factory.CreateClientFor(WellKnownUsers.Administrator, "administrator");
 
         var response = await client.PostAsync("/api/exploration/tour-executions/active/abandonment", null);
+
+        response.StatusCode.Should().Be(HttpStatusCode.Forbidden);
+    }
+
+    [Fact]
+    public async Task Tourist_resumes_an_abandoned_tour_and_it_is_stored_in_progress_with_the_pause_and_the_same_reached_key_points()
+    {
+        var client = Factory.CreateClientFor(WellKnownUsers.SecondExplorer, "explorer");
+        var abandoned = TourExecutionSeed.SecondExplorersOldTownWalkAbandonedAfterFirstKeyPoint;
+
+        var response = await client.PostAsync($"/api/exploration/tour-executions/{abandoned.Id}/resumption", null);
+
+        response.StatusCode.Should().Be(HttpStatusCode.NoContent);
+        using var assertContext = Factory.CreateContext<ExplorationDbContext>();
+        var stored = assertContext.TourExecutions.Single(stored => stored.Id == abandoned.Id);
+        stored.Status.Should().Be(TourExecutionStatus.InProgress);
+        stored.Pauses.Should().ContainSingle();
+        stored.ReachedKeyPointCount.Should().Be(abandoned.ReachedKeyPointCount);
+    }
+
+    [Fact]
+    public async Task Tourist_with_another_tour_in_progress_cannot_resume_an_abandoned_one_and_it_stays_abandoned()
+    {
+        var client = Factory.CreateClientFor(WellKnownUsers.Explorer, "explorer");
+        var abandoned = TourExecutionSeed.ExplorersCityChallengesAbandonedWithFirstStoryUnlockedAndSecondLocked;
+
+        var response = await client.PostAsync($"/api/exploration/tour-executions/{abandoned.Id}/resumption", null);
+
+        response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        using var assertContext = Factory.CreateContext<ExplorationDbContext>();
+        assertContext.TourExecutions.Single(stored => stored.Id == abandoned.Id).Status.Should().Be(TourExecutionStatus.Abandoned);
+    }
+
+    [Fact]
+    public async Task Tourist_cannot_resume_another_tourists_session_and_it_stays_abandoned()
+    {
+        var client = Factory.CreateClientFor(WellKnownUsers.Explorer, "explorer");
+        var othersExecution = TourExecutionSeed.SecondExplorersOldTownWalkAbandonedAfterFirstKeyPoint;
+
+        var response = await client.PostAsync($"/api/exploration/tour-executions/{othersExecution.Id}/resumption", null);
+
+        response.StatusCode.Should().Be(HttpStatusCode.NotFound);
+        using var assertContext = Factory.CreateContext<ExplorationDbContext>();
+        assertContext.TourExecutions.Single(stored => stored.Id == othersExecution.Id).Status.Should().Be(TourExecutionStatus.Abandoned);
+    }
+
+    [Fact]
+    public async Task Anonymous_user_cannot_resume_a_tour()
+    {
+        var client = Factory.CreateClient();
+        var abandoned = TourExecutionSeed.SecondExplorersOldTownWalkAbandonedAfterFirstKeyPoint;
+
+        var response = await client.PostAsync($"/api/exploration/tour-executions/{abandoned.Id}/resumption", null);
+
+        response.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
+    }
+
+    [Fact]
+    public async Task Administrator_cannot_resume_a_tour()
+    {
+        var client = Factory.CreateClientFor(WellKnownUsers.Administrator, "administrator");
+        var abandoned = TourExecutionSeed.SecondExplorersOldTownWalkAbandonedAfterFirstKeyPoint;
+
+        var response = await client.PostAsync($"/api/exploration/tour-executions/{abandoned.Id}/resumption", null);
 
         response.StatusCode.Should().Be(HttpStatusCode.Forbidden);
     }

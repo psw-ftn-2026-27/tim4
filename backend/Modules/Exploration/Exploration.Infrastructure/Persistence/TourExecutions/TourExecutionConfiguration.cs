@@ -47,5 +47,19 @@ internal static class TourExecutionConfiguration
             unlockedKeyPoints.ToJson();
             unlockedKeyPoints.Property(unlocked => unlocked.UnlockedBy).HasConversion<string>();
         });
+
+        // Sessions stored before the path was recorded have no value in this column; see TourExecution.
+        builder.OwnsMany(execution => execution.WalkedPositions, walkedPositions =>
+        {
+            walkedPositions.ToJson();
+            walkedPositions.OwnsOne(walked => walked.Location);
+            walkedPositions.Navigation(walked => walked.Location).IsRequired();
+        });
+
+        // Sessions stored before a session could be resumed have no value in this column; see TourExecution.
+        builder.OwnsMany(execution => execution.Pauses, pauses =>
+        {
+            pauses.ToJson();
+        });
     }
 }
