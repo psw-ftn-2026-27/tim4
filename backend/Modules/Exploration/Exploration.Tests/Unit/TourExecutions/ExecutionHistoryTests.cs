@@ -9,7 +9,6 @@ public class ExecutionHistoryTests
 {
     private static readonly Guid Tourist = Guid.NewGuid();
     private static readonly DateTime Start = new(2026, 12, 1, 10, 0, 0, DateTimeKind.Utc);
-    private static readonly DateTime Now = Start.AddDays(20);
 
     // Neighbouring places are one hundredth of a degree of latitude apart, which is about 1.11 km.
     private static readonly Location South = new(45.25, 19.85);
@@ -41,7 +40,7 @@ public class ExecutionHistoryTests
         execution.RecordPosition(North, Start.AddDays(3).AddMinutes(30));
         execution.Abandon(Start.AddDays(3).AddMinutes(40));
 
-        var summary = new ExecutionHistory().Summarize([execution], [tour], Now);
+        var summary = new ExecutionHistory().Summarize([execution], [tour]);
 
         var past = summary.Executions.Should().ContainSingle().Which;
         past.DurationInMinutes.Should().Be(60);
@@ -59,13 +58,14 @@ public class ExecutionHistoryTests
     }
 
     [Fact]
-    public void Session_in_progress_lasts_until_now_and_does_not_count_in_the_completion_percent()
+    public void Session_in_progress_lasts_until_its_last_activity_and_does_not_count_in_the_completion_percent()
     {
         var tour = CreateTour("Šetnja", "grad");
         var completed = Completed(tour, Start, 60);
-        var inProgress = Begin(tour, Now.AddMinutes(-15));
+        var inProgress = Begin(tour, Start.AddDays(1));
+        inProgress.RecordPosition(South, Start.AddDays(1).AddMinutes(15));
 
-        var summary = new ExecutionHistory().Summarize([completed, inProgress], [tour], Now);
+        var summary = new ExecutionHistory().Summarize([completed, inProgress], [tour]);
 
         summary.Executions[0].DurationInMinutes.Should().Be(15);
         summary.CompletionPercent.Should().Be(100);
@@ -78,7 +78,7 @@ public class ExecutionHistoryTests
         var completed = Completed(tour, Start, 60);
         var abandoned = AbandonedAfterFirstKeyPoint(tour, Start.AddDays(1));
 
-        var summary = new ExecutionHistory().Summarize([completed, abandoned], [tour], Now);
+        var summary = new ExecutionHistory().Summarize([completed, abandoned], [tour]);
 
         summary.Executions.Select(past => past.ExecutionId).Should().Equal(abandoned.Id, completed.Id);
         summary.Executions.Select(past => past.ReachedPercent).Should().Equal(33, 100);
@@ -92,7 +92,7 @@ public class ExecutionHistoryTests
         var second = Completed(tour, Start.AddDays(1), 90);
         var abandoned = AbandonedAfterFirstKeyPoint(tour, Start.AddDays(2));
 
-        var summary = new ExecutionHistory().Summarize([first, second, abandoned], [tour], Now);
+        var summary = new ExecutionHistory().Summarize([first, second, abandoned], [tour]);
 
         summary.CompletedCount.Should().Be(2);
         summary.AbandonedCount.Should().Be(1);
@@ -116,7 +116,7 @@ public class ExecutionHistoryTests
             AbandonedAfterFirstKeyPoint(abandonedTour, Start.AddDays(4))
         };
 
-        var summary = new ExecutionHistory().Summarize(executions, [museums, parks, abandonedTour, fortress], Now);
+        var summary = new ExecutionHistory().Summarize(executions, [museums, parks, abandonedTour, fortress]);
 
         summary.FavoriteTags.Should().Equal("grad", "muzej", "istorija");
     }
@@ -124,7 +124,7 @@ public class ExecutionHistoryTests
     [Fact]
     public void Tourist_without_sessions_has_an_empty_history()
     {
-        var summary = new ExecutionHistory().Summarize([], [], Now);
+        var summary = new ExecutionHistory().Summarize([], []);
 
         summary.Executions.Should().BeEmpty();
         summary.CompletionPercent.Should().Be(0);

@@ -273,10 +273,11 @@ public sealed class TourExecution : AggregateRoot
             .Sum(part => part.Zip(part.Skip(1), (from, to) => from.Location.DistanceInKm(to.Location)).Sum());
     }
 
-    // From the start to the end of the session, or to now while it is in progress, without the pauses.
-    public TimeSpan Duration(DateTime now)
+    // From the start to the end of the session, without the pauses. A session in progress has no end yet, so
+    // it lasts until its last activity: the time since the tourist closed the app is not walking.
+    public TimeSpan Duration()
     {
-        var end = CompletedAt ?? AbandonedAt ?? now;
+        var end = CompletedAt ?? AbandonedAt ?? LastActivityAt;
         return Pauses.Aggregate(end - StartedAt, (duration, pause) => duration - (pause.ResumedAt - pause.AbandonedAt));
     }
 

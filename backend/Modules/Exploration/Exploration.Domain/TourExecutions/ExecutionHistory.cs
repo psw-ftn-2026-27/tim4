@@ -9,25 +9,24 @@ public sealed class ExecutionHistory
 {
     private const int FavoriteTagCount = 3;
 
-    public ExecutionHistorySummary Summarize(IReadOnlyList<TourExecution> executions, IReadOnlyList<Tour> tours,
-        DateTime now)
+    public ExecutionHistorySummary Summarize(IReadOnlyList<TourExecution> executions, IReadOnlyList<Tour> tours)
     {
         var completed = executions.Where(execution => execution.Status == TourExecutionStatus.Completed).ToList();
         var abandonedCount = executions.Count(execution => execution.Status == TourExecutionStatus.Abandoned);
 
         return new ExecutionHistorySummary(
-            PastExecutions(executions, tours, now),
+            PastExecutions(executions, tours),
             completed.Count,
             abandonedCount,
             // A session in progress is not finished yet, so it counts neither for nor against completion.
             Percent(completed.Count, completed.Count + abandonedCount),
             executions.Sum(execution => execution.WalkedDistanceInKm()),
-            completed.Count == 0 ? null : Round(completed.Average(execution => execution.Duration(now).TotalMinutes)),
+            completed.Count == 0 ? null : Round(completed.Average(execution => execution.Duration().TotalMinutes)),
             FavoriteTags(completed, tours));
     }
 
     private static List<PastExecution> PastExecutions(IReadOnlyList<TourExecution> executions,
-        IReadOnlyList<Tour> tours, DateTime now)
+        IReadOnlyList<Tour> tours)
     {
         var pastExecutions = new List<PastExecution>();
         foreach (var execution in executions.OrderByDescending(execution => execution.StartedAt))
@@ -44,7 +43,7 @@ public sealed class ExecutionHistory
                 tour.Name,
                 execution.Status,
                 execution.StartedAt,
-                Round(execution.Duration(now).TotalMinutes),
+                Round(execution.Duration().TotalMinutes),
                 Percent(execution.ReachedKeyPointCount, tour.KeyPoints.Count),
                 execution.WalkedDistanceInKm()));
         }

@@ -64,7 +64,7 @@ public sealed class TourExecutionsQueries
         var tour = await GetExecutedTourAsync(execution);
         return new TourExecutionDto(execution.Id, tour.TourName, execution.Status, ReachedKeyPoints(execution, tour),
             execution.StartedAt,
-            (int)Math.Round(execution.Duration(DateTime.UtcNow).TotalMinutes, MidpointRounding.AwayFromZero),
+            (int)Math.Round(execution.Duration().TotalMinutes, MidpointRounding.AwayFromZero),
             execution.WalkedDistanceInKm(),
             PlannedKeyPoints(execution, tour),
             execution.WalkedPathParts()
@@ -88,7 +88,7 @@ public sealed class TourExecutionsQueries
             .Where(execution => _tourResuming.CanResume(execution, executions, purchasedIds.Contains(execution.TourId), now))
             .Select(execution => execution.Id)
             .ToHashSet();
-        var summary = _executionHistory.Summarize(executions, tours, now);
+        var summary = _executionHistory.Summarize(executions, tours);
         return new ExecutionHistoryDto(
             summary.Executions
                 .Select(past => new PastExecutionDto(past.ExecutionId, past.TourId, past.TourName, past.Status,
