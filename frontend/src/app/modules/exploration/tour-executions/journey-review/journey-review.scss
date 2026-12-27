@@ -9,22 +9,32 @@ p {
   margin: 0;
 }
 
-// The reached key points in one centred column, so each image is large enough to find details on.
+// The facts of the session, or of one key point, in one row.
+.facts {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-3);
+}
+
 .key-points {
   display: flex;
   flex-direction: column;
   gap: var(--space-4);
   list-style: none;
-  margin: 0 auto;
-  max-width: calc(var(--page-narrow-width) * 1.5);
+  margin: 0;
   padding: 0;
-  width: 100%;
 }
 
 .key-point {
   display: flex;
   flex-direction: column;
   gap: var(--space-3);
+}
+
+// The card whose pin is under the mouse.
+.key-point--active {
+  border-color: var(--color-accent);
 }
 
 .key-point h2 {
