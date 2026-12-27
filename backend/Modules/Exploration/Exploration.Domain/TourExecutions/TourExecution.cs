@@ -251,6 +251,46 @@ public sealed class TourExecution : AggregateRoot
         throw new DomainException("Dostigli ste sve ključne tačke ture.");
     }
 
+    // The walked path in parts: where the session was paused one part ends and the next one begins, because
+    // nobody recorded how the tourist got from one place to the other.
+    public IReadOnlyList<IReadOnlyList<WalkedPosition>> WalkedPathParts()
+    {
+        var parts = new List<IReadOnlyList<WalkedPosition>>();
+        var partStart = DateTime.MinValue;
+        foreach (var pause in Pauses)
+        {
+            AddPart(parts, partStart, pause.ResumedAt);
+            partStart = pause.ResumedAt;
+        }
+        AddPart(parts, partStart, DateTime.MaxValue);
+        return parts;
+    }
+
+    // The straight-line distances between consecutive recorded positions, without the pauses.
+    public double WalkedDistanceInKm()
+    {
+        return WalkedPathParts()
+            .Sum(part => part.Zip(part.Skip(1), (from, to) => from.Location.DistanceInKm(to.Location)).Sum());
+    }
+
+    // From the start to the end of the session, or to now while it is in progress, without the pauses.
+    public TimeSpan Duration(DateTime now)
+    {
+        var end = CompletedAt ?? AbandonedAt ?? now;
+        return Pauses.Aggregate(end - StartedAt, (duration, pause) => duration - (pause.ResumedAt - pause.AbandonedAt));
+    }
+
+    private void AddPart(List<IReadOnlyList<WalkedPosition>> parts, DateTime from, DateTime until)
+    {
+        var part = WalkedPositions
+            .Where(walked => walked.RecordedAt >= from && walked.RecordedAt < until)
+            .ToList();
+        if (part.Count > 0)
+        {
+            parts.Add(part);
+        }
+    }
+
     private void EnsureInProgress()
     {
         if (Status != TourExecutionStatus.InProgress)
