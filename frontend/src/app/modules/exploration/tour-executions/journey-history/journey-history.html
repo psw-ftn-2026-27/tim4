@@ -1,0 +1,86 @@
+<section class="grid" aria-label="Statistika obilazaka">
+  <div class="card figure">
+    <span class="meta">Završeni obilasci</span>
+    <strong class="figure__value">{{ history().completedCount }}</strong>
+  </div>
+  <div class="card figure">
+    <span class="meta">Napušteni obilasci</span>
+    <strong class="figure__value">{{ history().abandonedCount }}</strong>
+  </div>
+  <div class="card figure">
+    <span class="meta">Procenat završenih</span>
+    <strong class="figure__value">{{ history().completionPercent }}%</strong>
+  </div>
+  <div class="card figure">
+    <span class="meta">Ukupno pređeno</span>
+    <strong class="figure__value">{{ formatKm(history().walkedKm) }}</strong>
+  </div>
+  @if (history().averageCompletedMinutes !== null) {
+    <div class="card figure">
+      <span class="meta">Prosečno trajanje završenog obilaska</span>
+      <strong class="figure__value">{{
+        formatMinutes(history().averageCompletedMinutes ?? 0)
+      }}</strong>
+    </div>
+  }
+  @if (history().favoriteTags.length > 0) {
+    <div class="card figure">
+      <span class="meta">Omiljeni tagovi</span>
+      <strong>{{ history().favoriteTags.join(', ') }}</strong>
+    </div>
+  }
+</section>
+
+<div class="table-wrap">
+  <table class="table table--cards">
+    <thead>
+      <tr>
+        <th scope="col">Tura</th>
+        <th scope="col" class="col-fit">Stanje</th>
+        <th scope="col" class="col-fit">Datum</th>
+        <th scope="col" class="col-fit">Trajanje</th>
+        <th scope="col" class="col-fit">Pređeno ture</th>
+        <th scope="col" class="col-fit">Razdaljina</th>
+        <th scope="col" class="col-actions" colspan="2">Radnje</th>
+      </tr>
+    </thead>
+    <tbody>
+      @for (item of history().executions; track item.executionId) {
+        <tr>
+          <td data-label="Tura">
+            {{ item.tourName }}
+            @if (resumeError(); as failure) {
+              @if (failure.executionId === item.executionId) {
+                <p class="error" role="alert">⚠ {{ failure.message }}</p>
+              }
+            }
+          </td>
+          <td class="col-fit" data-label="Stanje">
+            <span [class]="statusBadges[item.status]">{{ statusLabels[item.status] }}</span>
+          </td>
+          <td class="col-fit" data-label="Datum">{{ formatDate(item.startedAt) }}</td>
+          <td class="col-fit" data-label="Trajanje">{{ formatMinutes(item.durationInMinutes) }}</td>
+          <td class="col-fit" data-label="Pređeno ture">{{ item.reachedPercent }}%</td>
+          <td class="col-fit" data-label="Razdaljina">{{ formatKm(item.walkedKm) }}</td>
+          <td class="col-actions">
+            <a class="button" [routerLink]="['/exploration/journeys', item.executionId]"
+              >Pregledaj</a
+            >
+          </td>
+          <td class="col-actions">
+            @if (item.canResume) {
+              <button
+                class="button"
+                type="button"
+                [disabled]="pending()"
+                (click)="resumed.emit(item.executionId)"
+              >
+                Nastavi
+              </button>
+            }
+          </td>
+        </tr>
+      }
+    </tbody>
+  </table>
+</div>

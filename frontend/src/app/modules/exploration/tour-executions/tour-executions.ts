@@ -29,6 +29,12 @@ export class TourExecutions {
     await firstValueFrom(this.http.post<void>(`${ACTIVE_URL}/abandonment`, {}));
   }
 
+  // The tourist goes on with an abandoned session, which becomes their tour in progress again; the
+  // server decides whether it still can be resumed.
+  async resume(executionId: string): Promise<void> {
+    await firstValueFrom(this.http.post<void>(`${EXECUTIONS_URL}/${executionId}/resumption`, {}));
+  }
+
   // One report per playback of a key point's story: how many seconds of it the tourist heard.
   // The server decides whether that counts as heard to the end and whether it is a replay.
   async recordListening(executionId: string, dto: RecordListeningDto): Promise<void> {
