@@ -76,6 +76,8 @@ internal static class TourExecutionSeed
 
         // The tourist's only session of a tour they own, abandoned recently enough to be resumed.
         SecondExplorersOldTownWalkAbandonedAfterFirstKeyPoint = new(TourSeed.ArchivedOldTownWalk.Id, WellKnownUsers.SecondExplorer, new Location(45.255, 19.845), DateTime.UtcNow.AddDays(-1));
+        SecondExplorersOldTownWalkAbandonedAfterFirstKeyPoint.RecordPosition(new Location(45.255, 19.845), DateTime.UtcNow.AddDays(-1).AddMinutes(5));
+        SecondExplorersOldTownWalkAbandonedAfterFirstKeyPoint.RecordPosition(new Location(45.265, 19.845), DateTime.UtcNow.AddDays(-1).AddMinutes(10));
         SecondExplorersOldTownWalkAbandonedAfterFirstKeyPoint.ReachKeyPoint(TourSeed.ArchivedOldTownWalk.KeyPoints[0].Id, null, false, DateTime.UtcNow.AddDays(-1).AddMinutes(10));
         SecondExplorersOldTownWalkAbandonedAfterFirstKeyPoint.Abandon(DateTime.UtcNow.AddDays(-1).AddMinutes(20));
     }

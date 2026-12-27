@@ -79,6 +79,12 @@ public sealed class TourExecutionsController : ControllerBase
         return await _executionsQueries.GetMyDetailsAsync(User.GetUserId());
     }
 
+    [HttpGet]
+    public async Task<ActionResult<ExecutionHistoryDto>> GetHistory()
+    {
+        return await _executionsQueries.GetHistoryAsync(User.GetUserId());
+    }
+
     [HttpGet("{id:guid}")]
     public async Task<ActionResult<TourExecutionDto>> GetExecution(Guid id)
     {
