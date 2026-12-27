@@ -1,22 +1,29 @@
+<!-- The author studio has three pages: the tours here, the coupons and the discounts in Payment,
+     reached by their addresses. The same row sits on top of all three. -->
+<nav class="tabs" aria-label="Autorski studio">
+  <a class="tabs__tab tabs__tab--on" routerLink="/exploration/mine" aria-current="page">Moje ture</a>
+  <a class="tabs__tab" routerLink="/payment/coupons">Kuponi</a>
+  <a class="tabs__tab" routerLink="/payment/discounts">Popusti</a>
+</nav>
+
 <div class="page-header">
   <h1>Autorski studio</h1>
   <a class="button button--primary" routerLink="/exploration/create">Nova tura</a>
 </div>
 
-<div class="tabs" role="tablist" aria-label="Moje ture po stanju">
+<!-- The state filters the list at once, so it is a row of chips under the header. -->
+<div class="chips" role="group" aria-label="Stanje ture">
   @for (item of tabs(); track item.value) {
     <button
-      class="tabs__tab"
+      class="chip"
       type="button"
-      role="tab"
-      [attr.aria-selected]="tab() === item.value"
+      [class.chip--on]="tab() === item.value"
+      [attr.aria-pressed]="tab() === item.value"
       (click)="tab.set(item.value)"
     >
       {{ item.label }} <span class="tabs__count">{{ item.count }}</span>
     </button>
   }
-  <!-- The author's coupons are Payment's page; the tab is a link to it. -->
-  <a class="tabs__tab tabs__tab--apart" routerLink="/payment/coupons">Kuponi</a>
 </div>
 
 @if (notice(); as message) {

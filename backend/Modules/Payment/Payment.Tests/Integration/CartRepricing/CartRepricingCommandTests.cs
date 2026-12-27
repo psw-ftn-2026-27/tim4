@@ -5,6 +5,8 @@ using Microsoft.Extensions.DependencyInjection;
 using Payment.Application.CartRepricing;
 using Payment.Infrastructure.Persistence;
 using Payment.Tests.Integration.Seeds;
+using Payment.Domain.PriceAlertLists;
+using Payment.Domain.PriceHistory;
 using Xunit;
 
 namespace Payment.Tests.Integration.CartRepricing;
@@ -47,5 +49,31 @@ public sealed class CartRepricingCommandTests : BaseIntegrationTest
         var carts = await context.ShoppingCarts.Include(cart => cart.Items).ToListAsync();
         carts.Select(cart => new { cart.Id, cart.Version, cart.Total }).Should().BeEquivalentTo(
             ShoppingCartSeed.All.Select(cart => new { cart.Id, cart.Version, cart.Total }));
+    }
+
+    [Fact]
+    public async Task The_start_of_a_discount_ends_a_triggered_price_alert_and_records_the_discounted_price()
+    {
+        using var scope = Factory.Services.CreateScope();
+        var handler = scope.ServiceProvider.GetServices<IJobHandler>()
+            .Single(handler => handler.Kind == DiscountStartHandler.StartKind);
+        var product = ProductSeed.ExpensiveOffer;
+        int historyBefore;
+        using (var arrangeContext = Factory.CreateContext<PaymentDbContext>())
+        {
+            historyBefore = await arrangeContext.PriceHistoryEntries.CountAsync(entry => entry.ProductId == product.Id);
+        }
+
+        await handler.RunAsync(DiscountSeed.ExplorerActive.Id.ToString(), string.Empty);
+
+        using var context = Factory.CreateContext<PaymentDbContext>();
+        var list = await context.PriceAlertLists.Include(list => list.Alerts)
+            .SingleAsync(list => list.Id == PriceAlertListSeed.WatchingExpensiveOfferBeforeDiscount.Id);
+        list.Alerts.Single(alert => alert.Id == PriceAlertListSeed.ExpensiveOfferAboveDiscountedPrice.Id).Status
+            .Should().Be(PriceAlertStatus.TriggeredByPriceDrop);
+        var history = await context.PriceHistoryEntries.Where(entry => entry.ProductId == product.Id).ToListAsync();
+        history.Should().HaveCount(historyBefore + 1);
+        history.Should().ContainSingle(entry => entry.Reason == PriceChangeReason.DiscountStarted
+            && entry.RegularPrice == product.Price && entry.EffectivePrice == 900 && entry.DiscountPercent == 10);
     }
 }

@@ -115,6 +115,81 @@ namespace Payment.Infrastructure.Persistence.Migrations
                     b.ToTable("GiftCards", "payment");
                 });
 
+            modelBuilder.Entity("Payment.Domain.PriceAlertLists.PriceAlert", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("PriceAlertListId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("ProductId")
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("integer");
+
+                    b.Property<long>("TargetPrice")
+                        .HasColumnType("bigint");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("PriceAlertListId");
+
+                    b.HasIndex("ProductId");
+
+                    b.ToTable("PriceAlerts", "payment");
+                });
+
+            modelBuilder.Entity("Payment.Domain.PriceAlertLists.PriceAlertList", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("BuyerId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("BuyerId")
+                        .IsUnique();
+
+                    b.ToTable("PriceAlertLists", "payment");
+                });
+
+            modelBuilder.Entity("Payment.Domain.PriceHistory.PriceHistoryEntry", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<int?>("DiscountPercent")
+                        .HasColumnType("integer");
+
+                    b.Property<long>("EffectivePrice")
+                        .HasColumnType("bigint");
+
+                    b.Property<Guid>("ProductId")
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("Reason")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime>("RecordedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<long>("RegularPrice")
+                        .HasColumnType("bigint");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ProductId", "RecordedAt");
+
+                    b.ToTable("PriceHistoryEntries", "payment");
+                });
+
             modelBuilder.Entity("Payment.Domain.Products.Product", b =>
                 {
                     b.Property<Guid>("Id")
@@ -479,6 +554,15 @@ namespace Payment.Infrastructure.Persistence.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("Payment.Domain.PriceAlertLists.PriceAlert", b =>
+                {
+                    b.HasOne("Payment.Domain.PriceAlertLists.PriceAlertList", null)
+                        .WithMany("Alerts")
+                        .HasForeignKey("PriceAlertListId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("Payment.Domain.Purchases.Purchase", b =>
                 {
                     b.OwnsOne("Payment.Domain.Coupons.AppliedCoupon", "AppliedCoupon", b1 =>
@@ -625,6 +709,11 @@ namespace Payment.Infrastructure.Persistence.Migrations
                         .HasForeignKey("WalletId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
+                });
+
+            modelBuilder.Entity("Payment.Domain.PriceAlertLists.PriceAlertList", b =>
+                {
+                    b.Navigation("Alerts");
                 });
 
             modelBuilder.Entity("Payment.Domain.Purchases.Purchase", b =>

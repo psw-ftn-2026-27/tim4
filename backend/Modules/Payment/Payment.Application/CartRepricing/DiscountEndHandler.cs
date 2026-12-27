@@ -16,5 +16,5 @@ public sealed class DiscountEndHandler : IJobHandler
 
     public string Kind => EndKind;
 
-    public Task RunAsync(string key, string payload) => _cartRepricing.RecalculateCartsAsync(Guid.Parse(key));
+    public Task RunAsync(string key, string payload) => _cartRepricing.EndDiscountAsync(Guid.Parse(key));
 }
