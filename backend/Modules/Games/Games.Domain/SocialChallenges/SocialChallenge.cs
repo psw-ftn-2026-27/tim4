@@ -153,6 +153,11 @@ public sealed class SocialChallenge : AggregateRoot
             throw new DomainException("Završna poruka je obavezna.");
         }
 
+        if (completionMessage.Length > 500)
+        {
+            throw new DomainException("Završna poruka može imati najviše 500 znakova.");
+        }
+
         var location = new ChallengeLocation(latitude, longitude);
 
         Latitude = location.Latitude;

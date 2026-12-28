@@ -1,5 +1,5 @@
 import { Component, OnInit, input, output, signal } from '@angular/core';
-import { FormField, form, min, required, validate } from '@angular/forms/signals';
+import { FormField, form, max, maxLength, min, required, validate } from '@angular/forms/signals';
 import { LocationMap, MapCoordinates } from '../../../../shared/map/location-map';
 import { SocialChallengeDetailsDto } from '../../api/games-api-types';
 
@@ -27,16 +27,33 @@ export class SocialChallengeForm implements OnInit {
   });
 
   protected readonly fields = form(this.model, (path) => {
-    required(path.name);
+    validate(path.name, ({ value }) =>
+      value().trim() ? null : { kind: 'required', message: 'Naziv izazova je obavezan.' },
+    );
     required(path.start);
     required(path.end);
+    validate(path.end, ({ value, valueOf }) => {
+      const start = valueOf(path.start);
+      const end = value();
+      if (!start || !end) return null;
+      return this.withSeconds(start) >= this.withSeconds(end)
+        ? { kind: 'interval', message: 'Vreme završetka mora biti posle vremena početka istog dana.' }
+        : null;
+    });
     required(path.requiredParticipants);
     required(path.rangeInMeters);
     required(path.xpReward);
-    required(path.completionMessage);
+    validate(path.completionMessage, ({ value }) =>
+      value().trim() ? null : { kind: 'required', message: 'Završna poruka je obavezna.' },
+    );
+    maxLength(path.completionMessage, 500, {
+      message: 'Završna poruka može imati najviše 500 znakova.',
+    });
     required(path.location, { message: 'Izaberite lokaciju na mapi.' });
     min(path.requiredParticipants, 2, { message: 'Potrebna su najmanje dva učesnika.' });
+    max(path.requiredParticipants, 2_147_483_647, { message: 'Unesite najviše 2.147.483.647 učesnika.' });
     min(path.xpReward, 1, { message: 'XP nagrada mora biti veća od nule.' });
+    max(path.xpReward, 2_147_483_647, { message: 'Unesite najviše 2.147.483.647 XP.' });
     validate(path.requiredParticipants, ({ value }) =>
       value() === null || Number.isInteger(value())
         ? null
@@ -81,7 +98,6 @@ export class SocialChallengeForm implements OnInit {
     const { name, start, end, requiredParticipants, rangeInMeters, xpReward, completionMessage, location } =
       this.model();
     if (
-      !this.fields().valid() ||
       this.pending() ||
       requiredParticipants === null ||
       rangeInMeters === null ||
@@ -92,8 +108,8 @@ export class SocialChallengeForm implements OnInit {
 
     this.save.emit({
       name,
-      start: start.length === 5 ? `${start}:00` : start,
-      end: end.length === 5 ? `${end}:00` : end,
+      start: this.withSeconds(start),
+      end: this.withSeconds(end),
       requiredParticipants,
       rangeInMeters,
       xpReward,
@@ -101,5 +117,9 @@ export class SocialChallengeForm implements OnInit {
       latitude: location.latitude,
       longitude: location.longitude,
     });
+  }
+
+  private withSeconds(time: string): string {
+    return time.length === 5 ? `${time}:00` : time;
   }
 }

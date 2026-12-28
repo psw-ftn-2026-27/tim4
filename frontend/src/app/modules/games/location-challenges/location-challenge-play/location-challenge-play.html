@@ -48,7 +48,8 @@
             <div class="won" role="status">
               <span class="won__xp">+{{ attempt.awardedXp }} XP</span>
               <p>
-                Pronašli ste sva skrivena mesta. Izazov je završen
+                {{ attempt.points.length === 1 ? 'Pronašli ste skriveno mesto.' : 'Pronašli ste sva skrivena mesta.' }}
+                Izazov je završen
                 {{ formatDateTime(completedAt) }}.
               </p>
             </div>
@@ -60,7 +61,7 @@
                   [style.width.%]="(discoveredCount() / attempt.points.length) * 100"
                 ></span>
               </span>
-              <span>{{ discoveredCount() }} od {{ attempt.points.length }} mesta pronađeno</span>
+              <span>Pronađena mesta: {{ discoveredCount() }} od {{ attempt.points.length }}</span>
             </div>
             <p class="meta">
               Na mapi kliknite na mesto sa fotografije, pa kliknite „Ovde sam” ispod nje.
@@ -98,10 +99,12 @@
           <ol class="rules">
             <li>Stanite na početnu tačku izazova (do 50 m od nje).</li>
             <li>
-              Aktivirajte izazov: dobijate fotografije {{ data.challenge.pointCount }} skrivenih
-              mesta i krug u kome se nalaze.
+              Aktivirajte izazov da biste videli područje pretrage i fotografiju svakog mesta.
             </li>
-            <li>Pronađite svako mesto i kliknite „Ovde sam” kada stojite na njemu.</li>
+            <li>
+              Pronađite {{ hiddenPlaces(data.challenge.pointCount) }}.
+              Kada stignete do mesta, kliknite „Ovde sam” ispod njegove fotografije.
+            </li>
           </ol>
           @if (savedPosition() === null) {
             <p class="meta">📍 Kliknite na mapu tamo gde se nalazite.</p>

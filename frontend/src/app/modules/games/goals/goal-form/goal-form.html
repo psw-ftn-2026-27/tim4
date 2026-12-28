@@ -24,25 +24,26 @@
     />
     @if (goal.target().dirty() || goal.target().touched()) {
       @for (message of goal.target().errors().slice(0, 1); track $index) {
-        <p class="error">{{ message.message }}</p>
+        <p class="error">{{ message.kind === 'parse' ? 'Unesite broj.' : message.message }}</p>
       }
     }
   </div>
 
   <div class="field">
     <label for="goal-deadline">Rok</label>
+    @let showDeadlineError =
+      goal.deadline().touched() || (goal.deadline().dirty() && goal.deadline().value() !== '');
     <input
       id="goal-deadline"
       type="datetime-local"
-      step="1"
+      step="60"
+      max="9999-12-31T23:59"
       [formField]="goal.deadline"
-      [attr.aria-invalid]="
-        (goal.deadline().dirty() || goal.deadline().touched()) && goal.deadline().invalid()
-      "
+      [attr.aria-invalid]="showDeadlineError && goal.deadline().invalid()"
     />
-    @if (goal.deadline().dirty() || goal.deadline().touched()) {
+    @if (showDeadlineError) {
       @for (message of goal.deadline().errors().slice(0, 1); track $index) {
-        <p class="error">{{ message.message }}</p>
+        <p class="error">{{ message.kind === 'parse' ? 'Unesite ispravan datum i vreme.' : message.message }}</p>
       }
     }
   </div>

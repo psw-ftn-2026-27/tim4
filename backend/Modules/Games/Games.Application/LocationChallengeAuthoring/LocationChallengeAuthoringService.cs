@@ -80,8 +80,14 @@ public sealed class LocationChallengeAuthoringService
     {
         var challenge = await GetChallengeAsync(id);
         challenge.EnsureCanBeDeleted();
+        var photos = challenge.HiddenLocations.Select(point => point.ImageAddress).ToList();
         _repository.Remove(challenge);
         await _unitOfWork.SaveChangesAsync();
+
+        foreach (var photo in photos)
+        {
+            await _imageStorage.DeleteAsync(photo);
+        }
     }
 
     private async Task<LocationChallenge> GetChallengeAsync(Guid id)

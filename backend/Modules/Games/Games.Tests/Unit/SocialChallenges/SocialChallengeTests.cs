@@ -57,6 +57,28 @@ public sealed class SocialChallengeTests
     }
 
     [Fact]
+    public void A_completion_message_can_have_500_characters()
+    {
+        var message = new string('č', 500);
+
+        var challenge = CreateChallenge(message);
+
+        challenge.CompletionMessage.Should().Be(message);
+    }
+
+    [Fact]
+    public void A_draft_rejects_a_completion_message_longer_than_500_characters()
+    {
+        var challenge = CreateChallenge();
+        var message = new string('č', 501);
+
+        var update = () => challenge.UpdateDetails("Susret", challenge.ActivityTime, 3, 20, 50, message, 45, 19);
+
+        update.Should().Throw<DomainException>();
+        challenge.CompletionMessage.Should().Be("Uspeli ste!");
+    }
+
+    [Fact]
     public void Draft_can_be_deleted()
     {
         var challenge = CreateChallenge();
@@ -175,9 +197,9 @@ public sealed class SocialChallengeTests
         delete.Should().NotThrow();
     }
 
-    private static SocialChallenge CreateChallenge()
+    private static SocialChallenge CreateChallenge(string completionMessage = "Uspeli ste!")
     {
         return new SocialChallenge("Večernji susret",
-            new ActivityTime(new TimeOnly(18, 0), new TimeOnly(20, 0)), 3, 20, 50, "Uspeli ste!", 45.25, 19.85);
+            new ActivityTime(new TimeOnly(18, 0), new TimeOnly(20, 0)), 3, 20, 50, completionMessage, 45.25, 19.85);
     }
 }
