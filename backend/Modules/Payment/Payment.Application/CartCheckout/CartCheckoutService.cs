@@ -1,3 +1,4 @@
+using Notifications.Contracts;
 using Payment.Application.Coupons;
 using Payment.Application.Discounts;
 using Payment.Application.GiftCards;
@@ -26,12 +27,13 @@ public sealed class CartCheckoutService
     private readonly IGiftCardRepository _giftCards;
     private readonly IPriceAlertListRepository _priceAlertLists;
     private readonly Purchasing _purchasing;
+    private readonly INotificationsApi _notifications;
     private readonly IUnitOfWork _unitOfWork;
 
     public CartCheckoutService(IShoppingCartRepository carts, IProductRepository products,
         IDiscountRepository discounts, IPurchaseRepository purchases, IWalletRepository wallets,
         ICouponRepository coupons, IGiftCardRepository giftCards, IPriceAlertListRepository priceAlertLists,
-        Purchasing purchasing, IUnitOfWork unitOfWork)
+        Purchasing purchasing, INotificationsApi notifications, IUnitOfWork unitOfWork)
     {
         _carts = carts;
         _products = products;
@@ -42,6 +44,7 @@ public sealed class CartCheckoutService
         _giftCards = giftCards;
         _priceAlertLists = priceAlertLists;
         _purchasing = purchasing;
+        _notifications = notifications;
         _unitOfWork = unitOfWork;
     }
 
@@ -141,6 +144,8 @@ public sealed class CartCheckoutService
         GiftCard? giftCard = null;
         if (cart.AppliedGiftCard is not null)
             giftCard = await _giftCards.GetByIdAsync(cart.AppliedGiftCard.GiftCardId);
+        // Remembered before Complete, because it empties the cart.
+        var soldItems = cart.Items.Select(item => new { item.OwnerId, item.Name, item.Price }).ToList();
         var purchase = _purchasing.Complete(cart, wallet, checkoutId, coupon, giftCard, dto.TotalToPay,
             [.. owned, .. couponPurchases], now);
         _purchases.Add(purchase);
@@ -148,6 +153,12 @@ public sealed class CartCheckoutService
         var priceAlerts = await _priceAlertLists.GetByBuyerAsync(userId);
         foreach (var item in purchase.Items) priceAlerts?.DeactivateForPurchase(item.ProductId);
         await _unitOfWork.SaveChangesAsync();
+
+        foreach (var item in soldItems)
+        {
+            await _notifications.SendAsync(item.OwnerId, NotificationType.Payment, "Proizvod je prodat",
+                $"Proizvod „{item.Name}“ je kupljen za {item.Price} EC.", null);
+        }
         return purchase.Id;
     }
 

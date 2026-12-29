@@ -46,6 +46,45 @@
         <span class="line__amount" [class.line__amount--in]="isInflow(t.kind)">
           {{ isInflow(t.kind) ? '+' : '-' }}{{ t.amount }} EC
         </span>
+        <!-- A row of its own under the payment: the question opens where "Storniraj" was,
+             and a refusal stays next to it. -->
+        @if (canReverse(t)) {
+          <div class="line__reverse">
+            @if (confirmingId() === t.id) {
+              <div class="confirm">
+                <p>Stornirati uplatu od {{ t.amount }} EC? Storno ne može da se poništi.</p>
+                <button
+                  class="button button--danger"
+                  type="button"
+                  [disabled]="pending()"
+                  (click)="reverseConfirmed.emit(t.id)"
+                >
+                  {{ pending() ? 'Storniranje…' : 'Da, storniraj' }}
+                </button>
+                <button
+                  class="button"
+                  type="button"
+                  [disabled]="pending()"
+                  (click)="reverseCancelled.emit()"
+                >
+                  Odustani
+                </button>
+              </div>
+            } @else {
+              <button
+                class="button button--danger"
+                type="button"
+                [disabled]="pending()"
+                (click)="reverseAsked.emit(t.id)"
+              >
+                Storniraj
+              </button>
+            }
+            @if (reverseErrorOf(t); as message) {
+              <p class="error" role="alert">⚠ {{ message }}</p>
+            }
+          </div>
+        }
       </li>
     }
   </ul>
