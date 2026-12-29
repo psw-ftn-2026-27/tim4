@@ -21,6 +21,7 @@ internal static class TourSeed
     public static readonly Tour ArchivedOldTownWalk;
     public static readonly Tour DraftWithKeyPoints;
     public static readonly Tour DraftWithFullyDetailedKeyPoint;
+    public static readonly Tour DraftWithAlternatives;
     public static readonly Tour PublishableLimanWithUnchosenStory;
     // A story changes only while its tour is a draft, so the stories of a published tour are built
     // here, before the tour is published. KeyPointNarrationSeed lists them with the other stories.
@@ -47,6 +48,17 @@ internal static class TourSeed
         DraftWithFullyDetailedKeyPoint.AddKeyPointDetail(DraftWithFullyDetailedKeyPoint.KeyPoints[0].Id, "Gradska kuća", "Zgrada je podignuta 1895. godine.", new DetailFrame(60, 20, 30, 40));
         DraftWithFullyDetailedKeyPoint.AddKeyPointDetail(DraftWithFullyDetailedKeyPoint.KeyPoints[0].Id, "Hotel Vojvodina", "Najstariji hotel u gradu.", new DetailFrame(0, 60, 25, 40));
         DraftWithFullyDetailedKeyPoint.AddKeyPointDetail(DraftWithFullyDetailedKeyPoint.KeyPoints[0].Id, "Palata Tanurdžić", "Palata je zatvarala trg sa juga.", new DetailFrame(70, 70, 30, 30));
+
+        // The first key point has conditions and three alternatives, the first of them with conditions too; the second key point is secondary.
+        DraftWithAlternatives = new(WellKnownUsers.Explorer, "Kroz sva godišnja doba", "Kratak opis ture sa alternativama.", TourDifficulty.Easy, ["grad"], new RecommendedGroupSize(1, 10));
+        DraftWithAlternatives.AddKeyPoint(new KeyPoint("Štrand", "Gradska plaža.", "/images/seed-alternative-strand.jpg", null, new Location(45.2361, 19.8474), true), 0);
+        DraftWithAlternatives.AddKeyPoint(new KeyPoint("Most slobode", "Kraj ture kod mosta.", "/images/seed-alternative-most.jpg", null, new Location(45.241, 19.859), true), 1.1);
+        DraftWithAlternatives.ChangeAvailability(DraftWithAlternatives.KeyPoints[0].Id, new Availability([new Season(5, 15, 9, 15)], [new OpeningHours(DayOfWeek.Saturday, new TimeOnly(8, 0), new TimeOnly(20, 30))], true));
+        DraftWithAlternatives.AddAlternative(DraftWithAlternatives.KeyPoints[0].Id, "Limanski park", new Location(45.241, 19.846), "Park je nastao na mestu bare.");
+        DraftWithAlternatives.AddAlternative(DraftWithAlternatives.KeyPoints[0].Id, "Univerzitetski kampus", new Location(45.246, 19.851), "Kampus je podignut na nasutom pesku.");
+        DraftWithAlternatives.AddAlternative(DraftWithAlternatives.KeyPoints[0].Id, "Sunčani kej", new Location(45.2475, 19.8605), "Kej je obnovljen posle poplave.");
+        DraftWithAlternatives.ChangeAlternativeAvailability(DraftWithAlternatives.KeyPoints[0].Id, DraftWithAlternatives.KeyPoints[0].Alternatives[0].Id, new Availability([new Season(11, 1, 3, 1)], [], false));
+        DraftWithAlternatives.MarkAsSecondary(DraftWithAlternatives.KeyPoints[1].Id);
 
         PublishableLimanWithUnchosenStory = new(WellKnownUsers.Explorer, "Kroz Liman", "Šetnja kreće od Univerzitetskog kampusa, vodi kroz Limanski park pored jezerceta i završava se na keju kod Štranda, uz priču o tome kako je nastao novi deo grada.", TourDifficulty.Easy, ["grad"], new RecommendedGroupSize(1, 10));
         PublishableLimanWithUnchosenStory.AddTransportTime(TransportMode.Walking, 40);
@@ -170,5 +182,5 @@ internal static class TourSeed
         PublishedCityChallengesWithTwoBoundKeyPoints.Publish(new TourPricing(TourPricingType.Free, null), [new KeyPointChallenge(ChallengeKind.Quiz, QuizSeed.RetiredOldTownQuiz.Id), new KeyPointChallenge(ChallengeKind.LocationChallenge, LocationChallengeSeed.SinglePointChallenge.Id)]);
     }
 
-    public static Tour[] All => [FortressWalk, CityStroll, SecondExplorersTrail, PublishableRiverside, PublishableQuayWithExistingProduct, PublishedVineyards, PublishedMonasteries, PublishedVineyardsByBicycleEasy, PublishedWineAndHeritageWalk, PublishedFortressWithHiddenFirstKeyPoint, PublishedLakes, ArchivedOldTownWalk, DraftWithKeyPoints, DraftWithFullyDetailedKeyPoint, DraftNearLocationChallenge, DraftWithBoundLocationChallenge, PublishableWithRetiredQuiz, PublishedSuboticaWithDetails, PublishedOldTownWithFirstKeyPointBoundToRetiredQuiz, PublishedFutoskiParkWithFirstKeyPointBoundToActiveLocationChallenge, PublishedCityChallengesWithTwoBoundKeyPoints, PublishableLimanWithUnchosenStory];
+    public static Tour[] All => [FortressWalk, CityStroll, SecondExplorersTrail, PublishableRiverside, PublishableQuayWithExistingProduct, PublishedVineyards, PublishedMonasteries, PublishedVineyardsByBicycleEasy, PublishedWineAndHeritageWalk, PublishedFortressWithHiddenFirstKeyPoint, PublishedLakes, ArchivedOldTownWalk, DraftWithKeyPoints, DraftWithFullyDetailedKeyPoint, DraftWithAlternatives, DraftNearLocationChallenge, DraftWithBoundLocationChallenge, PublishableWithRetiredQuiz, PublishedSuboticaWithDetails, PublishedOldTownWithFirstKeyPointBoundToRetiredQuiz, PublishedFutoskiParkWithFirstKeyPointBoundToActiveLocationChallenge, PublishedCityChallengesWithTwoBoundKeyPoints, PublishableLimanWithUnchosenStory];
 }

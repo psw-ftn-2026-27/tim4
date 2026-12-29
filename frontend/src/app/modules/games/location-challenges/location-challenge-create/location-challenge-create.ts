@@ -1,12 +1,12 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, computed, inject, signal } from '@angular/core';
-import { FormField, form, maxLength, min, required } from '@angular/forms/signals';
+import { FormField, form, maxLength, min, required, validate } from '@angular/forms/signals';
 import { Router, RouterLink } from '@angular/router';
 import { Auth } from '../../../../core/auth/auth';
 import { ImageUpload } from '../../../../shared/image-upload/image-upload';
 import { LocationMap, MapCoordinates } from '../../../../shared/map/location-map';
-import { serverMessage } from '../../../../shared/util/server-message';
-import { LocationChallengeAuthoring } from '../location-challenge-authoring';
+import { formatNumber } from '../../../../shared/util/format';
+import { challengeMessage, LocationChallengeAuthoring } from '../location-challenge-authoring';
 
 interface PointEntry {
   key: number;
@@ -32,14 +32,30 @@ export class LocationChallengeCreate {
   protected readonly challengeForm = form(
     signal({ name: '', start: null as MapCoordinates | null, xpReward: null as number | null }),
     (path) => {
-      required(path.name, { message: 'Unesite naziv izazova.' });
+      validate(path.name, ({ value }) =>
+        value().trim() ? null : { kind: 'required', message: 'Naziv izazova je obavezan.' },
+      );
       maxLength(path.name, 200, { message: 'Naziv može imati najviše 200 znakova.' });
       required(path.start, { message: 'Izaberite početnu lokaciju.' });
       required(path.xpReward, { message: 'Unesite XP nagradu.' });
       min(path.xpReward, 1, { message: 'XP nagrada mora biti veća od nule.' });
+      validate(path.xpReward, ({ value }) => {
+        const xp = value();
+        return xp === null || (Number.isInteger(xp) && xp <= 2_147_483_647)
+          ? null
+          : { kind: 'integer', message: 'Unesite ceo broj do 2.147.483.647.' };
+      });
     },
   );
   protected readonly points = signal<PointEntry[]>([{ key: 0, location: null, image: null }]);
+  private readonly photoBytes = computed(() =>
+    this.points().reduce((total, point) => total + (point.image?.size ?? 0), 0),
+  );
+  protected readonly photoSize = computed(() => formatNumber(this.photoBytes() / (1024 * 1024)));
+  // The server limits the whole multipart request. Reserve space for fields and part headers.
+  protected readonly tooLarge = computed(() =>
+    this.photoBytes() + (this.points().length + 1) * 1024 > 6 * 1024 * 1024,
+  );
   protected readonly pending = signal(false);
   protected readonly error = signal<string | null>(null);
   protected readonly submitted = signal(false);
@@ -52,6 +68,7 @@ export class LocationChallengeCreate {
   }
 
   protected removePoint(key: number): void {
+    this.error.set(null);
     this.points.update((points) => points.filter((point) => point.key !== key));
   }
 
@@ -62,6 +79,7 @@ export class LocationChallengeCreate {
   }
 
   protected setImage(key: number, image: File | null): void {
+    this.error.set(null);
     this.points.update((points) =>
       points.map((point) => (point.key === key ? { ...point, image } : point)),
     );
@@ -73,11 +91,7 @@ export class LocationChallengeCreate {
     this.submitted.set(true);
     this.challengeForm().markAsTouched();
     const { name, start, xpReward } = this.challengeForm().value();
-    if (this.challengeForm().invalid() || !start || xpReward === null) return;
-    if (!Number.isInteger(xpReward)) {
-      this.error.set('Unesite ceo broj za XP nagradu.');
-      return;
-    }
+    if (this.challengeForm().invalid() || !start || xpReward === null || this.tooLarge()) return;
 
     const points = [];
     for (const point of this.points()) {
@@ -88,7 +102,7 @@ export class LocationChallengeCreate {
     this.pending.set(true);
     try {
       const id = await this.authoring.create({
-        name,
+        name: name.trim(),
         startLatitude: start.latitude,
         startLongitude: start.longitude,
         xpReward,
@@ -97,9 +111,9 @@ export class LocationChallengeCreate {
       await this.router.navigate(['/games/location-challenges', id]);
     } catch (failure) {
       if (failure instanceof HttpErrorResponse && failure.status === 413) {
-        this.error.set('Ukupna veličina zahteva prelazi 6 MiB. Izaberite manje fotografije.');
+        this.error.set('Zahtev je veći od 6 MiB. Izaberite manje fotografije.');
       } else {
-        this.error.set(serverMessage(failure, 'Čuvanje lokacijskog izazova nije uspelo.'));
+        this.error.set(challengeMessage(failure, 'Čuvanje lokacijskog izazova nije uspelo.'));
       }
     } finally {
       this.pending.set(false);

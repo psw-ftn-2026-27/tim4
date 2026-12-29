@@ -52,6 +52,13 @@ public sealed class TourExecutionsController : ControllerBase
         return NoContent();
     }
 
+    [HttpPost("{id:guid}/resumption")]
+    public async Task<ActionResult> Resume(Guid id)
+    {
+        await _executionsService.ResumeAsync(User.GetUserId(), id);
+        return NoContent();
+    }
+
     [HttpPost("{id:guid}/found-details")]
     public async Task<ActionResult> FindDetail(Guid id, FindDetailDto dto)
     {
@@ -70,6 +77,12 @@ public sealed class TourExecutionsController : ControllerBase
     public async Task<ActionResult<MyDetailsDto>> GetMyDetails()
     {
         return await _executionsQueries.GetMyDetailsAsync(User.GetUserId());
+    }
+
+    [HttpGet]
+    public async Task<ActionResult<ExecutionHistoryDto>> GetHistory()
+    {
+        return await _executionsQueries.GetHistoryAsync(User.GetUserId());
     }
 
     [HttpGet("{id:guid}")]

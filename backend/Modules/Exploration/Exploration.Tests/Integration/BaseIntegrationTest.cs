@@ -58,6 +58,20 @@ public abstract class BaseIntegrationTest
             WHERE ""Id"" = {tourId}");
     }
 
+    // Key points stored before availability, marks, and alternatives existed have none of them in
+    // their JSON. The domain always writes them, so such a key point can only be made by changing
+    // the stored row.
+    protected void RemoveStoredAvailabilityMarksAndAlternativesOfKeyPoints(Guid tourId)
+    {
+        using var context = Factory.CreateContext<ExplorationDbContext>();
+        context.Database.ExecuteSql($@"
+            UPDATE exploration.""Tours""
+            SET ""KeyPoints"" = (
+                SELECT jsonb_agg(point - 'Availability' - 'IsSecondary' - 'Alternatives' ORDER BY position)
+                FROM jsonb_array_elements(""KeyPoints"") WITH ORDINALITY AS points(point, position))
+            WHERE ""Id"" = {tourId}");
+    }
+
     // Sessions stored before details could be found have no FoundDetails column value. The domain
     // always writes the list, so such a session can only be made by changing the stored row.
     protected void RemoveStoredFoundDetailsOfExecution(Guid executionId)
@@ -77,6 +91,17 @@ public abstract class BaseIntegrationTest
         context.Database.ExecuteSql($@"
             UPDATE exploration.""TourExecutions""
             SET ""ListenedNarrations"" = NULL
+            WHERE ""Id"" = {executionId}");
+    }
+
+    // Sessions stored before the path was recorded have no WalkedPositions column value. The domain
+    // always writes the list, so such a session can only be made by changing the stored row.
+    protected void RemoveStoredWalkedPositionsOfExecution(Guid executionId)
+    {
+        using var context = Factory.CreateContext<ExplorationDbContext>();
+        context.Database.ExecuteSql($@"
+            UPDATE exploration.""TourExecutions""
+            SET ""WalkedPositions"" = NULL
             WHERE ""Id"" = {executionId}");
     }
 }

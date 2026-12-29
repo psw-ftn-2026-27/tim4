@@ -6,9 +6,19 @@ import { CoordinatesDto } from '../../../../shared/api/coordinates-dto';
 import { LocationMap, MapArea } from '../../../../shared/map/location-map';
 import { PositionSimulation } from '../../../../shared/position/position-simulation';
 import { formatDateTime } from '../../../../shared/util/format';
-import { serverMessage } from '../../../../shared/util/server-message';
+import { challengeMessage } from '../location-challenge-authoring';
 import { LocationChallengePlayDto } from '../../api/games-api-types';
 import { LocationChallengePlaying } from '../location-challenge-playing';
+
+function hiddenPlaces(count: number): string {
+  const lastDigit = count % 10;
+  const lastTwo = count % 100;
+  if (lastDigit === 1 && lastTwo !== 11) return `${count} skriveno mesto`;
+  if (lastDigit >= 2 && lastDigit <= 4 && (lastTwo < 12 || lastTwo > 14)) {
+    return `${count} skrivena mesta`;
+  }
+  return `${count} skrivenih mesta`;
+}
 
 @Component({
   imports: [LocationMap, RouterLink],
@@ -51,7 +61,7 @@ export class LocationChallengePlay {
         name,
         latitude: startLatitude,
         longitude: startLongitude,
-        label: '⌖ Start',
+        label: '⌖ Početak',
         tone: 'location' as const,
       },
     ];
@@ -68,6 +78,7 @@ export class LocationChallengePlay {
       : null;
   });
   protected readonly formatDateTime = formatDateTime;
+  protected readonly hiddenPlaces = hiddenPlaces;
 
   protected readonly savedPosition = computed(() =>
     this.position.hasValue() ? this.position.value() : null,
@@ -118,7 +129,7 @@ export class LocationChallengePlay {
       if (failure instanceof HttpErrorResponse && failure.status === 409) {
         this.details.reload();
       }
-      this.error.set(serverMessage(failure, fallback));
+      this.error.set(challengeMessage(failure, fallback));
     } finally {
       this.pending.set(false);
     }

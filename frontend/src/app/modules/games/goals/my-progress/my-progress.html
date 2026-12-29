@@ -15,6 +15,9 @@
 @if (success(); as message) {
   <p class="notice notice--success" role="status">{{ message }}</p>
 }
+@if (expirationMessage(); as message) {
+  <p class="notice" role="alert">{{ message }}</p>
+}
 
 <div class="tabs" role="tablist" aria-label="Ciljevi i napredak">
   <button
@@ -85,7 +88,10 @@
         <p class="state">Nemate aktivnih ciljeva.</p>
       } @else {
         @if (!canCreate()) {
-          <p class="notice">Imate najviše pet aktivnih ciljeva.</p>
+          <p class="notice">
+            Dostigli ste ograničenje od 5 aktivnih ciljeva. Ispunite ili obrišite neki od
+            postojećih ciljeva kako biste dodali novi.
+          </p>
         }
         @for (goal of visibleGoals(); track goal.id) {
           <article class="card stack">
@@ -115,7 +121,7 @@
                 (save)="save()"
                 (cancelled)="closeAction()"
               />
-            } @else if (deleting() === goal.id) {
+            } @else if (deleting()?.id === goal.id) {
               <div class="confirm">
                 <p>Da li želite da obrišete ovaj cilj?</p>
                 @if (error(); as message) {
@@ -154,7 +160,7 @@
                   class="button"
                   type="button"
                   [disabled]="pending()"
-                  (click)="confirmDelete(goal.id)"
+                  (click)="confirmDelete(goal)"
                 >
                   Obriši
                 </button>
@@ -368,7 +374,7 @@
                 <tr>
                   <td>
                     @if (sourceLink(award); as link) {
-                      <a [routerLink]="link">{{ award.sourceName }}</a>
+                      <a [routerLink]="link" (click)="rememberXpPage()">{{ award.sourceName }}</a>
                     } @else {
                       {{ sourceLabels[award.source] }}
                     }

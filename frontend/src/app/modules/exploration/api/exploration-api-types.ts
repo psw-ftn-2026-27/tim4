@@ -34,8 +34,64 @@ export interface KeyPointDto {
   latitude: number;
   longitude: number;
   isVisibleWithoutPurchase: boolean;
+  isSecondary: boolean;
   detailCount: number;
   challenge: KeyPointChallengeDto | null;
+}
+
+export type DayOfWeek =
+  'Sunday' | 'Monday' | 'Tuesday' | 'Wednesday' | 'Thursday' | 'Friday' | 'Saturday';
+
+export interface SeasonDto {
+  startMonth: number;
+  startDay: number;
+  endMonth: number;
+  endDay: number;
+}
+
+export interface OpeningHoursDto {
+  day: DayOfWeek;
+  start: string;
+  end: string;
+}
+
+export interface AvailabilityDto {
+  seasons: SeasonDto[];
+  openingHours: OpeningHoursDto[];
+  isTemporarilyClosed: boolean;
+}
+
+export interface AlternativeAvailabilityDto {
+  id: string;
+  name: string;
+  availability: AvailabilityDto;
+}
+
+export interface KeyPointAvailabilityDto {
+  id: string;
+  name: string;
+  isSecondary: boolean;
+  availability: AvailabilityDto;
+  alternatives: AlternativeAvailabilityDto[];
+}
+
+export interface AlternativeDto {
+  id: string;
+  name: string;
+  latitude: number;
+  longitude: number;
+  story: string;
+}
+
+export interface SaveAlternativeDto {
+  name: string;
+  latitude: number;
+  longitude: number;
+  story: string;
+}
+
+export interface MoveAlternativeDto {
+  position: number;
 }
 
 export type ChallengeKind = 'Quiz' | 'LocationChallenge';
@@ -278,6 +334,41 @@ export interface TourExecutionDto {
   tourName: string;
   status: TourExecutionStatus;
   reachedKeyPoints: ReachedKeyPointDto[];
+  startedAt: string;
+  durationInMinutes: number;
+  walkedKm: number;
+  plannedKeyPoints: PlannedKeyPointDto[];
+  walkedPath: LocationDto[][];
+}
+
+export interface PlannedKeyPointDto {
+  id: string;
+  name: string;
+  latitude: number;
+  longitude: number;
+  reachedAt: string | null;
+}
+
+export interface PastExecutionDto {
+  executionId: string;
+  tourId: string;
+  tourName: string;
+  status: TourExecutionStatus;
+  startedAt: string;
+  durationInMinutes: number;
+  reachedPercent: number;
+  walkedKm: number;
+  canResume: boolean;
+}
+
+export interface ExecutionHistoryDto {
+  executions: PastExecutionDto[];
+  completedCount: number;
+  abandonedCount: number;
+  completionPercent: number;
+  walkedKm: number;
+  averageCompletedMinutes: number | null;
+  favoriteTags: string[];
 }
 
 export type NarrationSource = 'Recorded' | 'Uploaded' | 'Generated';

@@ -40,6 +40,13 @@ using Payment.Application.Refunds;
 using Payment.Domain.Refunds;
 using Payment.Infrastructure.Persistence.Refunds;
 
+using Payment.Application.PriceAlertLists;
+using Payment.Application.PriceAlerts;
+using Payment.Application.PriceHistory;
+using Payment.Domain.PriceAlertLists;
+using Payment.Infrastructure.Persistence.PriceAlertLists;
+using Payment.Infrastructure.Persistence.PriceHistory;
+
 namespace Payment.Infrastructure;
 
 public static class PaymentModuleExtensions
@@ -100,6 +107,13 @@ public static class PaymentModuleExtensions
         services.AddScoped<IJobHandler, DiscountStartHandler>();
         services.AddScoped<IJobHandler, DiscountEndHandler>();
         services.AddScoped<IJobHandler, GiftCardExpirationReminderHandler>();
+        services.AddScoped<IPriceAlertListRepository, PriceAlertListRepository>();
+        services.AddScoped<IPriceAlertListReadRepository, PriceAlertListReadRepository>();
+        services.AddScoped<IPriceHistoryEntryRepository, PriceHistoryEntryRepository>();
+        services.AddScoped<IPriceHistoryEntryReadRepository, PriceHistoryEntryReadRepository>();
+        services.AddScoped<PriceAlertSetting>();
+        services.AddScoped<PriceAlertsService>();
+        services.AddScoped<PriceAlertsQueries>();
 
         return services;
     }

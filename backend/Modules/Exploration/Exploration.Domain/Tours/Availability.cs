@@ -1,0 +1,66 @@
+using Shared.Domain.Exceptions;
+
+namespace Exploration.Domain.Tours;
+
+// The conditions under which a place is open. A condition that was not entered does not limit it.
+public sealed record Availability
+{
+    private readonly List<Season> _seasons = [];
+    private readonly List<OpeningHours> _openingHours = [];
+
+    // The parts of the year when the place is open, such as the summer and the New Year holidays.
+    public IReadOnlyList<Season> Seasons => _seasons;
+
+    // When any hours are entered, a day of the week without hours is closed.
+    public IReadOnlyList<OpeningHours> OpeningHours => _openingHours;
+
+    // Closed until the author changes it, whatever the season and the hours say.
+    public bool IsTemporarilyClosed { get; private init; }
+
+    private Availability() { }
+
+    public Availability(IReadOnlyList<Season> seasons, IReadOnlyList<OpeningHours> openingHours, bool isTemporarilyClosed)
+    {
+        if (seasons.Where((season, index) => seasons.Skip(index + 1).Any(season.Overlaps)).Any())
+        {
+            throw new DomainException("Periodi sezone ne smeju da se preklapaju.");
+        }
+        if (openingHours.DistinctBy(hours => hours.Day).Count() != openingHours.Count)
+        {
+            throw new DomainException("Za jedan dan u nedelji može se uneti samo jedno radno vreme.");
+        }
+
+        _seasons.AddRange(seasons);
+        _openingHours.AddRange(openingHours);
+        IsTemporarilyClosed = isTemporarilyClosed;
+    }
+
+    // The moment is in local time. Hours that run past midnight belong to the day they started on, so
+    // the last night of a season is open until its end.
+    public bool IsOpenAt(DateTime moment)
+    {
+        var today = DateOnly.FromDateTime(moment);
+        if (IsTemporarilyClosed)
+        {
+            return false;
+        }
+        if (_openingHours.Count == 0)
+        {
+            return IsInSeason(today);
+        }
+
+        return IsOpenSince(today, moment) || IsOpenSince(today.AddDays(-1), moment);
+    }
+
+    private bool IsOpenSince(DateOnly openingDate, DateTime moment) =>
+        IsInSeason(openingDate) && _openingHours.Any(hours => hours.Includes(openingDate, moment));
+
+    private bool IsInSeason(DateOnly date) =>
+        _seasons.Count == 0 || _seasons.Any(season => season.Includes(date));
+
+    internal Availability Copy() =>
+        new(
+            _seasons.Select(season => season with { }).ToList(),
+            _openingHours.Select(hours => hours with { }).ToList(),
+            IsTemporarilyClosed);
+}

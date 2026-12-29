@@ -1,4 +1,6 @@
 using Exploration.Application;
+using Exploration.Application.AlternativeAuthoring;
+using Exploration.Application.AvailabilityAuthoring;
 using Exploration.Application.KeyPointAuthoring;
 using Exploration.Application.KeyPointNarrations;
 using Exploration.Application.NarrationAnalytics;
@@ -46,6 +48,7 @@ public static class ExplorationModuleExtensions
         services.AddScoped<ITourExecutionRepository, TourExecutionRepository>();
         services.AddScoped<ITourExecutionReadRepository, TourExecutionReadRepository>();
         services.AddScoped<TourStarting>();
+        services.AddScoped<TourResuming>();
         services.AddScoped<TourWalking>();
         services.AddScoped<IKeyPointNarrationRepository, KeyPointNarrationRepository>();
         services.AddScoped<IKeyPointNarrationReadRepository, KeyPointNarrationReadRepository>();
@@ -59,6 +62,7 @@ public static class ExplorationModuleExtensions
         services.AddScoped<DetailFinding>();
         services.AddScoped<StoryUnlocking>();
         services.AddScoped<DetailFindingOverview>();
+        services.AddScoped<ExecutionHistory>();
         services.AddScoped<ChallengeAnalytics>();
 
         services.AddScoped<TourAuthoringService>();
@@ -69,6 +73,10 @@ public static class ExplorationModuleExtensions
         services.AddScoped<TourPreferencesQueries>();
         services.AddScoped<KeyPointAuthoringService>();
         services.AddScoped<KeyPointAuthoringQueries>();
+        services.AddScoped<AvailabilityAuthoringService>();
+        services.AddScoped<AvailabilityAuthoringQueries>();
+        services.AddScoped<AlternativeAuthoringService>();
+        services.AddScoped<AlternativeAuthoringQueries>();
         services.AddScoped<LocationSearchesService>();
         services.AddScoped<TourExecutionsService>();
         services.AddScoped<TourExecutionsQueries>();

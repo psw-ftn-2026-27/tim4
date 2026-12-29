@@ -337,3 +337,52 @@ export interface RefundRiskMonthDto {
   approved: number;
   rejected: number;
 }
+
+export type PriceChangeReason = 'RegularPriceChanged' | 'DiscountStarted' | 'DiscountEnded';
+
+export interface ActivePriceAlertDto {
+  id: string;
+  productId: string;
+  targetPrice: number;
+}
+
+export interface PriceAlertFormDto {
+  entityId: string;
+  productName: string | null;
+  currentPrice: number | null;
+  existingAlert: ActivePriceAlertDto | null;
+  unavailableReason: string | null;
+}
+
+export interface PriceHistoryPointDto {
+  recordedAt: string;
+  regularPrice: number;
+  effectivePrice: number;
+  discountPercent: number | null;
+  reason: PriceChangeReason;
+}
+
+export interface DiscountPeriodDto {
+  firstDay: string;
+  lastDay: string;
+}
+
+export interface PriceAlertDto {
+  id: string;
+  entityId: string;
+  productName: string;
+  currentPrice: number;
+  targetPrice: number;
+  difference: number;
+  history: PriceHistoryPointDto[];
+  discountPeriods: DiscountPeriodDto[];
+}
+
+export interface SetPriceAlertDto {
+  entityId: string;
+  targetPrice: number;
+}
+
+export interface ChangeTargetPriceDto {
+  targetPrice: number;
+}

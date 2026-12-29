@@ -1,0 +1,159 @@
+<form class="card stack availability-form" novalidate (submit)="submit($event)">
+  <h2>{{ title() }}</h2>
+
+  <fieldset class="field-group">
+    <legend>Sezona</legend>
+    <label class="choice">
+      <input type="checkbox" [formField]="fields().hasSeason" />
+      Dostupna je samo u delu godine
+    </label>
+    @if (fields().hasSeason().value()) {
+      <p class="meta">
+        Ponavlja se svake godine. Ako je početak posle kraja, period prelazi preko Nove godine. Za
+        više odvojenih delova godine dodajte još perioda; ne smeju da se preklapaju.
+      </p>
+      @for (season of fields().seasons; track season; let index = $index) {
+        <div class="season">
+          <div class="field">
+            <label [for]="'season-start-day-' + index">Prvi dan</label>
+            <input
+              [id]="'season-start-day-' + index"
+              type="number"
+              [formField]="season.startDay"
+              [attr.aria-invalid]="
+                shownDayError(season.startDay, season.startMonth().value()) !== null
+              "
+            />
+            @if (shownDayError(season.startDay, season.startMonth().value()); as message) {
+              <p class="error">{{ message }}</p>
+            }
+          </div>
+          <div class="field">
+            <label [for]="'season-start-month-' + index">Mesec početka</label>
+            <select [id]="'season-start-month-' + index" [formField]="season.startMonth">
+              @for (month of monthNames; track month; let monthIndex = $index) {
+                <option [value]="monthIndex + 1">{{ month }}</option>
+              }
+            </select>
+          </div>
+          <div class="field">
+            <label [for]="'season-end-day-' + index">Poslednji dan</label>
+            <input
+              [id]="'season-end-day-' + index"
+              type="number"
+              [formField]="season.endDay"
+              [attr.aria-invalid]="shownDayError(season.endDay, season.endMonth().value()) !== null"
+            />
+            @if (shownDayError(season.endDay, season.endMonth().value()); as message) {
+              <p class="error">{{ message }}</p>
+            }
+          </div>
+          <div class="field">
+            <label [for]="'season-end-month-' + index">Mesec kraja</label>
+            <select [id]="'season-end-month-' + index" [formField]="season.endMonth">
+              @for (month of monthNames; track month; let monthIndex = $index) {
+                <option [value]="monthIndex + 1">{{ month }}</option>
+              }
+            </select>
+          </div>
+          @if (fields().seasons().value().length > 1) {
+            <button
+              class="button season__remove"
+              type="button"
+              [disabled]="pending()"
+              (click)="removeSeason(index)"
+            >
+              Ukloni period
+            </button>
+          }
+          @if (seasonOverlapError(season().value(), fields().seasons().value()); as message) {
+            <p class="error season__error">{{ message }}</p>
+          }
+        </div>
+      }
+      <div class="form-actions">
+        <button class="button" type="button" [disabled]="pending()" (click)="addSeason()">
+          Dodaj period
+        </button>
+      </div>
+    }
+  </fieldset>
+
+  <fieldset class="field-group">
+    <legend>Radno vreme</legend>
+    <p class="meta">
+      Bez ijednog izabranog dana radno vreme ne ograničava dostupnost. Čim izaberete jedan dan,
+      ostali dani su zatvoreni. Ako radi i posle ponoći, unesite kraj pre početka, na primer od
+      18:00 do 02:00.
+    </p>
+    @for (hours of fields().openingHours; track hours; let index = $index) {
+      <div class="period">
+        <label class="choice">
+          <input type="checkbox" [formField]="hours.isOpen" (change)="copyHoursFromAbove(index)" />
+          {{ dayLabels[hours.day().value()] }}
+        </label>
+        @if (hours.isOpen().value()) {
+          <div class="field">
+            <label [for]="'hours-start-' + index">Od</label>
+            <input
+              [id]="'hours-start-' + index"
+              type="time"
+              [formField]="hours.start"
+              [attr.aria-invalid]="
+                shownError(hours.start, hoursStartError(hours().value())) !== null
+              "
+            />
+            @if (shownError(hours.start, hoursStartError(hours().value())); as message) {
+              <p class="error">{{ message }}</p>
+            }
+          </div>
+          <div class="field">
+            <label [for]="'hours-end-' + index">Do</label>
+            <input
+              [id]="'hours-end-' + index"
+              type="time"
+              [formField]="hours.end"
+              [attr.aria-invalid]="shownError(hours.end, hoursEndError(hours().value())) !== null"
+            />
+            @if (shownError(hours.end, hoursEndError(hours().value())); as message) {
+              <p class="error">{{ message }}</p>
+            } @else if (isPastMidnight(hours().value())) {
+              <p class="meta">
+                🌙
+                {{
+                  hours.end().value() === '00:00'
+                    ? 'Do ponoći.'
+                    : 'Do ' + hours.end().value() + ' narednog dana.'
+                }}
+              </p>
+            }
+          </div>
+        }
+      </div>
+    }
+  </fieldset>
+
+  <fieldset class="field-group">
+    <legend>Privremeno zatvaranje</legend>
+    <label class="choice">
+      <input type="checkbox" [formField]="fields().isTemporarilyClosed" />
+      Zatvorena do daljnjeg
+    </label>
+    @if (fields().isTemporarilyClosed().value()) {
+      <p class="meta">
+        Tačka ne radi dok ovo ne isključite. Sezona i radno vreme iznad važe kada je ponovo
+        otvorite.
+      </p>
+    }
+  </fieldset>
+
+  @if (error(); as message) {
+    <p class="error" role="alert">⚠ {{ message }}</p>
+  }
+  <div class="form-actions">
+    <button class="button button--primary" type="submit" [disabled]="pending()">Sačuvaj</button>
+    <button class="button" type="button" [disabled]="pending()" (click)="cancelled.emit()">
+      Odustani
+    </button>
+  </div>
+</form>

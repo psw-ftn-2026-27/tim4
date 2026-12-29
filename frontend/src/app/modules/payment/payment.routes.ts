@@ -15,6 +15,7 @@ import { RefundRequests } from './refund-administration/refund-requests/refund-r
 import { AdminRefundDetail } from './refund-administration/admin-refund-detail/admin-refund-detail';
 import { RefundStatistics } from './refund-analytics/refund-statistics/refund-statistics';
 import { BuyerRefundRisk } from './refund-analytics/buyer-refund-risk/buyer-refund-risk';
+import { MyPriceAlerts } from './price-alerts/my-price-alerts/my-price-alerts';
 
 export const paymentRoutes: Routes = [
   { path: 'administration/refunds/statistics', component: RefundStatistics, canActivate: [requireRole('administrator')] },
@@ -51,5 +52,6 @@ export const paymentRoutes: Routes = [
   { path: 'coupons', component: MyCoupons, canActivate: [requireRole('explorer')] },
   { path: 'discounts', component: MyDiscounts, canActivate: [requireRole('explorer')] },
   { path: 'gift-cards', component: MyGiftCards, canActivate: [requireRole('explorer')] },
+  { path: 'price-alerts', component: MyPriceAlerts, canActivate: [requireRole('explorer')] },
   { path: '', component: PersonalWallet, canActivate: [requireRole()] },
 ];

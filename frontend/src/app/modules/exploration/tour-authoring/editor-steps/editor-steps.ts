@@ -2,12 +2,13 @@ import { Component, computed, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { TourDto } from '../../api/exploration-api-types';
 
-export type EditorStep = 'basics' | 'points' | 'times' | 'publish';
+export type EditorStep = 'basics' | 'points' | 'times' | 'availability' | 'publish';
 
 // What a draft needs before the server lets it be published (Tour.Publish): a description of
 // at least 100 characters, at least two key points and a time for at least one way of travel.
 // Without the key points' count (the studio list does not load them) a tour with a length has
-// at least two. The price is chosen in the last step, when publishing.
+// at least two. The price is chosen in the last step, when publishing. Availability is optional,
+// so it is not listed here.
 export function readiness(
   tour: TourDto,
   keyPointCount: number | null,
@@ -31,7 +32,8 @@ const STATUS: Record<TourDto['status'], { label: string; badge: string }> = {
 };
 
 // The head of every step of the tour editor: back to the studio, the tour's name and state,
-// and the four steps, each ticked once it is ready, so the author always knows what is left.
+// and the five steps, each ticked once it is ready, so the author always knows what is left. The
+// optional step, availability, is never ticked.
 @Component({
   imports: [RouterLink],
   selector: 'app-editor-steps',
@@ -68,6 +70,12 @@ export class EditorSteps {
         label: 'Vreme obilaska',
         link: ['/exploration/mine', id, 'times'],
         done: done('times'),
+      },
+      {
+        step: 'availability' as EditorStep,
+        label: 'Dostupnost',
+        link: ['/exploration/mine', id, 'availability'],
+        done: false,
       },
       {
         step: 'publish' as EditorStep,
