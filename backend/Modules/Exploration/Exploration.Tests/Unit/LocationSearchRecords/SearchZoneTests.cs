@@ -45,6 +45,22 @@ public class SearchZoneTests
     }
 
     [Theory]
+    [InlineData(45.2551, 19.8452)]
+    [InlineData(45.3, 19.95)]
+    [InlineData(-60.1, -70.2)]
+    public void Area_expanded_to_whole_zones_holds_the_zones_of_its_corners_whole(double north, double east)
+    {
+        var area = new SearchArea(north - 0.05, east - 0.08, north, east);
+        var southWestZone = SearchZone.Containing(new Location(area.South, area.West));
+        var northEastZone = SearchZone.Containing(new Location(area.North, area.East));
+
+        var expanded = area.ExpandedToWholeZones();
+
+        expanded.Contains(new Location(southWestZone.South, southWestZone.West)).Should().BeTrue();
+        expanded.Contains(new Location(northEastZone.North, northEastZone.East)).Should().BeTrue();
+    }
+
+    [Theory]
     [InlineData(int.MaxValue, 0)]
     [InlineData(0, int.MinValue)]
     public void Zone_outside_the_map_is_rejected(int row, int column)

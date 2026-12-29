@@ -57,6 +57,24 @@ public class SearchZoneAnalyticsTests
         stats.SearchCount.Should().Be(10);
     }
 
+    [Fact]
+    public void Zone_on_the_edge_of_the_area_is_counted_with_its_searches_outside_the_area()
+    {
+        var zone = SearchZone.Containing(Klisa);
+        var areaEndingInTheZone = new SearchArea(45.20, 19.75, zone.Center.Latitude, 19.95);
+        var insideTheArea = new Location(zone.South + SearchZone.LatitudeStep / 4, zone.Center.Longitude);
+        var outsideTheArea = new Location(zone.North - SearchZone.LatitudeStep / 4, zone.Center.Longitude);
+        var searches = Searches(4, insideTheArea, resultCount: 0)
+            .Concat(Searches(6, outsideTheArea, resultCount: 0))
+            .ToList();
+
+        var stats = _analytics.Analyze(searches, areaEndingInTheZone, December, []);
+
+        stats.SearchCount.Should().Be(4);
+        stats.Zones.Single().SearchCount.Should().Be(10);
+        stats.Zones.Single().IsUnderserved.Should().BeTrue();
+    }
+
     [Theory]
     [InlineData(9, 1)]
     [InlineData(10, 2)]

@@ -104,7 +104,8 @@
   gap: var(--space-2);
 }
 
-// The colour of a zone grows with its number of searches, from level 1 to level 4.
+// The colour of a zone grows with its number of searches, from level 1 to level 4, in the same
+// colours as the pins on the map (muted, social, quiz and next).
 .zone__level {
   border-radius: var(--radius);
   font-weight: 700;
@@ -124,13 +125,13 @@
 }
 
 .zone__level--3 {
-  background: var(--color-difficulty-moderate-bg);
-  color: var(--color-difficulty-moderate-text);
+  background: var(--color-xp-bg);
+  color: var(--color-xp-text);
 }
 
 .zone__level--4 {
-  background: var(--color-difficulty-hard-bg);
-  color: var(--color-difficulty-hard-text);
+  background: var(--color-accent);
+  color: var(--color-accent-text);
 }
 
 .zone__underserved {

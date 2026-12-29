@@ -53,11 +53,10 @@ public sealed record SearchZone
 
     public bool Contains(Location location) => Containing(location) == this;
 
-    private static double LongitudeStep(int row)
-    {
-        var middleLatitude = (row + 0.5) * LatitudeStep;
-        return LatitudeStep / Math.Cos(middleLatitude * Math.PI / 180);
-    }
+    // The width in degrees of longitude of about 1 km at the given latitude.
+    public static double LongitudeStepAt(double latitude) => LatitudeStep / Math.Cos(latitude * Math.PI / 180);
+
+    private static double LongitudeStep(int row) => LongitudeStepAt((row + 0.5) * LatitudeStep);
 
     private static int MinimumColumn(int row) => (int)Math.Ceiling(-180 / LongitudeStep(row));
 

@@ -26,7 +26,7 @@ public sealed class SearchAnalyticsQueries
     {
         var area = new SearchArea(south, west, north, east);
         var period = new SearchPeriod(from, to);
-        var searches = await _searchRepository.GetInAsync(area, period);
+        var searches = await _searchRepository.GetInAsync(area.ExpandedToWholeZones(), period);
         var tours = await _tourRepository.GetPublishedInAsync(period);
 
         var stats = _zoneAnalytics.Analyze(searches, area, period, tours);

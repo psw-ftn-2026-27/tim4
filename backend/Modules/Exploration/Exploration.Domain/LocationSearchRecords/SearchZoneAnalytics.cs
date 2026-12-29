@@ -14,13 +14,16 @@ public sealed class SearchZoneAnalytics
     // The lowest number of searches of levels 2, 3 and 4; below the first is level 1.
     private static readonly int[] LevelThresholds = [10, 20, 40];
 
-    // publishedTours may hold tours outside the area or the period; they are skipped here.
+    // The totals and the filters count the searches in the area. A zone on the edge of the area is
+    // counted whole, with its searches outside the area too, so that it shows the same numbers as its
+    // details and does not fall under the threshold because of where the author drew the area. So
+    // searches must hold every search in the zones the area touches (SearchArea.ExpandedToWholeZones);
+    // those and the tours outside the area or the period are skipped here.
     public SearchAreaStats Analyze(IReadOnlyList<LocationSearchRecord> searches, SearchArea area,
         SearchPeriod period, IReadOnlyList<Tour> publishedTours)
     {
-        var inArea = searches
-            .Where(search => area.Contains(search.Center) && period.Contains(search.SearchedAt))
-            .ToList();
+        var inPeriod = searches.Where(search => period.Contains(search.SearchedAt)).ToList();
+        var inArea = inPeriod.Where(search => area.Contains(search.Center)).ToList();
         var tours = publishedTours
             .Where(tour => tour.PublishedAt is not null && period.Contains(tour.PublishedAt.Value))
             .ToList();
@@ -30,7 +33,7 @@ public sealed class SearchZoneAnalytics
         var zones = inArea
             .Select(search => SearchZone.Containing(search.Center))
             .Distinct()
-            .Select(zone => AnalyzeZone(zone, inArea, tours))
+            .Select(zone => AnalyzeZone(zone, inPeriod, tours))
             .Where(stats => stats.IsUnderserved || stats.Coverage is not null)
             .OrderByDescending(stats => stats.SearchCount)
             .ThenBy(stats => stats.Zone.Row)

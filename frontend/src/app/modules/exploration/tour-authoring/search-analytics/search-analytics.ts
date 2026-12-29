@@ -2,7 +2,7 @@ import { httpResource } from '@angular/common/http';
 import { Component, computed, signal } from '@angular/core';
 import { FormField, form, minDate, required } from '@angular/forms/signals';
 import { RouterLink } from '@angular/router';
-import { LocationMap, MapBounds, MapLocation } from '../../../../shared/map/location-map';
+import { LocationMap, MapBounds, MapLocation, PinTone } from '../../../../shared/map/location-map';
 import { formatDate, formatNumber } from '../../../../shared/util/format';
 import { serverMessage } from '../../../../shared/util/server-message';
 import {
@@ -22,6 +22,9 @@ const NOVI_SAD: MapBounds = { south: 45.2, west: 19.75, north: 45.32, east: 19.9
 
 // "2026-12-21", the form the server reads a day in.
 const toDay = (date: Date) => date.toISOString().slice(0, 10);
+
+// The pin of a zone takes the colour of its level, from 1 to 4, the same as its card in the list.
+const LEVEL_TONES: Record<number, PinTone> = { 1: 'muted', 2: 'social', 3: 'quiz', 4: 'next' };
 
 // The author's view of where tourists search for tours and find few of them (E41). The area is
 // the part of the map the author chose, the period a pair of days. The zones on the map are the
@@ -75,21 +78,26 @@ export class SearchAnalytics {
     serverMessage(this.details.error(), 'Detalji zone nisu učitani.'),
   );
 
-  protected readonly zones = computed(() => this.analytics.value()?.zones ?? []);
+  // value() throws while the request has failed, so it is read only once there is one.
+  protected readonly zones = computed(() =>
+    this.analytics.hasValue() ? this.analytics.value().zones : [],
+  );
 
-  // One pin per zone, in its center, with the number of searches in it.
+  // One pin per zone, in its center, with the number of searches in it; a covered zone's number
+  // starts with a check mark.
   protected readonly pins = computed<MapLocation[]>(() =>
     this.zones().map((stats) => ({
       latitude: stats.zone.centerLatitude,
       longitude: stats.zone.centerLongitude,
       name: this.zoneName(stats.zone),
-      label: String(stats.searchCount),
-      tone: stats.coverage !== null ? 'owned' : 'next',
+      label: stats.coverage !== null ? `✓ ${stats.searchCount}` : String(stats.searchCount),
+      tone: LEVEL_TONES[stats.level] ?? 'default',
     })),
   );
 
-  // The map fits its view only when the author applies another area or period.
-  protected readonly fitKey = computed(() => JSON.stringify(this.applied()));
+  // The author chooses the area by moving the map, so the map never fits its view to the zones: it
+  // fits once, on the first draw, and keeps the view the author left it in.
+  protected readonly fitKey = 'search-analytics';
 
   protected readonly view = signal<MapBounds | null>(null);
   protected readonly hovered = signal<number | null>(null);
@@ -107,15 +115,18 @@ export class SearchAnalytics {
 
   // The busiest week sets the full width of the trend bars.
   protected readonly busiestWeek = computed(() =>
-    Math.max(1, ...(this.details.value()?.weeklyTrend ?? []).map((week) => week.count)),
+    Math.max(
+      1,
+      ...(this.details.hasValue() ? this.details.value().weeklyTrend : []).map((week) => week.count),
+    ),
   );
 
   // The form of a new tour starts with the most searched difficulty and tags of the zone.
   protected readonly createQuery = computed(() => {
-    const details = this.details.value();
-    if (details === undefined) {
+    if (!this.details.hasValue()) {
       return null;
     }
+    const details = this.details.value();
     return {
       zoneRow: details.zone.row,
       zoneColumn: details.zone.column,
