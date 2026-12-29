@@ -41,7 +41,7 @@ export class MyPriceAlerts {
       required(path.targetPrice, { message: 'Unesite zadatu cenu.' });
       min(path.targetPrice, 1, { message: 'Zadata cena mora biti veća od 0.' });
       validate(path.targetPrice, ({ value }) => {
-        const currentPrice = this.product.value()?.currentPrice ?? null;
+        const currentPrice = this.product.hasValue() ? this.product.value().currentPrice : null;
         return lessThanCurrent(value(), currentPrice);
       });
     },
@@ -61,14 +61,19 @@ export class MyPriceAlerts {
   // With an existing alert the top shows a summary first and the form only after "Izmeni".
   protected readonly topEditing = signal(false);
   protected readonly showTopForm = computed(
-    () => this.product.value()?.existingAlert === null || this.topEditing(),
+    () =>
+      (this.product.hasValue() && this.product.value().existingAlert === null) ||
+      this.topEditing(),
   );
 
   private readonly editingId = signal<string | null>(null);
   // The edited alert is looked up in the loaded list. When a reload shows it is no longer active,
   // the card and its form go away by themselves.
   protected readonly editing = computed(
-    () => this.alerts.value()?.find((alert) => alert.id === this.editingId()) ?? null,
+    () =>
+      (this.alerts.hasValue() &&
+        this.alerts.value().find((alert) => alert.id === this.editingId())) ||
+      null,
   );
   // The alert whose deletion waits for confirmation on its card.
   protected readonly confirmingId = signal<string | null>(null);
@@ -80,7 +85,8 @@ export class MyPriceAlerts {
   // A card that is gone after the reload leaves its message on top of the page.
   protected readonly pageError = computed(() => {
     const error = this.cardError();
-    const shown = this.alerts.value()?.some((alert) => alert.id === error?.alertId) ?? false;
+    const shown =
+      this.alerts.hasValue() && this.alerts.value().some((alert) => alert.id === error?.alertId);
     return error !== null && !shown ? error.message : null;
   });
 
@@ -93,7 +99,7 @@ export class MyPriceAlerts {
   }
 
   protected startTopEdit(): void {
-    const existing = this.product.value()?.existingAlert;
+    const existing = this.product.hasValue() ? this.product.value().existingAlert : null;
     if (!existing) {
       return;
     }
@@ -133,7 +139,7 @@ export class MyPriceAlerts {
   }
 
   protected async saveTop(): Promise<void> {
-    const product = this.product.value();
+    const product = this.product.hasValue() ? this.product.value() : undefined;
     const targetPrice = this.topForm.targetPrice().value();
     if (!product || targetPrice === null || this.pending()) {
       return;

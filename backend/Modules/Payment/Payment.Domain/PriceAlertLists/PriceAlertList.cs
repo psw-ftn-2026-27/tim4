@@ -10,6 +10,7 @@ public sealed class PriceAlertList : AggregateRoot
 
     private readonly List<PriceAlert> _alerts = [];
     public Guid BuyerId { get; private set; }
+    public Guid Version { get; private set; }
     public IReadOnlyList<PriceAlert> Alerts => _alerts.AsReadOnly();
 
     private PriceAlertList() { }
@@ -18,6 +19,7 @@ public sealed class PriceAlertList : AggregateRoot
     {
         if (buyerId == Guid.Empty) throw new DomainException("Lista obaveštenja mora da ima kupca.");
         BuyerId = buyerId;
+        Version = Guid.NewGuid();
     }
 
     public PriceAlert SetAlert(Guid productId, long targetPrice, long effectivePrice, DateTime now)
@@ -29,6 +31,7 @@ public sealed class PriceAlertList : AggregateRoot
 
         var alert = new PriceAlert(productId, targetPrice, effectivePrice, now);
         _alerts.Add(alert);
+        Version = Guid.NewGuid();
         return alert;
     }
 
@@ -40,19 +43,34 @@ public sealed class PriceAlertList : AggregateRoot
         return alert;
     }
 
-    public void ChangeTargetPrice(Guid alertId, long targetPrice, long effectivePrice) =>
+    public void ChangeTargetPrice(Guid alertId, long targetPrice, long effectivePrice)
+    {
         GetActiveAlert(alertId).ChangeTargetPrice(targetPrice, effectivePrice);
+        Version = Guid.NewGuid();
+    }
 
-    public void RemoveAlert(Guid alertId) => _alerts.Remove(GetActiveAlert(alertId));
+    public void RemoveAlert(Guid alertId)
+    {
+        _alerts.Remove(GetActiveAlert(alertId));
+        Version = Guid.NewGuid();
+    }
 
     // Tells whether the buyer's alert for the product was triggered, so the caller knows whom to notify.
     public bool DeactivateForPriceDrop(Guid productId, long effectivePrice)
     {
         var alert = FindActiveAlert(productId);
-        return alert is not null && alert.TriggerForPriceDrop(effectivePrice);
+        if (alert is null || !alert.TriggerForPriceDrop(effectivePrice)) return false;
+        Version = Guid.NewGuid();
+        return true;
     }
 
-    public void DeactivateForPurchase(Guid productId) => FindActiveAlert(productId)?.EndForPurchase();
+    public void DeactivateForPurchase(Guid productId)
+    {
+        var alert = FindActiveAlert(productId);
+        if (alert is null) return;
+        alert.EndForPurchase();
+        Version = Guid.NewGuid();
+    }
 
     private PriceAlert? FindActiveAlert(Guid productId) =>
         _alerts.SingleOrDefault(alert => alert.IsActive && alert.ProductId == productId);

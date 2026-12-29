@@ -15,6 +15,9 @@ internal static class PriceAlertListConfiguration
     private static void ConfigureList(EntityTypeBuilder<PriceAlertList> builder)
     {
         builder.Property(list => list.Id).ValueGeneratedNever();
+        // Of two requests that change the same buyer's alerts at once, the second save becomes a 409,
+        // so the one-alert-per-product rule and the limit of ten hold.
+        builder.Property(list => list.Version).IsConcurrencyToken();
         builder.HasIndex(list => list.BuyerId).IsUnique();
         builder.HasMany(list => list.Alerts).WithOne().HasForeignKey("PriceAlertListId")
             .IsRequired().OnDelete(DeleteBehavior.Cascade);
