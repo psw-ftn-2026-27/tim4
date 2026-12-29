@@ -44,6 +44,26 @@ internal static class TourConfiguration
                 details.OwnsOne(detail => detail.Frame);
                 details.Navigation(detail => detail.Frame).IsRequired();
             });
+            keyPoints.OwnsOne(keyPoint => keyPoint.Availability, ConfigureAvailability);
+            keyPoints.Navigation(keyPoint => keyPoint.Availability).IsRequired(false);
+            keyPoints.OwnsMany(keyPoint => keyPoint.Alternatives, alternatives =>
+            {
+                alternatives.OwnsOne(alternative => alternative.Location);
+                alternatives.Navigation(alternative => alternative.Location).IsRequired();
+                alternatives.OwnsOne(alternative => alternative.Availability, ConfigureAvailability);
+                alternatives.Navigation(alternative => alternative.Availability).IsRequired(false);
+            });
+        });
+    }
+
+    // A key point and an alternative own the same kind of availability.
+    private static void ConfigureAvailability<TOwner>(OwnedNavigationBuilder<TOwner, Availability> availability)
+        where TOwner : class
+    {
+        availability.OwnsMany(conditions => conditions.Seasons);
+        availability.OwnsMany(conditions => conditions.OpeningHours, openingHours =>
+        {
+            openingHours.Property(hours => hours.Day).HasConversion<string>();
         });
     }
 }

@@ -1,0 +1,173 @@
+<a class="back-link" [routerLink]="['/exploration/mine', id(), 'key-points']"
+  >← Nazad na ključne tačke</a
+>
+
+@if (tours.error() || keyPoints.error() || alternatives.error()) {
+  <div class="state state--error" role="alert">
+    <strong>Alternative tačke nisu učitane.</strong>
+    <button
+      class="button"
+      type="button"
+      (click)="tours.reload(); keyPoints.reload(); alternatives.reload()"
+    >
+      Pokušaj ponovo
+    </button>
+  </div>
+} @else if (!tours.hasValue() || !keyPoints.hasValue() || !alternatives.hasValue()) {
+  <p class="state" role="status">Učitavanje alternativa…</p>
+} @else {
+  <div class="page-header">
+    <h1>Alternative: {{ keyPoint()?.name }}</h1>
+    @if (!formOpen()) {
+      <button
+        class="button button--primary"
+        type="button"
+        [disabled]="pending() || removedAlternative() !== null"
+        (click)="startAdd()"
+      >
+        Dodaj alternativu
+      </button>
+    }
+  </div>
+
+  @if (notice(); as message) {
+    <p class="notice notice--success" role="status">✓ {{ message }}</p>
+  }
+  @if (!isDraft()) {
+    <p class="notice notice--muted">
+      Tura više nije u pripremi. Možete da dodate novu alternativu na kraj spiska, ali postojeće ne
+      možete da menjate.
+    </p>
+  }
+
+  <div class="split">
+    <section class="split__side" aria-label="Alternative po redu prednosti">
+      <!-- An error of the open form is shown in the form, next to its button. -->
+      @if (!formOpen() && error(); as message) {
+        <p class="error" role="alert">⚠ {{ message }}</p>
+      }
+
+      <div class="split__list">
+        @if (formOpen()) {
+          <app-alternative-form
+            [fields]="form"
+            [editing]="editedAlternative() !== null"
+            [permanent]="!isDraft()"
+            [pending]="pending()"
+            [error]="error()"
+            (save)="save()"
+            (cancelled)="closeForm()"
+          />
+        }
+
+        <ol class="alternatives">
+          @for (
+            alternative of alternatives.value();
+            track alternative.id;
+            let index = $index;
+            let first = $first;
+            let last = $last
+          ) {
+            <li
+              class="alternative"
+              [class.alternative--active]="
+                hoveredIndex() === index || editedAlternative()?.id === alternative.id
+              "
+              (mouseenter)="hoveredIndex.set(index)"
+              (mouseleave)="hoveredIndex.set(null)"
+            >
+              <span class="alternative__number">{{ index + 1 }}</span>
+              <div class="alternative__body">
+                <h2>{{ alternative.name }}</h2>
+                <p>{{ alternative.story }}</p>
+                @if (editedAlternative()?.id === alternative.id) {
+                  <p class="meta"><strong>✎ Menjate ovu alternativu.</strong></p>
+                }
+                @if (removedAlternative()?.id === alternative.id) {
+                  <div class="confirm">
+                    <p>Ukloniti alternativu „{{ alternative.name }}“?</p>
+                    <button
+                      class="button button--danger"
+                      type="button"
+                      [disabled]="pending()"
+                      (click)="confirmRemove(alternative)"
+                    >
+                      Ukloni
+                    </button>
+                    <button
+                      class="button"
+                      type="button"
+                      [disabled]="pending()"
+                      (click)="cancelRemove()"
+                    >
+                      Odustani
+                    </button>
+                  </div>
+                } @else {
+                  <p class="alternative__actions">
+                    <button class="quiet" type="button" (click)="focusIndex.set(index)">
+                      ⌖ Na mapi
+                    </button>
+                    @if (isDraft()) {
+                      @if (!first) {
+                        <button
+                          class="quiet"
+                          type="button"
+                          [disabled]="pending() || formOpen() || removedAlternative() !== null"
+                          (click)="move(alternative, index)"
+                        >
+                          Pomeri gore
+                        </button>
+                      }
+                      @if (!last) {
+                        <button
+                          class="quiet"
+                          type="button"
+                          [disabled]="pending() || formOpen() || removedAlternative() !== null"
+                          (click)="move(alternative, index + 2)"
+                        >
+                          Pomeri dole
+                        </button>
+                      }
+                      <button
+                        class="quiet"
+                        type="button"
+                        [disabled]="pending() || formOpen() || removedAlternative() !== null"
+                        (click)="startEdit(alternative)"
+                      >
+                        Izmeni
+                      </button>
+                      <button
+                        class="quiet quiet--danger"
+                        type="button"
+                        [disabled]="pending() || formOpen() || removedAlternative() !== null"
+                        (click)="startRemove(alternative)"
+                      >
+                        Ukloni…
+                      </button>
+                    }
+                  </p>
+                }
+              </div>
+            </li>
+          } @empty {
+            <li class="state">Tačka nema alternativa.</li>
+          }
+        </ol>
+      </div>
+    </section>
+
+    <aside class="split__map" aria-label="Mapa alternativa">
+      <app-location-map
+        [locations]="mapLocations()"
+        [fill]="true"
+        [activeIndex]="hoveredIndex()"
+        [focusIndex]="focusIndex()"
+        [selectable]="formOpen()"
+        [selected]="form.location().value()"
+        (selectedChange)="form.location().value.set($event)"
+        (locationHover)="hoveredIndex.set($event)"
+      />
+    </aside>
+  </div>
+}

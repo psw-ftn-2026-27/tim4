@@ -1,0 +1,111 @@
+<div class="info" [class.info--alternative]="row().alternativeId !== null">
+  <h3>{{ row().title }}</h3>
+  @if (row().alternativeId === null || row().availability.isTemporarilyClosed) {
+    <p class="badges">
+      @if (row().alternativeId === null) {
+        <span class="badge badge--muted">{{ markLabel(row().isSecondary) }}</span>
+      }
+      @if (row().availability.isTemporarilyClosed) {
+        <span class="badge badge--failed">Zatvorena do daljnjeg</span>
+      }
+    </p>
+  }
+  <p class="actions">
+    <button class="button" type="button" [disabled]="disabled()" (click)="edit.emit()">
+      Uredi
+    </button>
+    @if (canChangeMark()) {
+      <button class="button" type="button" [disabled]="disabled()" (click)="changeMark.emit()">
+        {{ row().isSecondary ? 'Označi kao ključnu' : 'Označi kao sporednu' }}
+      </button>
+    }
+    @if (row().alternativeId === null) {
+      <a
+        class="button"
+        [routerLink]="[
+          '/exploration/mine',
+          tourId(),
+          'key-points',
+          row().keyPointId,
+          'alternatives',
+        ]"
+        >Alternative</a
+      >
+    }
+  </p>
+</div>
+
+<!-- The headings and the hours beside the bars say the same in words, so a screen reader skips the
+     bars. -->
+<div class="charts">
+  @if (row().availability.isTemporarilyClosed) {
+    <h4>Ne radi do daljnjeg</h4>
+  } @else {
+    <h4>
+      {{ !isAllYear() && row().availability.seasons.length > 1 ? 'Sezone' : 'Sezona' }}:
+      {{ seasonText() }}
+    </h4>
+  }
+  <div aria-hidden="true">
+    <div class="year">
+      @if (row().availability.isTemporarilyClosed) {
+        <span class="segment segment--closed"> Zatvorena do daljnjeg </span>
+      } @else if (isAllYear()) {
+        <span class="segment segment--open segment--whole">{{ seasonText() }}</span>
+      } @else {
+        @for (segment of segments(); track $index) {
+          <span
+            class="segment"
+            [class.segment--open]="segment.season !== null"
+            [class.segment--out-of-season]="segment.season === null"
+            [style.flex-grow]="segment.dayCount"
+            >{{ segmentLabel(segment) }}</span
+          >
+        }
+      }
+      <span class="today" [style.left.%]="todayPosition()"></span>
+    </div>
+    <div class="months">
+      @for (month of months(); track $index) {
+        <span class="month" [style.flex-grow]="month.dayCount">
+          {{ monthNames[month.month - 1].slice(0, 3) }}
+        </span>
+      }
+    </div>
+  </div>
+
+  @if (!row().availability.isTemporarilyClosed) {
+    <h4>Radno vreme</h4>
+    @if (worksPastMidnight()) {
+      <p class="meta">🌙 Radi i posle ponoći: taj deo noći je na početku narednog dana.</p>
+    }
+    <div class="week">
+      <div class="scale" aria-hidden="true">
+        @for (part of dayParts; track part.label) {
+          <span class="scale__mark" [style.left.%]="(part.hour / 24) * 100">{{ part.label }}</span>
+        }
+      </div>
+      @for (bar of dayBars(); track bar.days) {
+        <span class="week__days">{{ bar.days }}</span>
+        <!-- The whole day is coloured, and its closed hours are covered. -->
+        <div class="day" aria-hidden="true">
+          @for (part of bar.closedParts; track part.start) {
+            <span
+              class="closed-hours"
+              [class.closed-hours--after]="part.start > 0"
+              [class.closed-hours--before]="part.end < 100"
+              [style.left.%]="part.start"
+              [style.width.%]="part.end - part.start"
+            ></span>
+          }
+        </div>
+        <span class="week__hours">{{ bar.hours }}</span>
+      }
+      <div class="scale" aria-hidden="true">
+        @for (hour of hourMarks; track hour) {
+          <span class="scale__mark" [style.left.%]="(hour / 24) * 100">{{ hour }}</span>
+        }
+      </div>
+    </div>
+  }
+</div>

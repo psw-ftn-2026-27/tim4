@@ -1,3 +1,5 @@
+using Exploration.Application.AlternativeAuthoring;
+using Exploration.Application.AvailabilityAuthoring;
 using Exploration.Application.KeyPointAuthoring;
 using Exploration.Application.TourBrowsing;
 using Exploration.Application.Tours;
@@ -136,30 +138,25 @@ internal sealed class TourReadRepository : ITourReadRepository
 
     public async Task<List<KeyPointDto>?> GetKeyPointsOfAuthoredTourAsync(Guid tourId, Guid authorId)
     {
-        var tour = await _dbContext.Tours
-            .Where(tour => tour.Id == tourId && tour.AuthorId == authorId)
-            .Select(tour => new
-            {
-                KeyPoints = tour.KeyPoints
-                    .Select(keyPoint => new KeyPointDto(
-                        keyPoint.Id,
-                        keyPoint.Name,
-                        keyPoint.Description,
-                        keyPoint.ImageAddress,
-                        keyPoint.Secret,
-                        keyPoint.Location.Latitude,
-                        keyPoint.Location.Longitude,
-                        keyPoint.IsVisibleWithoutPurchase,
-                        keyPoint.Details.Count,
-                        // Games fills in the name and availability in the queries class.
-                        keyPoint.Challenge == null
-                            ? null
-                            : new KeyPointChallengeDto(keyPoint.Challenge.Kind, keyPoint.Challenge.ChallengeId, null, false)))
-                    .ToList()
-            })
-            .SingleOrDefaultAsync();
+        var keyPoints = await GetWholeKeyPointsOfAuthoredTourAsync(tourId, authorId);
 
-        return tour?.KeyPoints;
+        return keyPoints?
+            .Select(keyPoint => new KeyPointDto(
+                keyPoint.Id,
+                keyPoint.Name,
+                keyPoint.Description,
+                keyPoint.ImageAddress,
+                keyPoint.Secret,
+                keyPoint.Location.Latitude,
+                keyPoint.Location.Longitude,
+                keyPoint.IsVisibleWithoutPurchase,
+                keyPoint.IsSecondary,
+                keyPoint.Details.Count,
+                // Games fills in the name and availability in the queries class.
+                keyPoint.Challenge is null
+                    ? null
+                    : new KeyPointChallengeDto(keyPoint.Challenge.Kind, keyPoint.Challenge.ChallengeId, null, false)))
+            .ToList();
     }
 
     public async Task<KeyPointWithDetailsDto?> GetKeyPointDetailsOfAuthoredTourAsync(Guid tourId, Guid keyPointId, Guid authorId)
@@ -203,6 +200,62 @@ internal sealed class TourReadRepository : ITourReadRepository
                     detail.Frame.Height))
                 .ToList());
     }
+
+    public async Task<List<KeyPointAvailabilityDto>?> GetAvailabilityOfAuthoredTourAsync(Guid tourId, Guid authorId)
+    {
+        var keyPoints = await GetWholeKeyPointsOfAuthoredTourAsync(tourId, authorId);
+
+        return keyPoints?
+            .Select(keyPoint => new KeyPointAvailabilityDto(
+                keyPoint.Id,
+                keyPoint.Name,
+                keyPoint.IsSecondary,
+                ToDto(keyPoint.Availability),
+                keyPoint.Alternatives
+                    .Select(alternative => new AlternativeAvailabilityDto(
+                        alternative.Id,
+                        alternative.Name,
+                        ToDto(alternative.Availability)))
+                    .ToList()))
+            .ToList();
+    }
+
+    public async Task<List<AlternativeDto>?> GetAlternativesOfAuthoredTourAsync(Guid tourId, Guid keyPointId, Guid authorId)
+    {
+        var keyPoints = await GetWholeKeyPointsOfAuthoredTourAsync(tourId, authorId);
+
+        return keyPoints?
+            .SingleOrDefault(keyPoint => keyPoint.Id == keyPointId)?
+            .Alternatives
+            .Select(alternative => new AlternativeDto(
+                alternative.Id,
+                alternative.Name,
+                alternative.Location.Latitude,
+                alternative.Location.Longitude,
+                alternative.Story))
+            .ToList();
+    }
+
+    // The key points are read as the whole JSON array and mapped after loading, for the reasons given
+    // in GetKeyPointDetailsOfAuthoredTourAsync. Key points stored before availability, marks, and
+    // alternatives existed have none of them in their JSON: KeyPoint supplies the defaults, while
+    // picking IsSecondary in SQL would fail on the missing value.
+    private async Task<IReadOnlyList<KeyPoint>?> GetWholeKeyPointsOfAuthoredTourAsync(Guid tourId, Guid authorId)
+    {
+        var tour = await _dbContext.Tours
+            .AsNoTracking()
+            .Where(tour => tour.Id == tourId && tour.AuthorId == authorId)
+            .Select(tour => new { tour.KeyPoints })
+            .SingleOrDefaultAsync();
+
+        return tour?.KeyPoints;
+    }
+
+    private static AvailabilityDto ToDto(Availability availability) =>
+        new(
+            availability.Seasons.Select(season => new SeasonDto(season.StartMonth, season.StartDay, season.EndMonth, season.EndDay)).ToList(),
+            availability.OpeningHours.Select(hours => new OpeningHoursDto(hours.Day, hours.Start, hours.End)).ToList(),
+            availability.IsTemporarilyClosed);
 
     private static IQueryable<Tour> Filter(IQueryable<Tour> tours, PublishedTourSearchDto search)
     {

@@ -1,4 +1,6 @@
 using Exploration.Application;
+using Exploration.Application.AlternativeAuthoring;
+using Exploration.Application.AvailabilityAuthoring;
 using Exploration.Application.KeyPointAuthoring;
 using Exploration.Application.KeyPointNarrations;
 using Exploration.Application.NarrationAnalytics;
@@ -69,6 +71,10 @@ public static class ExplorationModuleExtensions
         services.AddScoped<TourPreferencesQueries>();
         services.AddScoped<KeyPointAuthoringService>();
         services.AddScoped<KeyPointAuthoringQueries>();
+        services.AddScoped<AvailabilityAuthoringService>();
+        services.AddScoped<AvailabilityAuthoringQueries>();
+        services.AddScoped<AlternativeAuthoringService>();
+        services.AddScoped<AlternativeAuthoringQueries>();
         services.AddScoped<LocationSearchesService>();
         services.AddScoped<TourExecutionsService>();
         services.AddScoped<TourExecutionsQueries>();

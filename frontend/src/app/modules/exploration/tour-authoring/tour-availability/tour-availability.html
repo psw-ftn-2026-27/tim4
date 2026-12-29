@@ -1,0 +1,89 @@
+@if (tours.error() || keyPoints.error()) {
+  <div class="state state--error" role="alert">
+    <strong>Dostupnost ture nije učitana.</strong>
+    <button class="button" type="button" (click)="tours.reload(); keyPoints.reload()">
+      Pokušaj ponovo
+    </button>
+  </div>
+} @else if (!tours.hasValue() || !keyPoints.hasValue()) {
+  <p class="state" role="status">Učitavanje dostupnosti…</p>
+} @else if (tour(); as tour) {
+  <app-editor-steps [tour]="tour" current="availability" />
+
+  @if (notice(); as message) {
+    <p class="notice notice--success" role="status">✓ {{ message }}</p>
+  }
+  <!-- An error of the open form is shown in the form, next to its button. -->
+  @if (editedRow() === null && error(); as message) {
+    <p class="error" role="alert">⚠ {{ message }}</p>
+  }
+  @if (tour.status !== 'Draft') {
+    <p class="notice notice--muted">
+      I posle objave možete da menjate uslove dostupnosti i da dodate novu alternativu. Oznake i
+      postojeće alternative menjaju se samo dok je tura u pripremi.
+    </p>
+  }
+
+  @if (rows().length === 0) {
+    <div class="state">
+      <strong>Tura još nema ključnih tačaka.</strong>
+      <span>Kada ih dodate, ovde određujete kada je koja dostupna.</span>
+      <a class="button" [routerLink]="['/exploration/mine', tour.id, 'key-points']"
+        >Otvori ključne tačke</a
+      >
+    </div>
+  } @else {
+    <section class="card timeline" aria-labelledby="timeline-title">
+      <h2 id="timeline-title">Dostupnost: {{ shownPeriod }}</h2>
+      <p class="meta">
+        Sezona pokazuje u kom delu godine je tačka dostupna, a radno vreme u koje sate tokom dana.
+      </p>
+      <ul class="legend" aria-label="Oznake na traci">
+        <li><span class="sample sample--open"></span> U sezoni (dostupna)</li>
+        <li><span class="sample sample--out-of-season"></span> Van sezone</li>
+        <li><span class="sample sample--closed"></span> Zatvorena do daljnjeg</li>
+        <li><span class="sample sample--today"></span> Danas</li>
+      </ul>
+
+      <ul class="rows">
+        @for (row of rows(); track row.id) {
+          <li class="row">
+            <app-availability-row
+              [tourId]="tour.id"
+              [row]="row"
+              [months]="months"
+              [todayPosition]="todayPosition"
+              [disabled]="pending() || editedRow() !== null"
+              [canChangeMark]="tour.status === 'Draft' && row.alternativeId === null"
+              (edit)="startEdit(row)"
+              (changeMark)="changeMark(row)"
+            />
+            @if (editedRow()?.id === row.id) {
+              <app-availability-form
+                [fields]="form"
+                [title]="'Uslovi dostupnosti: ' + row.title"
+                [pending]="pending()"
+                [error]="error()"
+                (save)="save()"
+                (cancelled)="closeForm()"
+              />
+            }
+          </li>
+        }
+      </ul>
+    </section>
+  }
+
+  @if (tour.status === 'Draft' && editedRow() === null) {
+    <p class="next">
+      <a class="button button--primary" [routerLink]="['/exploration/mine', tour.id, 'publish']"
+        >Dalje: cena i objava</a
+      >
+    </p>
+  }
+} @else {
+  <div class="state">
+    <strong>Ova tura ne postoji među vašim turama.</strong>
+    <a class="button" routerLink="/exploration/mine">Autorski studio</a>
+  </div>
+}
