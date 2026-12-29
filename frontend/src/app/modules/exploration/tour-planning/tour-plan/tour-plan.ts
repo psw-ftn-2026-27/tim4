@@ -118,6 +118,10 @@ export class TourPlan {
     (this.details()?.stops ?? []).some((stop) => stop.outcome !== 'Kept'),
   );
 
+  // A path needs two places. With fewer the tour cannot be toured at the chosen departure, so the
+  // page shows only why.
+  protected readonly hasPath = computed(() => this.adjustedLocations().length >= 2);
+
   // Null until the map of the adjusted path, shown only for an adjusted plan, sends its length
   // along the roads.
   protected readonly newLength = signal<number | null>(null);
