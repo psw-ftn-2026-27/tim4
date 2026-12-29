@@ -85,6 +85,7 @@ Ostale veštine pozivate po potrebi:
 |---|---|
 | `/psw-pitaj` | Kada vam deo koda nije jasan. Agent objašnjava šta kod radi i zašto je tako napisan, pojmovima iz baze znanja. |
 | `/psw-ucenje` | Kada se spremate za proveru znanja na vežbama i usmeni ispit na kraju. Agent postavlja pitanja o kodu koji ste sami napisali. Uz poziv možete navesti deo gradiva, na primer `/psw-ucenje klijent` koje želite posebno da obradite. |
+| `/psw-bezbednost` | Pre nego što zatražite reviziju pull request-a. Uz poziv navodite broj PR-a, a bez broja se pregleda tekuća grana. Agent izveštava koje bezbednosne propuste izmena unosi i kako se ispravljaju, a kod ispravljate vi. |
 | `/psw-izvoz-razgovora` | Ako učestvujete u istraživanju (pratite obaveštenje na Canvasu). Veština pakuje vaše razgovore sa agentom u jednu arhivu. |
 
 Objašnjenje agenta koje izlazi iz okvira baze znanja počinje oznakom `Van baze znanja:`.
