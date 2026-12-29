@@ -1,5 +1,7 @@
 using System.Text;
 using System.Text.Json.Serialization;
+using CodeMap.Api;
+using CodeMap.Infrastructure;
 using Exploration.Api;
 using Exploration.Infrastructure;
 using Games.Api;
@@ -43,7 +45,8 @@ builder.Services.AddControllers()
     .AddPositionsControllers()
     .AddJobsControllers()
     .AddMailControllers()
-    .AddNotificationsControllers();
+    .AddNotificationsControllers()
+    .AddCodeMapControllers();
 
 builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
     .AddJwtBearer(options =>
@@ -83,6 +86,7 @@ builder.Services
     .AddPositionsModule(builder.Configuration)
     .AddMailModule(builder.Configuration)
     .AddNotificationsModule(builder.Configuration)
+    .AddCodeMapModule()
     // Last, so every module's migrations have run before the job worker's first tick.
     .AddJobsModule(builder.Configuration);
 

@@ -1,0 +1,18 @@
+:host {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+// The gap alone spaces the page, as on the other redesigned pages.
+h2,
+h3,
+p {
+  margin: 0;
+}
+
+.impact {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}

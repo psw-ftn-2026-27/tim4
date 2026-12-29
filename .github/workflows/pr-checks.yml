@@ -6,6 +6,7 @@ name: pr-checks
 #   build           TVRDA   rešenje se prevodi i svi testovi prolaze
 #   coverage        MEKA    pokrivenost novih izvršivih linija, samo izveštaj
 #   maintainability MEKA    naš analizator (TT001–TT009) na dirnutom kodu
+#   impact          MEKA    na koje druge module izmena utiče, samo izveštaj
 #
 # Šablon opisa PRa i LLM provera opisa se ovde ne proveravaju.
 # PR prema main (development u main) se ovde ne proverava; build i testove za njega radi ci.yml.
@@ -167,10 +168,44 @@ jobs:
           name: part-maintainability
           path: maintainability.json
 
+  impact:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+
+      - name: Checkout CI scripts
+        uses: actions/checkout@v4
+        with:
+          path: _ci
+          sparse-checkout: /.github/
+          sparse-checkout-cone-mode: false
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Change impact
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          PR: ${{ github.event.pull_request.number }}
+        run: bash "$SCRIPTS/pr-checks/impact.sh"
+
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with:
+          name: part-impact
+          path: impact.json
+          if-no-files-found: ignore
+
   report:
     runs-on: ubuntu-24.04
     timeout-minutes: 5
-    needs: [build, coverage, maintainability]
+    needs: [build, coverage, maintainability, impact]
     if: ${{ !cancelled() }}
     steps:
       - name: Checkout CI scripts

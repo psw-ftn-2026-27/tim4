@@ -1,5 +1,14 @@
 <Solution>
   <Folder Name="/Modules/" />
+  <Folder Name="/Modules/CodeMap/">
+    <Project Path="Modules/CodeMap/CodeMap.Api/CodeMap.Api.csproj" />
+    <Project Path="Modules/CodeMap/CodeMap.Application/CodeMap.Application.csproj" />
+    <Project Path="Modules/CodeMap/CodeMap.Cli/CodeMap.Cli.csproj" />
+    <Project Path="Modules/CodeMap/CodeMap.Contracts/CodeMap.Contracts.csproj" />
+    <Project Path="Modules/CodeMap/CodeMap.Domain/CodeMap.Domain.csproj" />
+    <Project Path="Modules/CodeMap/CodeMap.Infrastructure/CodeMap.Infrastructure.csproj" />
+    <Project Path="Modules/CodeMap/CodeMap.Tests/CodeMap.Tests.csproj" />
+  </Folder>
   <Folder Name="/Modules/Exploration/">
     <Project Path="Modules/Exploration/Exploration.Api/Exploration.Api.csproj" />
     <Project Path="Modules/Exploration/Exploration.Application/Exploration.Application.csproj" />

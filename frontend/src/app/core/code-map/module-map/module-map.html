@@ -1,0 +1,155 @@
+<div class="page-header">
+  <h1>Zavisnosti</h1>
+  <a class="button button--primary" routerLink="/code-map/impact">Pretraži metode</a>
+</div>
+
+@if (map.error()) {
+  <div class="state state--error" role="alert">
+    <strong>Mapa modula nije učitana.</strong>
+    <button class="button" type="button" (click)="map.reload()">Pokušaj ponovo</button>
+  </div>
+} @else if (!map.hasValue()) {
+  <p class="state" role="status">Učitavanje mape modula…</p>
+} @else if (map.value().modules.length === 0) {
+  <div class="state"><strong>Nema nijednog modula.</strong></div>
+} @else {
+  <p class="meta">
+    Strelica od modula A ka modulu B znači da A poziva bar jednu metodu kontrakta modula B.
+  </p>
+
+  <div class="map">
+    <app-module-graph
+      [modules]="map.value().modules"
+      [links]="map.value().links"
+      [selected]="selected()"
+      (moduleClick)="selected.set($event)"
+    />
+
+    <section class="card map__details" aria-live="polite">
+      @if (selected(); as module) {
+        <h2>{{ module }}</h2>
+
+        <h3>Poziva</h3>
+        @for (link of calls(); track link.to) {
+          <div>
+            <p class="link-head">
+              <strong>{{ link.to }}</strong>
+              <span class="meta">Mesta poziva: {{ link.callCount }}</span>
+            </p>
+            <ul>
+              @for (method of link.methods; track method.id) {
+                <li>
+                  <a routerLink="/code-map/impact/details" [queryParams]="{ method: method.id }">
+                    {{ method.name }}
+                  </a>
+                </li>
+              }
+            </ul>
+          </div>
+        } @empty {
+          <p class="meta">Ne poziva nijedan drugi modul.</p>
+        }
+
+        <h3>Od njega zavise</h3>
+        @for (link of callers(); track link.from) {
+          <div>
+            <p class="link-head">
+              <strong>{{ link.from }}</strong>
+              <span class="meta">Mesta poziva: {{ link.callCount }}</span>
+            </p>
+            <ul>
+              @for (method of link.methods; track method.id) {
+                <li>
+                  <a routerLink="/code-map/impact/details" [queryParams]="{ method: method.id }">
+                    {{ method.name }}
+                  </a>
+                </li>
+              }
+            </ul>
+          </div>
+        } @empty {
+          <p class="meta">Nijedan drugi modul ne zavisi od njega.</p>
+        }
+      } @else {
+        <p class="meta">Izaberite modul na grafu da vidite koga poziva i ko od njega zavisi.</p>
+      }
+    </section>
+  </div>
+
+  <h2>Kružne zavisnosti</h2>
+  @for (cycle of map.value().cycles; track $index) {
+    <p class="notice notice--muted">
+      ↻ Ovi moduli zavise jedni od drugih ukrug: {{ cycle.join(', ') }}. To nije greška, jer svaki
+      koristi samo kontrakt drugog, ali izmena u jednom može da se oseti u svima.
+    </p>
+  } @empty {
+    <p class="meta">Nema kružnih zavisnosti.</p>
+  }
+
+  <h2>Najviše korišćene metode</h2>
+  @if (map.value().mostUsed.length > 0) {
+    <div class="table-wrap">
+      <table class="table">
+        <thead>
+          <tr>
+            <th>Metoda kontrakta</th>
+            <th class="col-fit">Modul</th>
+            <th>Pozivaju je</th>
+            <th class="col-fit">Mesta poziva</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (usage of map.value().mostUsed; track $index) {
+            <tr>
+              <td>
+                <a
+                  routerLink="/code-map/impact/details"
+                  [queryParams]="{ method: usage.method.id }"
+                >
+                  {{ usage.method.name }}
+                </a>
+              </td>
+              <td class="col-fit">{{ usage.module }}</td>
+              <td>{{ usage.callerModules.join(', ') }}</td>
+              <td class="col-fit">{{ usage.callCount }}</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  } @else {
+    <p class="meta">Nijedan modul ne poziva metode drugog modula.</p>
+  }
+
+  <h2>Metode koje drugi moduli ne pozivaju</h2>
+  @if (map.value().unused.length > 0) {
+    <p class="meta">Ovo je obaveštenje, a ne zahtev da se metode obrišu.</p>
+    <div class="table-wrap">
+      <table class="table">
+        <thead>
+          <tr>
+            <th>Metoda kontrakta</th>
+            <th class="col-fit">Modul</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (usage of map.value().unused; track $index) {
+            <tr>
+              <td>
+                <a
+                  routerLink="/code-map/impact/details"
+                  [queryParams]="{ method: usage.method.id }"
+                >
+                  {{ usage.method.name }}
+                </a>
+              </td>
+              <td class="col-fit">{{ usage.module }}</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  } @else {
+    <p class="meta">Svaku metodu kontrakta poziva bar jedan drugi modul.</p>
+  }
+}

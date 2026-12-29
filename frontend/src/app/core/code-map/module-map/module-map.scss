@@ -1,0 +1,45 @@
+:host {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+// The gap alone spaces the page, as on the other redesigned pages.
+h2,
+h3,
+p {
+  margin: 0;
+}
+
+.map {
+  align-items: start;
+  display: grid;
+  gap: var(--space-5);
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+}
+
+// Method names are long and have no spaces to break at.
+.map__details {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  overflow-wrap: anywhere;
+}
+
+.link-head {
+  align-items: baseline;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+ul {
+  margin: 0;
+  padding-left: var(--space-5);
+}
+
+@media (max-width: 48rem) {
+  .map {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
