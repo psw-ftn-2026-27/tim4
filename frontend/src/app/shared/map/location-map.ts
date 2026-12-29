@@ -36,6 +36,28 @@ export interface MapCoordinates {
   longitude: number;
 }
 
+export type MapPolygonTone = 'default' | 'owned' | 'other' | 'atRisk' | 'unowned';
+
+export interface MapPolygon {
+  id: string;
+  points: MapCoordinates[];
+  holes?: MapCoordinates[][];
+  tone: MapPolygonTone;
+}
+
+export interface MapAttribution {
+  label: string;
+  url: `https://${string}`;
+}
+
+const POLYGON_COLORS: Record<MapPolygonTone, string> = {
+  default: '--color-accent',
+  owned: '--color-success-text',
+  other: '--color-danger',
+  atRisk: '--color-difficulty-moderate-text',
+  unowned: '--color-muted-text',
+};
+
 // A circle on the map: its centre in decimal degrees and its radius in metres.
 export interface MapArea {
   latitude: number;
@@ -98,6 +120,8 @@ interface RoutingResponse {
 export class LocationMap {
   readonly locations = input.required<MapLocation[]>();
   readonly showPath = input(false);
+  readonly polygons = input<MapPolygon[]>([]);
+  readonly activePolygon = input<string | null>(null);
 
   // When true, a click on the map sends its coordinates through selectedChange.
   readonly selectable = input(false);
@@ -119,6 +143,8 @@ export class LocationMap {
   // Without it, the view is fitted to all pins whenever the locations change. With it, only when
   // the key changes: a page that filters by the visible area keeps the key, so the view stays put.
   readonly fitKey = input<string | null>(null);
+  readonly fitBounds = input<MapBounds | null>(null);
+  readonly overlayAttribution = input<MapAttribution | null>(null);
   // Pins that overlap on the screen join into one round group with a count; a click zooms in.
   // Off by default, because a tour's key points must each stay visible.
   readonly cluster = input(false);
@@ -135,6 +161,8 @@ export class LocationMap {
   readonly selectedChange = output<MapCoordinates>();
   // The position in locations of the pin the user clicked.
   readonly locationClick = output<number>();
+  readonly polygonClick = output<string>();
+  readonly zoomChange = output<number>();
   // The position in locations of the pin under the mouse, and null when the mouse leaves it.
   readonly locationHover = output<number | null>();
   // The visible area, sent after the user (not the page) moved or zoomed the map.
@@ -169,7 +197,7 @@ export class LocationMap {
   private readonly zoom = signal(0);
 
   // What the view was last fitted to: a list of locations, or a fitKey.
-  private fitted: MapLocation[] | string | null = null;
+  private fitted: MapLocation[] | MapPolygon[] | string | null = null;
 
   // True while the map moves because the code asked it to; such moves are not sent as viewChange.
   private movingByCode = false;
@@ -183,6 +211,7 @@ export class LocationMap {
   private readonly positionLayer = L.layerGroup();
   private readonly targetRouteLayer = L.layerGroup();
   private readonly areaLayer = L.layerGroup();
+  private readonly polygonLayer = L.layerGroup();
 
   constructor() {
     afterNextRender(() => {
@@ -197,6 +226,7 @@ export class LocationMap {
         opacity: 0.62,
       }).addTo(map);
       this.areaLayer.addTo(map);
+      this.polygonLayer.addTo(map);
       this.pathLayer.addTo(map);
       this.targetRouteLayer.addTo(map);
       this.layers.addTo(map);
@@ -213,7 +243,10 @@ export class LocationMap {
           this.selectedChange.emit({ latitude: event.latlng.lat, longitude: event.latlng.lng });
         }
       });
-      map.on('zoomend', () => this.zoom.update((zoom) => zoom + 1));
+      map.on('zoomend', () => {
+        this.zoom.update((zoom) => zoom + 1);
+        this.zoomChange.emit(map.getZoom());
+      });
       map.on('moveend', () => {
         if (this.movingByCode) {
           return;
@@ -240,14 +273,36 @@ export class LocationMap {
       const map = this.map();
       const key = this.fitKey();
       const locations = this.locations();
+      const polygons = this.polygons();
       if (map === undefined) {
         return;
       }
-      const fitTo = key ?? locations;
+      const fitTo = key ?? (locations.length > 0 ? locations : polygons.length > 0 ? polygons : locations);
       if (fitTo !== this.fitted) {
         this.fitted = fitTo;
         untracked(() => this.fitAll(map, false));
       }
+    });
+
+    effect(() => {
+      if (this.map() !== undefined) {
+        this.drawPolygons(this.polygons(), this.activePolygon(), !this.selectable());
+      }
+    });
+
+    effect((onCleanup) => {
+      const control = this.map()?.attributionControl;
+      const attribution = this.overlayAttribution();
+      if (control === undefined || attribution === null) {
+        return;
+      }
+
+      const link = document.createElement('a');
+      link.href = attribution.url;
+      link.textContent = attribution.label;
+      const markup = link.outerHTML;
+      control.addAttribution(markup);
+      onCleanup(() => control.removeAttribution(markup));
     });
 
     // Leaflet is outside the component tree, so an effect redraws the pins when the locations,
@@ -399,8 +454,18 @@ export class LocationMap {
 
   // Every pin, and the position when there is one, in view.
   private fitAll(map: L.Map, animate: boolean): void {
+    const bounds = animate ? null : this.fitBounds();
+    if (bounds !== null) {
+      this.byCode();
+      map.fitBounds([[bounds.south, bounds.west], [bounds.north, bounds.east]], {
+        padding: [24, 24],
+      });
+      return;
+    }
+
     const position = this.position();
-    const points = [...this.locations(), ...(position === null ? [] : [position])].map(
+    const boundary = this.polygons().flatMap((polygon) => polygon.points);
+    const points = [...this.locations(), ...boundary, ...(position === null ? [] : [position])].map(
       (point): L.LatLngTuple => [point.latitude, point.longitude],
     );
     this.byCode();
@@ -414,6 +479,26 @@ export class LocationMap {
         paddingBottomRight: [48, 48],
         animate,
       });
+    }
+  }
+
+  private drawPolygons(polygons: MapPolygon[], activeId: string | null, interactive: boolean): void {
+    this.polygonLayer.clearLayers();
+    for (const polygon of polygons) {
+      const points = polygon.points.map((point): L.LatLngTuple => [point.latitude, point.longitude]);
+      const color = this.token(POLYGON_COLORS[polygon.tone]);
+      const active = polygon.id === activeId;
+      if (points.length === 2) {
+        L.polyline(points, { color, weight: 3, interactive: false }).addTo(this.polygonLayer);
+      } else if (points.length >= 3) {
+        const holes = (polygon.holes ?? []).map((ring) =>
+          ring.map((point): L.LatLngTuple => [point.latitude, point.longitude]),
+        );
+        L.polygon([points, ...holes], { color, weight: active ? 4 : 2, fillOpacity: active ? 0.46 : 0.3,
+          interactive, bubblingMouseEvents: false })
+          .on('click', () => this.polygonClick.emit(polygon.id))
+          .addTo(this.polygonLayer);
+      }
     }
   }
 

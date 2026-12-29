@@ -1,3 +1,4 @@
+using Games.Application.Districts;
 using Games.Application.Experience;
 using Games.Application.TreasureHuntAttempts;
 using Games.Application.TreasureHunts;
@@ -20,10 +21,11 @@ public sealed class TreasureHuntPlayingService
     private readonly IPaymentApi _paymentApi;
     private readonly IJobScheduler _jobScheduler;
     private readonly IUnitOfWork _unitOfWork;
+    private readonly DistrictDefenseService _districtDefense;
 
     public TreasureHuntPlayingService(ITreasureHuntRepository hunts, ITreasureHuntAttemptRepository attempts,
         HuntStarting starting, XpRecordingService xpRecording, IPaymentApi paymentApi, IJobScheduler jobScheduler,
-        IUnitOfWork unitOfWork)
+        IUnitOfWork unitOfWork, DistrictDefenseService districtDefense)
     {
         _hunts = hunts;
         _attempts = attempts;
@@ -32,6 +34,7 @@ public sealed class TreasureHuntPlayingService
         _paymentApi = paymentApi;
         _jobScheduler = jobScheduler;
         _unitOfWork = unitOfWork;
+        _districtDefense = districtDefense;
     }
 
     // The cart and its rules belong to Payment, so this command only passes the request on
@@ -51,6 +54,7 @@ public sealed class TreasureHuntPlayingService
         var attempt = _starting.Start(hunt, previousAttempts, new HuntAccess(prices[huntId], isPurchased), userId,
             new Location(position.Latitude, position.Longitude), DateTime.UtcNow);
         _attempts.Add(attempt);
+        await _districtDefense.RecordActivationAsync(userId, attempt.StartedAt);
         await _unitOfWork.SaveChangesAsync();
 
         await ScheduleDeadlineJobAsync(attempt);

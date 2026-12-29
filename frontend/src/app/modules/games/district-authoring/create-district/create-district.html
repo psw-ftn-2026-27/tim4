@@ -1,0 +1,99 @@
+<app-admin-tabs current="district" />
+
+@if (notice(); as message) {
+  <p class="notice notice--success" role="status">✓ {{ message }}</p>
+}
+
+<div class="split">
+  <section class="split__side" aria-label="Novi kvart">
+    <div class="split__list">
+      <form class="stack" (submit)="save($event)">
+        <h2>Novi kvart</h2>
+        <label class="field">
+          <span>Naziv</span>
+          <input [formField]="fields.name"
+            [attr.aria-invalid]="fields.name().touched() && fields.name().invalid()" />
+          @if (fields.name().touched()) {
+            @for (error of fields.name().errors(); track $index) {
+              <span class="error">{{ error.message }}</span>
+            }
+          }
+        </label>
+        <label class="field">
+          <span>Opis</span>
+          <textarea [formField]="fields.description"
+            [attr.aria-invalid]="fields.description().touched() && fields.description().invalid()"></textarea>
+          @if (fields.description().touched()) {
+            @for (error of fields.description().errors(); track $index) {
+              <span class="error">{{ error.message }}</span>
+            }
+          }
+        </label>
+
+        <section class="stack">
+          <h3>Granica kvarta</h3>
+          <label class="field">
+            <span>Granica mesne zajednice</span>
+            <select [formField]="fields.areaId">
+              <option value="">Izaberi mesnu zajednicu</option>
+              @for (area of cityDistrictBoundaries; track area.id) {
+                <option [value]="area.id">{{ area.name }}</option>
+              }
+            </select>
+          </label>
+          <button class="button" type="button" [disabled]="pending() || !fields.areaId().value()"
+            (click)="useCityBoundary()">Postavi granicu</button>
+          @if (officialBoundary()) {
+            <button class="button" type="button" [disabled]="pending()" (click)="drawBoundary()">Nacrtaj svoju granicu</button>
+          } @else {
+            <p>Za ručni unos kliknite na mapu redom duž granice. Poslednja tačka se povezuje s prvom.</p>
+            <p>Označeno tačaka: {{ number(boundary().length) }} (najmanje 3)</p>
+            <button class="button" type="button" [disabled]="pending() || !boundary().length"
+              (click)="undoPoint()">Ukloni poslednju tačku</button>
+          }
+        </section>
+
+        <section class="stack">
+          <h3>Objavljeni izazovi</h3>
+          <p>Izaberite najmanje pet izazova iz kvarta. Izabrano: {{ number(selected().length) }}</p>
+          @if (options.error()) {
+            <div class="state state--error" role="alert">
+              Izazovi nisu učitani.
+              <button class="button" type="button" (click)="options.reload()">Pokušaj ponovo</button>
+            </div>
+          } @else if (!options.hasValue()) {
+            <p class="state" role="status">Učitavanje izazova…</p>
+          } @else if (!options.value().length) {
+            <p class="state">Trenutno nema dostupnih izazova za dodavanje.</p>
+          } @else {
+            <div class="chips">
+              @for (challenge of options.value(); track challenge.id) {
+                <button class="chip" type="button" [disabled]="pending()"
+                  [class.chip--on]="selected().includes(challenge.id)"
+                  [attr.aria-pressed]="selected().includes(challenge.id)"
+                  (click)="toggleChallenge(challenge.id)">
+                  {{ challenge.name }} ({{ kindLabels[challenge.kind] }})
+                </button>
+              }
+            </div>
+          }
+        </section>
+
+        <div class="form-actions">
+          <button class="button button--primary" type="submit" [disabled]="pending() || !options.hasValue()">
+            {{ pending() ? 'Čuvanje…' : 'Sačuvaj kvart' }}
+          </button>
+          @if (error(); as message) {
+            <span class="error" role="alert">{{ message }}</span>
+          }
+        </div>
+      </form>
+    </div>
+  </section>
+  <div class="split__map">
+    <app-location-map [fill]="true" [locations]="pins()" [polygons]="polygons()"
+      [fitKey]="officialBoundary() ?? 'district-creation'" [selectable]="officialBoundary() === null"
+      (selectedChange)="addPoint($event)"
+      (locationClick)="selectPin($event)" />
+  </div>
+</div>
