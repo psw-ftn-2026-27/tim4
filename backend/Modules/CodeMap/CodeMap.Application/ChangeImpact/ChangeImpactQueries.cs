@@ -62,7 +62,8 @@ public sealed class ChangeImpactQueries
             impact.ContractMethod.DisplayName,
             impact.Causes.Select(cause => cause.DisplayName).Distinct().ToList(),
             impact.CallSites
-                .Select(site => new CallSiteDto(site.Caller.Module, site.Caller.DisplayName, FileName(site.File), site.Line))
+                .Select(site => new CallSiteDto(
+                    site.Caller.Module, site.Caller.Id, site.Caller.DisplayName, FileName(site.File), site.Line))
                 .ToList());
 
     // The compiled code may come from Windows or Linux, so both separators are cut.

@@ -10,6 +10,7 @@ export interface MethodDto {
 
 export interface CallSiteDto {
   module: string;
+  methodId: string;
   method: string;
   file: string | null;
   line: number;

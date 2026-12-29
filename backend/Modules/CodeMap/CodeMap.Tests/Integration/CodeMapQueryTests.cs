@@ -26,7 +26,13 @@ public sealed class CodeMapQueryTests : BaseIntegrationTest
 
         var impact = result!.Impacts.Should().ContainSingle().Subject;
         impact.ContractMethod.Should().Be("ISampleAccessApi.HasAccessAsync");
-        impact.CallSites.Select(site => site.Module).Should().Equal("Exploration");
+        var site = impact.CallSites.Should().ContainSingle().Subject;
+        site.Module.Should().Be("Exploration");
+
+        // The caller can be opened in turn.
+        var next = await client.GetFromJsonAsync<MethodImpactDto>(
+            $"/api/code-map/methods/impact?method={Uri.EscapeDataString(site.MethodId)}");
+        next!.Method.Name.Should().Be("SampleBrowsing.CheckAsync");
     }
 
     [Fact]

@@ -37,7 +37,14 @@
             @for (site of item.callSites; track $index) {
               <tr>
                 <td class="col-fit">{{ site.module }}</td>
-                <td>{{ site.method }}</td>
+                <td>
+                  <a
+                    routerLink="/code-map/impact/details"
+                    [queryParams]="{ method: site.methodId }"
+                  >
+                    {{ site.method }}
+                  </a>
+                </td>
                 <td>
                   @if (site.file) {
                     {{ site.file }}:{{ site.line }}

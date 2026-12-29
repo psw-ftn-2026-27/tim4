@@ -6,4 +6,4 @@ public sealed record ContractImpactDto(
     string Module, string ContractMethod, List<string> Causes, List<CallSiteDto> CallSites);
 
 // File is the file name without folders.
-public sealed record CallSiteDto(string Module, string Method, string? File, int Line);
+public sealed record CallSiteDto(string Module, string MethodId, string Method, string? File, int Line);
