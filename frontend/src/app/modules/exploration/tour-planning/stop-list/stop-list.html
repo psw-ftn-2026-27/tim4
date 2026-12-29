@@ -1,0 +1,26 @@
+<ol class="stops">
+  @for (row of rows(); track row.stop.keyPointId; let index = $index) {
+    <li class="card stop" [class.stop--dropped]="row.stop.outcome === 'Dropped'">
+      <span class="stop__number">{{ index + 1 }}</span>
+      <div class="stop__body">
+        <h3>{{ row.stop.alternativeName ?? row.stop.keyPointName }}</h3>
+        @if (row.reason; as reason) {
+          @if (row.stop.outcome === 'Replaced') {
+            <p>
+              Umesto tačke <strong>{{ row.stop.keyPointName }}</strong
+              >: {{ reason }}.
+            </p>
+          } @else {
+            <p>Ne obilazite je: {{ reason }}.</p>
+          }
+        }
+        <p class="badges">
+          <span [class]="outcomeBadges[row.stop.outcome]">{{
+            outcomeLabels[row.stop.outcome]
+          }}</span>
+          <span class="badge badge--muted">{{ markLabel(row.stop.isSecondary) }}</span>
+        </p>
+      </div>
+    </li>
+  }
+</ol>

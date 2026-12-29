@@ -179,6 +179,43 @@ export interface KeyPointDetailsDto {
   tourLengthInKm: number;
 }
 
+export type StoryRating = 'Complete' | 'Shortened' | 'Incomplete';
+
+export type PlannedStopOutcome = 'Kept' | 'Replaced' | 'Dropped';
+
+export type UnavailabilityReason =
+  'TemporarilyClosed' | 'OutOfSeason' | 'OutsideOpeningHours' | 'ClosesBeforeStayEnds';
+
+export interface TourPlanRequestDto {
+  departure: string;
+  transport: TransportMode;
+}
+
+export interface TourPlanDto {
+  rating: StoryRating;
+  details: TourPlanDetailsDto | null;
+}
+
+export interface TourPlanDetailsDto {
+  departure: string;
+  transport: TransportMode;
+  durationInMinutes: number;
+  missingKeyPointNames: string[];
+  stops: PlannedStopDto[];
+}
+
+export interface PlannedStopDto {
+  keyPointId: string;
+  keyPointName: string;
+  isSecondary: boolean;
+  arrival: string;
+  keyPointArrival: string;
+  outcome: PlannedStopOutcome;
+  reason: UnavailabilityReason | null;
+  alternativeName: string | null;
+  location: LocationDto | null;
+}
+
 export interface CreateTourDto {
   name: string;
   description: string;

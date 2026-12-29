@@ -151,6 +151,11 @@
         } @else {
           <p class="meta">Pregled ture. Ture kupuju i prolaze turisti.</p>
         }
+        @if (isExplorer()) {
+          <a class="button panel__main" [routerLink]="['/exploration/tours', tour.id, 'plan']"
+            >Isplaniraj obilazak</a
+          >
+        }
       </section>
 
       <div class="side__map" [class.side__map--pick]="tour.isPurchased && isExplorer()">
