@@ -11,6 +11,7 @@ import {
   TransportMode,
 } from '../../api/exploration-api-types';
 import {
+  missingLabels,
   ratingBadges,
   ratingLabels,
   transportLabels,
@@ -75,6 +76,10 @@ export class TourPlan {
 
   private readonly details = computed(() =>
     this.plan.hasValue() ? this.plan.value().details : null,
+  );
+
+  protected readonly missing = computed(() =>
+    this.plan.hasValue() ? missingLabels(this.plan.value().missingKeyPoints) : [],
   );
 
   // "Plan za 02.01.2027. 17:00", and under it "subota · peške"

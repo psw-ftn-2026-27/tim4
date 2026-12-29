@@ -16,6 +16,9 @@
         <span>{{ time.text }}</span>
       }
     </p>
+    @if (missingText() !== '') {
+      <p class="meta">Nedostaje: {{ missingText() }}</p>
+    }
     <p class="tour__tags">
       @if (hasPin()) {
         <button class="tour__map-link" type="button" (click)="showOnMap.emit()">⌖ Na mapi</button>

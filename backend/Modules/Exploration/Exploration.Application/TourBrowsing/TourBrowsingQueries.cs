@@ -70,7 +70,7 @@ public sealed class TourBrowsingQueries
         || search.Sort is TourSort.PriceAscending or TourSort.PriceDescending or TourSort.HighestDiscount;
 
     // Loads every tour meeting the criteria the database knows, and applies here the circle, the
-    // departure, the discount filter, the price range, and the sort by price or discount.
+    // departure, the discount filter, the price range, and the sort by price, discount, or rating.
     private async Task<List<PublishedTourDto>> FindAllMatchingAsync(PublishedTourSearchDto search,
         Departure? departure, Guid viewerId)
     {
@@ -82,23 +82,28 @@ public sealed class TourBrowsingQueries
         var tours = await WithPricesAndPinsAsync(toursInCircle, locations, viewerId);
         if (departure is not null)
         {
-            tours = await WithStoryRatingsAsync(tours, departure);
+            tours = await WithStoryRatingsAsync(tours, departure, viewerId);
         }
         var offered = search.OnlyDiscounted
             ? tours.Where(tour => tour.DiscountPercent is not null).ToList()
             : tours;
-        return SortByPriceOrDiscount(WithinPriceRange(offered, search.PriceFrom, search.PriceTo), search.Sort);
+        return SortByPriceDiscountOrRating(WithinPriceRange(offered, search.PriceFrom, search.PriceTo), search.Sort);
     }
 
     // The tour rates its story exactly as in its plan, so the aggregates are loaded; nothing is saved.
     // Tours that cannot be toured at that departure are left out.
-    private async Task<List<PublishedTourDto>> WithStoryRatingsAsync(List<PublishedTourDto> tours, Departure departure)
+    private async Task<List<PublishedTourDto>> WithStoryRatingsAsync(List<PublishedTourDto> tours,
+        Departure departure, Guid viewerId)
     {
         var aggregates = await _tourRepository.GetByIdsAsync(tours.Select(tour => tour.Tour.Id).ToList());
         var plans = aggregates.ToDictionary(tour => tour.Id, tour => tour.PlanFor(departure));
         return tours
             .Where(tour => plans[tour.Tour.Id].CanBeToured)
-            .Select(tour => tour with { StoryRating = plans[tour.Tour.Id].Rating })
+            .Select(tour => tour with
+            {
+                StoryRating = plans[tour.Tour.Id].Rating,
+                MissingKeyPoints = MissingKeyPointsDto.Of(plans[tour.Tour.Id], tour.IsPurchased || tour.Tour.AuthorId == viewerId)
+            })
             .ToList();
     }
 
@@ -116,7 +121,8 @@ public sealed class TourBrowsingQueries
             {
                 var price = PriceForViewer(prices[tour.Id], tour.AuthorId, viewerId);
                 return new PublishedTourDto(tour, price?.Price, price?.RegularPrice, price?.DiscountPercent,
-                    locations[tour.Id].FirstOrDefault(), tour.Id == inProgressTourId, purchasedIds.Contains(tour.Id), StoryRating: null);
+                    locations[tour.Id].FirstOrDefault(), tour.Id == inProgressTourId, purchasedIds.Contains(tour.Id), StoryRating: null,
+                    MissingKeyPoints: null);
             })
             .ToList();
     }
@@ -162,7 +168,7 @@ public sealed class TourBrowsingQueries
             .ToList();
     }
 
-    private static List<PublishedTourDto> SortByPriceOrDiscount(List<PublishedTourDto> tours, TourSort? sort)
+    private static List<PublishedTourDto> SortByPriceDiscountOrRating(List<PublishedTourDto> tours, TourSort? sort)
     {
         // Tours without a price go last in both directions, and so do tours without a discount. The sort
         // is stable, so tours with the same price or discount keep the newest-first order they came in.
@@ -179,6 +185,11 @@ public sealed class TourBrowsingQueries
             TourSort.HighestDiscount => tours
                 .OrderBy(tour => tour.DiscountPercent is null)
                 .ThenByDescending(tour => tour.DiscountPercent)
+                .ToList(),
+            // Without a chosen sort, a search with a departure puts complete stories first and incomplete
+            // ones last; without a departure no tour has a rating, so the newest-first order stays.
+            null => tours
+                .OrderBy(tour => tour.StoryRating)
                 .ToList(),
             _ => tours
         };

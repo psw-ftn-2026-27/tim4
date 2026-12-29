@@ -10,5 +10,7 @@ namespace Exploration.Application.TourBrowsing;
 // IsInProgress is true only when the tour is the viewer's tour in progress.
 // IsPurchased is true only when the viewer has bought the tour.
 // StoryRating is the rating of the story for the searched departure, null when the search has none.
+// MissingKeyPoints are the essential key points the tour loses at that departure, null in the same case.
 public sealed record PublishedTourDto(TourDto Tour, long? Price, long? RegularPrice, int? DiscountPercent,
-    LocationDto? PinLocation, bool IsInProgress, bool IsPurchased, StoryRating? StoryRating);
+    LocationDto? PinLocation, bool IsInProgress, bool IsPurchased, StoryRating? StoryRating,
+    MissingKeyPointsDto? MissingKeyPoints);

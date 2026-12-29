@@ -199,7 +199,9 @@ internal static class TourSeed
         PublishedZrenjaninWithClosedEssentialKeyPoint.AddKeyPoint(new KeyPoint("Gradska kuća", "Početak šetnje.", "/images/seed-publishedzrenjaninwithclosedessentialkeypoint-1.jpg", null, new Location(45.3805, 20.3895), true), 0);
         PublishedZrenjaninWithClosedEssentialKeyPoint.AddKeyPoint(new KeyPoint("Mali most", "Predah na mostu.", "/images/seed-publishedzrenjaninwithclosedessentialkeypoint-2.jpg", null, new Location(45.3815, 20.3925), true), 0.3);
         PublishedZrenjaninWithClosedEssentialKeyPoint.AddKeyPoint(new KeyPoint("Gradska bašta", "Kraj šetnje u bašti.", "/images/seed-publishedzrenjaninwithclosedessentialkeypoint-3.jpg", null, new Location(45.3835, 20.3955), true), 0.6);
+        PublishedZrenjaninWithClosedEssentialKeyPoint.AddKeyPoint(new KeyPoint("Vodotoranj", "Pogled na grad.", "/images/seed-publishedzrenjaninwithclosedessentialkeypoint-4.jpg", null, new Location(45.3845, 20.3975), false), 0.9);
         PublishedZrenjaninWithClosedEssentialKeyPoint.ChangeAvailability(PublishedZrenjaninWithClosedEssentialKeyPoint.KeyPoints[1].Id, new Availability([], [], true));
+        PublishedZrenjaninWithClosedEssentialKeyPoint.ChangeAvailability(PublishedZrenjaninWithClosedEssentialKeyPoint.KeyPoints[3].Id, new Availability([], [], true));
         PublishedZrenjaninWithClosedEssentialKeyPoint.Publish(new TourPricing(TourPricingType.Free, null), []);
 
         PublishedZrenjaninWithOneOpenKeyPoint = new(WellKnownUsers.SecondExplorer, "Zrenjanin kada svi spavaju", "Šetnja prati tok Begeja od Gradske kuće preko Malog mosta do Gradske bašte, a cela priča o gradu na reci počiva na mostu i bašti koji su trenutno zatvoreni.", TourDifficulty.Easy, ["grad"], new RecommendedGroupSize(1, 10));

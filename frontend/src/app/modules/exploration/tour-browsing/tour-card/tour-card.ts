@@ -2,6 +2,7 @@ import { Component, computed, input, output } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { formatKm, formatMinutes } from '../../../../shared/util/format';
 import {
+  MissingKeyPointsDto,
   StoryRating,
   TourDifficulty,
   TourDto,
@@ -42,6 +43,21 @@ export const ratingLabels: Record<StoryRating, string> = {
   Incomplete: '⚠ Necelovita priča',
 };
 
+// The names of the missing key points, and one label for all that are hidden until the purchase.
+export function missingLabels({ names, hiddenCount }: MissingKeyPointsDto): string[] {
+  if (hiddenCount === 0) {
+    return names;
+  }
+  const last = hiddenCount % 10;
+  const lastTwo = hiddenCount % 100;
+  if (last === 1 && lastTwo !== 11) {
+    return [...names, `${hiddenCount} tačka koja se otkriva posle kupovine`];
+  }
+  const points =
+    last >= 2 && last <= 4 && (lastTwo < 12 || lastTwo > 14) ? 'tačke koje' : 'tačaka koje';
+  return [...names, `${hiddenCount} ${points} se otkrivaju posle kupovine`];
+}
+
 // One tour in the list beside the map: what it is on the left, and on the right what it is to
 // this tourist, the tour in progress, a bought tour, their own tour or a price, with the one
 // action that fits.
@@ -63,6 +79,8 @@ export class TourCard {
   readonly isOwn = input(false);
   // Null when the search has no departure.
   readonly storyRating = input<StoryRating | null>(null);
+  // The key points essential for the story that are missing at the searched departure.
+  readonly missingKeyPoints = input<MissingKeyPointsDto | null>(null);
   // The searched departure; a buyer opens the plan for it, because only a buyer may see the plan.
   readonly departure = input<ChosenDeparture | null>(null);
   // Highlighted while its pin is under the mouse or chosen on the map.
@@ -77,6 +95,10 @@ export class TourCard {
   protected readonly difficultyBadges = difficultyBadges;
   protected readonly ratingLabels = ratingLabels;
   protected readonly ratingBadges = ratingBadges;
+  protected readonly missingText = computed(() => {
+    const missing = this.missingKeyPoints();
+    return missing === null ? '' : missingLabels(missing).join(', ');
+  });
 
   // The first 150 characters of the description, with "…" when it is longer.
   protected readonly excerpt = computed(() => {

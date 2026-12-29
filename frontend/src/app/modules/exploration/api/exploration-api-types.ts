@@ -191,8 +191,14 @@ export interface TourPlanRequestDto {
   transport: TransportMode;
 }
 
+export interface MissingKeyPointsDto {
+  names: string[];
+  hiddenCount: number;
+}
+
 export interface TourPlanDto {
   rating: StoryRating;
+  missingKeyPoints: MissingKeyPointsDto;
   details: TourPlanDetailsDto | null;
 }
 
@@ -200,7 +206,6 @@ export interface TourPlanDetailsDto {
   departure: string;
   transport: TransportMode;
   durationInMinutes: number;
-  missingKeyPointNames: string[];
   stops: PlannedStopDto[];
 }
 
@@ -277,6 +282,7 @@ export interface PublishedTourDto {
   isInProgress: boolean;
   isPurchased: boolean;
   storyRating: StoryRating | null;
+  missingKeyPoints: MissingKeyPointsDto | null;
 }
 
 export interface PurchasedTourDto {
