@@ -8,6 +8,7 @@ import { NarrationCompare } from './tour-authoring/narration-compare/narration-c
 import { NarrationStudio } from './tour-authoring/narration-studio/narration-studio';
 import { NarrationTakes } from './tour-authoring/narration-takes/narration-takes';
 import { NarrationTrim } from './tour-authoring/narration-trim/narration-trim';
+import { SearchAnalytics } from './tour-authoring/search-analytics/search-analytics';
 import { TourEditor } from './tour-authoring/tour-editor/tour-editor';
 import { TourKeyPoints } from './tour-authoring/tour-key-points/tour-key-points';
 import { TourPublish } from './tour-authoring/tour-publish/tour-publish';
@@ -64,6 +65,11 @@ export const explorationRoutes: Routes = [
     canActivate: [requireRole('explorer')],
   },
   { path: 'create', component: CreateTour, canActivate: [requireRole('explorer')] },
+  {
+    path: 'search-analytics',
+    component: SearchAnalytics,
+    canActivate: [requireRole('explorer')],
+  },
   { path: 'preferences', component: Preferences, canActivate: [requireRole('explorer')] },
   { path: 'journeys', component: MyJourneys, canActivate: [requireRole('explorer')] },
   {

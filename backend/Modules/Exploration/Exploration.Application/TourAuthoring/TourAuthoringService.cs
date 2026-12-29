@@ -1,6 +1,7 @@
 using AutoMapper;
 using Exploration.Application.KeyPointNarrations;
 using Exploration.Application.Tours;
+using Exploration.Domain.LocationSearchRecords;
 using Exploration.Domain.Tours;
 using Games.Contracts;
 using Payment.Contracts;
@@ -34,6 +35,10 @@ public sealed class TourAuthoringService
     {
         var groupSize = new RecommendedGroupSize(dto.RecommendedGroupSizeMin, dto.RecommendedGroupSizeMax);
         var tour = new Tour(authorId, dto.Name, dto.Description, dto.Difficulty, dto.Tags, groupSize);
+        if (dto.SourceZoneRow is not null && dto.SourceZoneColumn is not null)
+        {
+            tour.MarkAsCreatedFrom(new SearchZone(dto.SourceZoneRow.Value, dto.SourceZoneColumn.Value));
+        }
 
         _tourRepository.Add(tour);
         await _unitOfWork.SaveChangesAsync();

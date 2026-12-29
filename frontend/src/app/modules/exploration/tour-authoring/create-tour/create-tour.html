@@ -8,6 +8,13 @@
     Naziv i opis posle kreiranja za sada ne mogu da se menjaju.
   </p>
 
+  @if (fromZone()) {
+    <p class="notice notice--muted">
+      ⌖ Tura nastaje iz zone analitike pretraga. Težina i oznake su predlog prema najčešćim upitima
+      u zoni; možete ih promeniti.
+    </p>
+  }
+
   <form class="card stack" (submit)="submit($event)">
     <div class="field">
       <label for="name">Naziv</label>
