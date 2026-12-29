@@ -21,5 +21,11 @@ internal sealed class GiftCardRepository : IGiftCardRepository
             && giftCard.ValidUntil >= today)
         .ToListAsync();
 
+    public Task<List<GiftCard>> GetExpiringWithoutReminderAsync(DateOnly today, DateOnly lastValidUntil) =>
+        _context.GiftCards
+            .Where(giftCard => giftCard.RedeemedInPurchaseId == null && giftCard.ValidUntil >= today
+                && giftCard.ValidUntil <= lastValidUntil && giftCard.ExpirationReminderSentAt == null)
+            .ToListAsync();
+
     public void Add(GiftCard giftCard) => _context.GiftCards.Add(giftCard);
 }

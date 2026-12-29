@@ -123,14 +123,24 @@
             <p class="notice notice--success">✓ Tura je dodata u korpu.</p>
             <a class="button button--primary panel__main" routerLink="/payment/cart">Idi u korpu</a>
           } @else {
-            <div>
-              @if (tour.discountPercent !== null) {
-                <app-price-before-discount
-                  [regularPrice]="tour.regularPrice"
-                  [discountPercent]="tour.discountPercent"
-                />
+            <div class="panel__price-row">
+              <div>
+                @if (tour.discountPercent !== null) {
+                  <app-price-before-discount
+                    [regularPrice]="tour.regularPrice"
+                    [discountPercent]="tour.discountPercent"
+                  />
+                }
+                <p class="panel__price">{{ priceText() }}</p>
+              </div>
+              @if (tour.price !== null && tour.price > 0) {
+                <a
+                  class="button panel__watch"
+                  routerLink="/payment/price-alerts"
+                  [queryParams]="{ entityId: tour.id }"
+                  >Prati cenu</a
+                >
               }
-              <p class="panel__price">{{ priceText() }}</p>
             </div>
             <button
               class="button button--primary panel__main"

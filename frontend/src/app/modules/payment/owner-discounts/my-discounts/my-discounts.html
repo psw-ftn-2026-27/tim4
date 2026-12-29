@@ -61,7 +61,14 @@
         <tbody>
           @for (discount of discounts.value().items; track discount.id) {
             <tr [class.row--muted]="discount.status === 'Finished'">
-              <td data-label="Ture">{{ productNames(discount) }}</td>
+              <!-- One tour per line, so the names never have to be told apart by commas. -->
+              <td data-label="Ture">
+                <ul class="tour-names">
+                  @for (product of discount.products; track product.id) {
+                    <li>{{ product.name }}</li>
+                  }
+                </ul>
+              </td>
               <td class="col-fit" data-label="Popust">{{ discount.percent }}%</td>
               <td class="col-fit" data-label="Period">
                 {{ formatDay(discount.firstDay) }} – {{ formatDay(discount.lastDay) }}

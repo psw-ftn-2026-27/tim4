@@ -1,0 +1,35 @@
+<form class="target-price-form" novalidate (input)="changed.emit()" (submit)="submit($event)">
+  <div class="field">
+    <label [for]="fieldId()">Zadata cena (EC)</label>
+    <input
+      type="number"
+      step="1"
+      [id]="fieldId()"
+      [formField]="fields().targetPrice"
+      [attr.aria-invalid]="
+        (fields().targetPrice().dirty() || fields().targetPrice().touched()) &&
+        fields().targetPrice().errors().length > 0
+      "
+    />
+    @if (fields().targetPrice().dirty() || fields().targetPrice().touched()) {
+      @for (message of fields().targetPrice().errors().slice(0, 1); track $index) {
+        <p class="error">{{ message.kind === 'parse' ? 'Unesite broj.' : message.message }}</p>
+      }
+    }
+    <p class="meta">Dobićete notifikaciju kada trenutna cena padne ispod zadate.</p>
+  </div>
+
+  @if (error(); as message) {
+    <p class="error" role="alert">⚠ {{ message }}</p>
+  }
+  <div class="form-actions">
+    <button class="button button--primary" type="submit" [disabled]="pending()">
+      {{ submitLabel() }}
+    </button>
+    @if (cancellable()) {
+      <button class="button" type="button" [disabled]="pending()" (click)="cancelled.emit()">
+        Odustani
+      </button>
+    }
+  </div>
+</form>
