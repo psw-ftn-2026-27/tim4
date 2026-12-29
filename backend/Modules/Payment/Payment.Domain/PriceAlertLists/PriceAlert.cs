@@ -9,7 +9,10 @@ public sealed class PriceAlert : Entity
     public long TargetPrice { get; private set; }
     public DateTime CreatedAt { get; private set; }
     public PriceAlertStatus Status { get; private set; }
+    // Set once the buyer got the notification of the price drop, so a repeated job does not notify twice.
+    public DateTime? NotifiedAt { get; private set; }
     public bool IsActive => Status == PriceAlertStatus.Active;
+    public bool AwaitsNotification => Status == PriceAlertStatus.TriggeredByPriceDrop && NotifiedAt is null;
 
     private PriceAlert() { }
 
@@ -38,6 +41,8 @@ public sealed class PriceAlert : Entity
     }
 
     internal void EndForPurchase() => Status = PriceAlertStatus.EndedByPurchase;
+
+    internal void MarkNotified(DateTime now) => NotifiedAt = now;
 
     private static void EnsureValidTargetPrice(long targetPrice, long effectivePrice)
     {

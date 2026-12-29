@@ -15,5 +15,6 @@ internal static class PriceHistoryEntryConfiguration
     {
         builder.Property(entry => entry.Id).ValueGeneratedNever();
         builder.HasIndex(entry => new { entry.ProductId, entry.RecordedAt });
+        builder.HasIndex(entry => new { entry.DiscountId, entry.Reason });
     }
 }

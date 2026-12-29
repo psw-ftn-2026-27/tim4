@@ -45,6 +45,32 @@ public sealed class PriceAlertListTests
         list.Alerts.Should().ContainSingle();
     }
 
+    [Fact]
+    public void An_alert_triggered_by_a_price_drop_awaits_its_notification_until_it_is_marked_as_sent()
+    {
+        var list = new PriceAlertList(Guid.NewGuid());
+        var alert = list.SetAlert(Guid.NewGuid(), 50, 100, Now);
+        list.DeactivateForPriceDrop(alert.ProductId, 40);
+        list.AlertsAwaitingNotification.Should().ContainSingle();
+
+        list.MarkNotified(alert.Id, Now);
+
+        list.AlertsAwaitingNotification.Should().BeEmpty();
+        alert.NotifiedAt.Should().Be(Now);
+    }
+
+    [Fact]
+    public void An_active_alert_cannot_be_marked_as_notified()
+    {
+        var list = new PriceAlertList(Guid.NewGuid());
+        var alert = list.SetAlert(Guid.NewGuid(), 50, 100, Now);
+
+        var mark = () => list.MarkNotified(alert.Id, Now);
+
+        mark.Should().Throw<DomainException>();
+        alert.NotifiedAt.Should().BeNull();
+    }
+
     [Theory]
     [InlineData(0L)]
     [InlineData(-1L)]

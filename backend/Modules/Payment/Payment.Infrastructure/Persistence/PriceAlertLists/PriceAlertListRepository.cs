@@ -17,11 +17,12 @@ internal sealed class PriceAlertListRepository : IPriceAlertListRepository
         .Include(list => list.Alerts)
         .SingleOrDefaultAsync(list => list.BuyerId == buyerId);
 
-    public Task<List<PriceAlertList>> GetWithActiveAlertsForProductsAsync(IReadOnlyCollection<Guid> productIds) =>
+    public Task<List<PriceAlertList>> GetForPriceDropAsync(IReadOnlyCollection<Guid> productIds) =>
         _context.PriceAlertLists
             .Include(list => list.Alerts)
-            .Where(list => list.Alerts.Any(alert =>
-                alert.Status == PriceAlertStatus.Active && productIds.Contains(alert.ProductId)))
+            .Where(list => list.Alerts.Any(alert => productIds.Contains(alert.ProductId)
+                && (alert.Status == PriceAlertStatus.Active
+                    || (alert.Status == PriceAlertStatus.TriggeredByPriceDrop && alert.NotifiedAt == null))))
             .ToListAsync();
 
     public void Add(PriceAlertList list) => _context.PriceAlertLists.Add(list);

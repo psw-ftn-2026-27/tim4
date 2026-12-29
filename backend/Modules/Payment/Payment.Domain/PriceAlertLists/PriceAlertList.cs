@@ -12,6 +12,8 @@ public sealed class PriceAlertList : AggregateRoot
     public Guid BuyerId { get; private set; }
     public Guid Version { get; private set; }
     public IReadOnlyList<PriceAlert> Alerts => _alerts.AsReadOnly();
+    public IReadOnlyList<PriceAlert> AlertsAwaitingNotification =>
+        _alerts.Where(alert => alert.AwaitsNotification).ToList();
 
     private PriceAlertList() { }
 
@@ -62,6 +64,15 @@ public sealed class PriceAlertList : AggregateRoot
         if (alert is null || !alert.TriggerForPriceDrop(effectivePrice)) return false;
         Version = Guid.NewGuid();
         return true;
+    }
+
+    // Saved after each notification, so a job that failed halfway notifies only the buyers it has not reached.
+    public void MarkNotified(Guid alertId, DateTime now)
+    {
+        var alert = _alerts.SingleOrDefault(alert => alert.Id == alertId && alert.AwaitsNotification)
+            ?? throw new DomainException("Obaveštenje ne čeka slanje notifikacije.");
+        alert.MarkNotified(now);
+        Version = Guid.NewGuid();
     }
 
     public void DeactivateForPurchase(Guid productId)

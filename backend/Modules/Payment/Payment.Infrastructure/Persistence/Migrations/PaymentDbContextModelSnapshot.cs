@@ -123,6 +123,9 @@ namespace Payment.Infrastructure.Persistence.Migrations
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<DateTime?>("NotifiedAt")
+                        .HasColumnType("timestamp with time zone");
+
                     b.Property<Guid>("PriceAlertListId")
                         .HasColumnType("uuid");
 
@@ -169,6 +172,9 @@ namespace Payment.Infrastructure.Persistence.Migrations
                     b.Property<Guid>("Id")
                         .HasColumnType("uuid");
 
+                    b.Property<Guid?>("DiscountId")
+                        .HasColumnType("uuid");
+
                     b.Property<int?>("DiscountPercent")
                         .HasColumnType("integer");
 
@@ -188,6 +194,8 @@ namespace Payment.Infrastructure.Persistence.Migrations
                         .HasColumnType("bigint");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("DiscountId", "Reason");
 
                     b.HasIndex("ProductId", "RecordedAt");
 

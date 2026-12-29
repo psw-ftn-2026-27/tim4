@@ -10,13 +10,15 @@ public sealed class PriceHistoryEntry : AggregateRoot
     public long RegularPrice { get; private set; }
     public long EffectivePrice { get; private set; }
     public int? DiscountPercent { get; private set; }
+    // The discount whose start or end this entry records, so the job of that discount records it only once.
+    public Guid? DiscountId { get; private set; }
     public DateTime RecordedAt { get; private set; }
     public PriceChangeReason Reason { get; private set; }
 
     private PriceHistoryEntry() { }
 
     public PriceHistoryEntry(Guid productId, long regularPrice, long effectivePrice, int? discountPercent,
-        PriceChangeReason reason, DateTime recordedAt) : base(Guid.NewGuid())
+        PriceChangeReason reason, DateTime recordedAt, Guid? discountId = null) : base(Guid.NewGuid())
     {
         if (productId == Guid.Empty) throw new DomainException("Zapis istorije cene mora da ima proizvod.");
         if (regularPrice < 0 || effectivePrice < 0 || effectivePrice > regularPrice)
@@ -26,6 +28,7 @@ public sealed class PriceHistoryEntry : AggregateRoot
         RegularPrice = regularPrice;
         EffectivePrice = effectivePrice;
         DiscountPercent = discountPercent;
+        DiscountId = discountId;
         Reason = reason;
         RecordedAt = recordedAt;
     }

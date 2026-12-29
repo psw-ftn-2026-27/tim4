@@ -22,6 +22,7 @@ internal static class PriceAlertListConfiguration
         builder.HasMany(list => list.Alerts).WithOne().HasForeignKey("PriceAlertListId")
             .IsRequired().OnDelete(DeleteBehavior.Cascade);
         builder.Navigation(list => list.Alerts).UsePropertyAccessMode(PropertyAccessMode.Field);
+        builder.Ignore(list => list.AlertsAwaitingNotification);
     }
 
     private static void ConfigureAlert(EntityTypeBuilder<PriceAlert> builder)
@@ -29,6 +30,7 @@ internal static class PriceAlertListConfiguration
         builder.ToTable("PriceAlerts");
         builder.Property(alert => alert.Id).ValueGeneratedNever();
         builder.Ignore(alert => alert.IsActive);
+        builder.Ignore(alert => alert.AwaitsNotification);
         builder.HasIndex(alert => alert.ProductId);
     }
 }

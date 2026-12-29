@@ -62,19 +62,20 @@ public sealed class ProductOfferingService
         var effectivePrice = _priceAlertSetting.CalculateEffectivePrice(product, activeDiscount);
         _priceHistory.Add(new PriceHistoryEntry(product.Id, product.Price, effectivePrice, activeDiscount?.Percent,
             PriceChangeReason.RegularPriceChanged, now));
-        var lists = await _priceAlertLists.GetWithActiveAlertsForProductsAsync([product.Id]);
-        var buyersToNotify = new List<Guid>();
-        foreach (var list in lists)
-        {
-            if (list.DeactivateForPriceDrop(product.Id, effectivePrice)) buyersToNotify.Add(list.BuyerId);
-        }
+        var lists = await _priceAlertLists.GetForPriceDropAsync([product.Id]);
+        foreach (var list in lists) list.DeactivateForPriceDrop(product.Id, effectivePrice);
         await _unitOfWork.SaveChangesAsync();
 
-        foreach (var buyerId in buyersToNotify)
+        foreach (var list in lists)
         {
-            await _notifications.SendAsync(buyerId, NotificationType.Payment, "Cena je pala",
-                $"Proizvod „{product.Name}“ sada košta {effectivePrice} EC, manje od cene koju ste zadali.",
-                $"/exploration/tours/{product.EntityId}");
+            foreach (var alert in list.AlertsAwaitingNotification.Where(alert => alert.ProductId == product.Id))
+            {
+                await _notifications.SendAsync(list.BuyerId, NotificationType.Payment, "Cena je pala",
+                    $"Proizvod „{product.Name}“ sada košta {effectivePrice} EC, manje od cene koju ste zadali.",
+                    $"/exploration/tours/{product.EntityId}");
+                list.MarkNotified(alert.Id, now);
+                await _unitOfWork.SaveChangesAsync();
+            }
         }
     }
 }

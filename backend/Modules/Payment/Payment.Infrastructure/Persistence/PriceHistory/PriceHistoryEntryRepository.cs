@@ -1,3 +1,4 @@
+using Microsoft.EntityFrameworkCore;
 using Payment.Application.PriceHistory;
 using Payment.Domain.PriceHistory;
 
@@ -11,6 +12,9 @@ internal sealed class PriceHistoryEntryRepository : IPriceHistoryEntryRepository
     {
         _context = context;
     }
+
+    public Task<bool> IsDiscountRecordedAsync(Guid discountId, PriceChangeReason reason) =>
+        _context.PriceHistoryEntries.AnyAsync(entry => entry.DiscountId == discountId && entry.Reason == reason);
 
     public void Add(PriceHistoryEntry entry) => _context.PriceHistoryEntries.Add(entry);
 }

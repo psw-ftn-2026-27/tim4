@@ -36,6 +36,7 @@ internal static class PriceAlertListSeed
         LargestDifference = WithActiveAndTriggered.SetAlert(ProductSeed.ExpensiveOffer.Id, 850, 900, now);
         Triggered = WithActiveAndTriggered.SetAlert(ProductSeed.DiscountOffer.Id, 39, 40, now);
         WithActiveAndTriggered.DeactivateForPriceDrop(ProductSeed.DiscountOffer.Id, 38);
+        WithActiveAndTriggered.MarkNotified(Triggered.Id, now);
         All = [WatchingDiscountOffer, WatchingExpensiveOfferBeforeDiscount, WatchingRepurchasedOffer,
             WithActiveAndTriggered];
     }

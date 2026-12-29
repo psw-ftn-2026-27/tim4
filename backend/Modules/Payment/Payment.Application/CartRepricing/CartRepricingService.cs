@@ -46,22 +46,26 @@ public sealed class CartRepricingService
         var now = DateTime.UtcNow;
         await RecalculateCartsAsync(discount, now);
         var prices = await RecordPricesAsync(discount, PriceChangeReason.DiscountStarted, now);
-        var lists = await _priceAlertLists.GetWithActiveAlertsForProductsAsync(discount.ProductIds);
-        var toNotify = new List<(Guid BuyerId, Product Product, long Price)>();
+        var lists = await _priceAlertLists.GetForPriceDropAsync(discount.ProductIds);
         foreach (var (product, price) in prices)
         {
-            foreach (var list in lists)
-            {
-                if (list.DeactivateForPriceDrop(product.Id, price)) toNotify.Add((list.BuyerId, product, price));
-            }
+            foreach (var list in lists) list.DeactivateForPriceDrop(product.Id, price);
         }
         await _unitOfWork.SaveChangesAsync();
 
-        foreach (var (buyerId, product, price) in toNotify)
+        // Also reaches the buyers a failed earlier attempt of this job did not notify.
+        foreach (var list in lists)
         {
-            await _notifications.SendAsync(buyerId, NotificationType.Payment, "Cena je pala",
-                $"Proizvod „{product.Name}“ sada košta {price} EC, manje od cene koju ste zadali.",
-                $"/exploration/tours/{product.EntityId}");
+            foreach (var alert in list.AlertsAwaitingNotification)
+            {
+                var (product, price) = prices.SingleOrDefault(entry => entry.Product.Id == alert.ProductId);
+                if (product is null) continue;
+                await _notifications.SendAsync(list.BuyerId, NotificationType.Payment, "Cena je pala",
+                    $"Proizvod „{product.Name}“ sada košta {price} EC, manje od cene koju ste zadali.",
+                    $"/exploration/tours/{product.EntityId}");
+                list.MarkNotified(alert.Id, now);
+                await _unitOfWork.SaveChangesAsync();
+            }
         }
     }
 
@@ -86,10 +90,12 @@ public sealed class CartRepricingService
         foreach (var cart in carts) cart.UpdateDiscounts(discounts, now);
     }
 
-    // Records the current price of every product of the discount and returns it.
+    // Returns the current price of every product of the discount, and records it unless an earlier attempt
+    // of the same job already did.
     private async Task<List<(Product Product, long Price)>> RecordPricesAsync(Discount discount,
         PriceChangeReason reason, DateTime now)
     {
+        var alreadyRecorded = await _priceHistory.IsDiscountRecordedAsync(discount.Id, reason);
         var products = await _products.GetByIdsAsync(discount.ProductIds);
         var discounts = await _discounts.GetByProductIdsAsync(discount.ProductIds);
         var prices = new List<(Product Product, long Price)>();
@@ -97,8 +103,11 @@ public sealed class CartRepricingService
         {
             var activeDiscount = _priceAlertSetting.FindActiveDiscount(product, discounts, now);
             var price = _priceAlertSetting.CalculateEffectivePrice(product, activeDiscount);
-            _priceHistory.Add(new PriceHistoryEntry(product.Id, product.Price, price, activeDiscount?.Percent,
-                reason, now));
+            if (!alreadyRecorded)
+            {
+                _priceHistory.Add(new PriceHistoryEntry(product.Id, product.Price, price, activeDiscount?.Percent,
+                    reason, now, discount.Id));
+            }
             prices.Add((product, price));
         }
         return prices;

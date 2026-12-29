@@ -191,8 +191,9 @@ public sealed class ProductOfferingCommandTests : BaseIntegrationTest
         using var context = Factory.CreateContext<PaymentDbContext>();
         var list = await context.PriceAlertLists.Include(list => list.Alerts)
             .SingleAsync(list => list.Id == PriceAlertListSeed.WatchingDiscountOffer.Id);
-        list.Alerts.Single(alert => alert.Id == PriceAlertListSeed.DiscountOfferBelowPrice.Id).Status
-            .Should().Be(PriceAlertStatus.TriggeredByPriceDrop);
+        var alert = list.Alerts.Single(alert => alert.Id == PriceAlertListSeed.DiscountOfferBelowPrice.Id);
+        alert.Status.Should().Be(PriceAlertStatus.TriggeredByPriceDrop);
+        alert.NotifiedAt.Should().NotBeNull();
         var history = await context.PriceHistoryEntries.Where(entry => entry.ProductId == product.Id).ToListAsync();
         history.Should().HaveCount(historyBefore + 1);
         history.Should().ContainSingle(entry => entry.Reason == PriceChangeReason.RegularPriceChanged
