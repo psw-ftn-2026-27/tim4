@@ -1,0 +1,238 @@
+<div class="split">
+  <section class="split__side" aria-labelledby="analytics-title">
+    <a class="back-link" routerLink="/exploration/mine">← Autorski studio</a>
+    <div class="page-header">
+      <h1 id="analytics-title">Analitika pretraga</h1>
+    </div>
+    <p class="meta">
+      Upiti turista u izabranoj oblasti mape. Pomerite mapu i kliknite „Prikaži ovu oblast”. Period
+      obuhvata oba izabrana dana (UTC).
+    </p>
+
+    <form class="period" (submit)="applyPeriod($event)">
+      <div class="field">
+        <label for="analytics-from">Od</label>
+        <input id="analytics-from" type="date" [formField]="period.from" />
+        @if (period.from().touched() || period.from().dirty()) {
+          @for (message of period.from().errors(); track $index) {
+            <p class="error">{{ message.message }}</p>
+          }
+        }
+      </div>
+      <div class="field">
+        <label for="analytics-to">Do</label>
+        <input id="analytics-to" type="date" [formField]="period.to" />
+        @if (period.to().touched() || period.to().dirty()) {
+          @for (message of period.to().errors(); track $index) {
+            <p class="error">{{ message.message }}</p>
+          }
+        }
+      </div>
+      <div class="form-actions">
+        <button class="button button--primary" type="submit" [disabled]="analytics.isLoading()">
+          Primeni period
+        </button>
+      </div>
+    </form>
+
+    <div class="split__list stack">
+      @if (analytics.error()) {
+        <div class="state state--error" role="alert">
+          <strong>{{ loadError() }}</strong>
+          <button class="button" type="button" (click)="analytics.reload()">Pokušaj ponovo</button>
+        </div>
+      } @else if (!analytics.hasValue()) {
+        <p class="state" role="status">Učitavanje analitike…</p>
+      } @else {
+        @if (analytics.value(); as stats) {
+          <dl class="summary">
+            <div class="summary__item">
+              <dt>Upita</dt>
+              <dd>{{ stats.searchCount }}</dd>
+            </div>
+            <div class="summary__item">
+              <dt>Prosečno rezultata</dt>
+              <dd>{{ average(stats.averageResultCount) }}</dd>
+            </div>
+          </dl>
+
+          <div class="filters card">
+            <h2>Najčešći filteri</h2>
+            <div class="filters__group">
+              <h3>Težina</h3>
+              @for (usage of stats.topDifficulties; track usage.difficulty) {
+                <span class="badge" [class]="'badge--' + usage.difficulty.toLowerCase()"
+                  >{{ difficultyLabels[usage.difficulty] }} · {{ usage.count }}</span
+                >
+              } @empty {
+                <span class="meta">Nijedan upit nije birao težinu.</span>
+              }
+            </div>
+            <div class="filters__group">
+              <h3>Oznake</h3>
+              @for (usage of stats.topTags; track usage.tag) {
+                <span class="badge badge--muted">{{ usage.tag }} · {{ usage.count }}</span>
+              } @empty {
+                <span class="meta">Nijedan upit nije birao oznake.</span>
+              }
+            </div>
+            <div class="filters__group">
+              <h3>Opseg cene</h3>
+              @for (usage of stats.topPriceRanges; track $index) {
+                <span class="badge badge--ec">{{ priceRange(usage) }} · {{ usage.count }}</span>
+              } @empty {
+                <span class="meta">Nijedan upit nije ograničio cenu.</span>
+              }
+            </div>
+          </div>
+
+          <h2>Zone na mapi</h2>
+          @if (zones().length === 0) {
+            <div class="state">
+              <strong
+                >U ovoj oblasti i periodu nema zona sa malo rezultata ni pokrivenih zona.</strong
+              >
+              <span
+                >Zona se ističe kada u njoj ima bar 10 upita, a prosečno manje od 3 rezultata.</span
+              >
+            </div>
+          } @else {
+            <ul class="zones">
+              @for (
+                stats of zones();
+                track stats.zone.row + '/' + stats.zone.column;
+                let i = $index
+              ) {
+                <li
+                  class="zone card"
+                  [class.zone--active]="activeIndex() === i"
+                  (mouseenter)="hovered.set(i)"
+                  (mouseleave)="hovered.set(null)"
+                >
+                  <button
+                    class="zone__head"
+                    type="button"
+                    [attr.aria-expanded]="isOpen(stats)"
+                    (click)="choose(stats)"
+                  >
+                    <span class="zone__level" [class]="'zone__level--' + stats.level">{{
+                      stats.searchCount
+                    }}</span>
+                    <span class="zone__title">
+                      <strong>{{ zoneName(stats.zone) }}</strong>
+                      <span class="meta"
+                        >{{ stats.searchCount }} upita · prosečno
+                        {{ average(stats.averageResultCount) }} rezultata</span
+                      >
+                    </span>
+                    <span class="zone__badges">
+                      @if (stats.isUnderserved) {
+                        <span class="badge zone__underserved">Malo rezultata</span>
+                      }
+                      @if (stats.coverage !== null) {
+                        <span class="badge badge--success">Pokrivena</span>
+                      }
+                    </span>
+                  </button>
+
+                  @if (stats.coverage; as coverage) {
+                    <p class="notice notice--muted">
+                      ✓ Pokriva je tura „{{ coverage.tourName }}” (objavljena
+                      {{ formatDate(coverage.publishedAt) }}). Upita pre objave:
+                      {{ coverage.searchesBefore }}, posle: {{ coverage.searchesAfter }}.
+                    </p>
+                  }
+
+                  <button class="button zone__on-map" type="button" (click)="focused.set(i)">
+                    ⌖ Na mapi
+                  </button>
+
+                  @if (isOpen(stats)) {
+                    <div class="zone__details">
+                      @if (details.error()) {
+                        <p class="error" role="alert">⚠ {{ detailsError() }}</p>
+                      } @else if (!details.hasValue()) {
+                        <p class="meta" role="status">Učitavanje detalja…</p>
+                      } @else {
+                        @if (details.value(); as zone) {
+                          <div class="filters__group">
+                            <h3>Najčešće oznake</h3>
+                            @for (usage of zone.topTags; track usage.tag) {
+                              <span class="badge badge--muted"
+                                >{{ usage.tag }} · {{ usage.count }}</span
+                              >
+                            } @empty {
+                              <span class="meta">Bez oznaka.</span>
+                            }
+                          </div>
+                          <div class="filters__group">
+                            <h3>Najčešće težine</h3>
+                            @for (usage of zone.topDifficulties; track usage.difficulty) {
+                              <span
+                                class="badge"
+                                [class]="'badge--' + usage.difficulty.toLowerCase()"
+                                >{{ difficultyLabels[usage.difficulty] }} · {{ usage.count }}</span
+                              >
+                            } @empty {
+                              <span class="meta">Bez izabrane težine.</span>
+                            }
+                          </div>
+
+                          <h3>Upiti po nedeljama</h3>
+                          <ul class="trend">
+                            @for (week of zone.weeklyTrend; track week.weekStart) {
+                              <li class="trend__week">
+                                <span class="trend__label">{{ formatDate(week.weekStart) }}</span>
+                                <span class="trend__bar">
+                                  <span
+                                    class="trend__fill"
+                                    [style.width.%]="(week.count / busiestWeek()) * 100"
+                                  ></span>
+                                </span>
+                                <span class="trend__count">{{ week.count }}</span>
+                              </li>
+                            }
+                          </ul>
+
+                          @if (createQuery(); as query) {
+                            <div class="form-actions">
+                              <a
+                                class="button button--primary"
+                                routerLink="/exploration/create"
+                                [queryParams]="query"
+                                >Napravi turu u ovoj zoni</a
+                              >
+                            </div>
+                          }
+                        }
+                      }
+                    </div>
+                  }
+                </li>
+              }
+            </ul>
+          }
+        }
+      }
+    </div>
+  </section>
+
+  <aside class="split__map" aria-label="Mapa zona pretrage">
+    <app-location-map
+      [locations]="pins()"
+      [fill]="true"
+      [fitKey]="fitKey"
+      [activeIndex]="activeIndex()"
+      [focusIndex]="focused()"
+      (locationHover)="hovered.set($event)"
+      (locationClick)="choosePin($event)"
+      (viewChange)="view.set($event)"
+    />
+
+    @if (view() !== null) {
+      <button class="button map-area" type="button" (click)="searchArea()">
+        ⌖ Prikaži ovu oblast
+      </button>
+    }
+  </aside>
+</div>
