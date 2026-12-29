@@ -6,6 +6,8 @@ import { Auth } from '../../../../core/auth/auth';
 import { PageResult } from '../../../../shared/api/page-result';
 import { LocationMap, MapBounds, MapLocation } from '../../../../shared/map/location-map';
 import { distanceKm } from '../../../../shared/map/path-length';
+import { formatDateTime } from '../../../../shared/util/format';
+import { serverMessage } from '../../../../shared/util/server-message';
 import {
   PublishedTourDto,
   PublishedTourSearchDto,
@@ -14,6 +16,12 @@ import {
   TourSort,
   TransportMode,
 } from '../../api/exploration-api-types';
+import {
+  ChosenDeparture,
+  PlanForm,
+  TransportOption,
+  withOffset,
+} from '../../tour-planning/plan-form/plan-form';
 import { PriceBeforeDiscount } from '../price-before-discount/price-before-discount';
 import { TourBrowsing } from '../tour-browsing';
 import { TourCard, difficultyLabels, transportLabels } from '../tour-card/tour-card';
@@ -33,6 +41,13 @@ const EMPTY_FILTERS = {
   sort: '' as TourSort | '',
 };
 
+// The search offers every way of travel, without minutes, because they differ from tour to tour.
+const DEPARTURE_TRANSPORTS: TransportOption[] = [
+  { transport: 'Walking', minutes: null },
+  { transport: 'Bicycle', minutes: null },
+  { transport: 'Car', minutes: null },
+];
+
 // The circle the server searches in, made from the part of the map the tourist chose.
 interface SearchArea {
   latitude: number;
@@ -41,11 +56,12 @@ interface SearchArea {
 }
 
 // Find a tour: the list on the left and the map on the right show the same tours. Chips and
-// the sort apply at once; the two text fields apply on Enter. Moving the map offers "Pretraži
-// ovu oblast", which searches the circle around the visible area on the server and records the
-// search (E23), so the old separate map search is this page now.
+// the sort apply at once; the two text fields apply on Enter, and the departure on
+// "Primeni". Moving the map offers "Pretraži ovu oblast", which searches the circle around the
+// visible area on the server and records the search (E23), so the old separate map search is
+// this page now.
 @Component({
-  imports: [FormField, LocationMap, PriceBeforeDiscount, RouterLink, TourCard],
+  imports: [FormField, LocationMap, PlanForm, PriceBeforeDiscount, RouterLink, TourCard],
   selector: 'app-tour-list',
   styleUrl: './tour-list.scss',
   templateUrl: './tour-list.html',
@@ -58,6 +74,11 @@ export class TourList {
 
   // The text fields as of the last Enter, so typing does not reload the list on every key.
   private readonly appliedText = signal({ name: '', tags: '' });
+
+  // The departure from the last "Primeni"; its way of travel replaces every other one.
+  protected readonly departure = signal<ChosenDeparture | null>(null);
+  protected readonly departureOpen = signal(false);
+  protected readonly departureTransports = DEPARTURE_TRANSPORTS;
 
   // The tourist's saved preference; 204 No Content reads as null.
   private readonly preference = httpResource<TourPreferenceDto | null>(
@@ -77,6 +98,7 @@ export class TourList {
       (mode === 'on' || (mode === 'auto' && preference.openSearchWithPreferences))
     );
   });
+  // What the search takes from the preference; a departure brings its own way of travel.
   protected readonly preferenceText = computed(() => {
     const preference = this.savedPreference();
     if (preference === null) {
@@ -84,7 +106,9 @@ export class TourList {
     }
     const parts = [
       ...preference.difficulties.map((difficulty) => difficultyLabels[difficulty]),
-      ...(preference.transport === null ? [] : [transportLabels[preference.transport]]),
+      ...(preference.transport === null || this.departure() !== null
+        ? []
+        : [transportLabels[preference.transport]]),
       ...preference.tags,
     ];
     return parts.join(', ');
@@ -103,6 +127,7 @@ export class TourList {
     const filters = this.filters().value();
     const text = this.appliedText();
     const area = this.area();
+    const departure = this.departure();
     const preference = this.usingPreference() ? this.savedPreference() : null;
     const difficulties: TourDifficulty[] = [];
     if (filters.easy) {
@@ -118,11 +143,12 @@ export class TourList {
       .split(',')
       .map((tag) => tag.trim())
       .filter((tag) => tag !== '');
+    const transport = preference ? preference.transport : filters.transport || null;
     return {
       name: text.name.trim() === '' ? null : text.name.trim(),
       difficulties: preference ? nullIfEmpty(preference.difficulties) : nullIfEmpty(difficulties),
       tags: preference ? nullIfEmpty(preference.tags) : nullIfEmpty(tags),
-      transport: preference ? preference.transport : filters.transport || null,
+      transport: departure ? departure.transport : transport,
       priceFrom: null,
       priceTo: wholeNumber(filters.priceTo),
       lengthFrom: null,
@@ -132,6 +158,7 @@ export class TourList {
       latitude: area?.latitude ?? null,
       longitude: area?.longitude ?? null,
       radiusInKm: area?.radiusInKm ?? null,
+      departure: departure ? withOffset(departure.departure) : null,
     };
   });
 
@@ -149,6 +176,13 @@ export class TourList {
 
   protected readonly tours = httpResource<PageResult<PublishedTourDto>>(
     () => `/api/exploration/tours/published?${toQuery(this.criteria(), this.page())}`,
+  );
+
+  // The server answers 400 when it rejects the departure; its reason goes into the departure's form.
+  protected readonly departureError = computed(() =>
+    this.departure() !== null && this.tours.statusCode() === 400
+      ? serverMessage(this.tours.error(), 'Pretraga za ovaj termin nije moguća.')
+      : null,
   );
 
   protected readonly items = computed(() =>
@@ -199,6 +233,12 @@ export class TourList {
   );
 
   // Text of the closed chips: what is chosen, or the name of the filter.
+  protected readonly departureChip = computed(() => {
+    const departure = this.departure();
+    return departure === null
+      ? 'Termin'
+      : `${formatDateTime(departure.departure)}, ${transportLabels[departure.transport].toLowerCase()}`;
+  });
   protected readonly difficultyChip = computed(() => {
     const filters = this.filters().value();
     const chosen = [
@@ -231,7 +271,8 @@ export class TourList {
       criteria.priceTo !== null ||
       criteria.lengthTo !== null ||
       criteria.onlyDiscounted ||
-      criteria.latitude !== null
+      criteria.latitude !== null ||
+      criteria.departure !== null
     );
   });
 
@@ -241,6 +282,16 @@ export class TourList {
       name: this.filters.name().value(),
       tags: this.filters.tags().value(),
     });
+  }
+
+  protected applyDeparture(chosen: ChosenDeparture): void {
+    this.departure.set(chosen);
+    this.departureOpen.set(false);
+  }
+
+  // The browser opens and closes the panel on its own, so the signal follows it.
+  protected rememberDepartureOpen(event: Event): void {
+    this.departureOpen.set((event.target as HTMLDetailsElement).open);
   }
 
   protected togglePreference(): void {
@@ -255,6 +306,7 @@ export class TourList {
     this.filters().reset({ ...EMPTY_FILTERS });
     this.appliedText.set({ name: '', tags: '' });
     this.preferenceMode.set('off');
+    this.departure.set(null);
     this.clearArea();
   }
 
@@ -387,5 +439,6 @@ function toQuery(search: PublishedTourSearchDto, page: number): string {
   add('latitude', search.latitude);
   add('longitude', search.longitude);
   add('radiusInKm', search.radiusInKm);
+  add('departure', search.departure);
   return query.toString();
 }

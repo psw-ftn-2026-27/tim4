@@ -13,7 +13,9 @@
   </div>
 
   <app-plan-form
+    class="card"
     [transportTimes]="tour.value().transportTimes"
+    [initial]="searched()"
     [pending]="plan.isLoading()"
     (planRequested)="showPlan($event)"
   />

@@ -8,6 +8,9 @@
       <span [class]="difficultyBadges[tour().difficulty]">{{
         difficultyLabels[tour().difficulty]
       }}</span>
+      @if (storyRating(); as rating) {
+        <span [class]="ratingBadges[rating]">{{ ratingLabels[rating] }}</span>
+      }
       <span>{{ length() }}</span>
       @for (time of times(); track time.transport) {
         <span>{{ time.text }}</span>
@@ -29,7 +32,16 @@
       <a class="button button--primary" routerLink="/exploration/active">Nastavi</a>
     } @else if (isPurchased()) {
       <span class="badge badge--success">✓ Kupljena</span>
-      <a class="button" [routerLink]="['/exploration/tours', tour().id]">Pogledaj</a>
+      @if (departure(); as chosen) {
+        <a
+          class="button"
+          [routerLink]="['/exploration/tours', tour().id, 'plan']"
+          [queryParams]="chosen"
+          >Pogledaj plan</a
+        >
+      } @else {
+        <a class="button" [routerLink]="['/exploration/tours', tour().id]">Pogledaj</a>
+      }
     } @else if (isOwn()) {
       <span class="badge badge--draft">✎ Vaša tura</span>
       <a class="button" [routerLink]="['/exploration/tours', tour().id]">Pogledaj</a>

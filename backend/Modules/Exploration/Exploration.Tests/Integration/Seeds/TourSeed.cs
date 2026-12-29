@@ -34,6 +34,9 @@ internal static class TourSeed
     public static readonly Tour PublishedOldTownWithFirstKeyPointBoundToRetiredQuiz;
     public static readonly Tour PublishedFutoskiParkWithFirstKeyPointBoundToActiveLocationChallenge;
     public static readonly Tour PublishedCityChallengesWithTwoBoundKeyPoints;
+    public static readonly Tour PublishedZrenjaninWithClosedSecondaryKeyPoint;
+    public static readonly Tour PublishedZrenjaninWithClosedEssentialKeyPoint;
+    public static readonly Tour PublishedZrenjaninWithOneOpenKeyPoint;
 
     static TourSeed()
     {
@@ -180,7 +183,34 @@ internal static class TourSeed
         PublishedCityChallengesWithTwoBoundKeyPoints.AttachChallenge(PublishedCityChallengesWithTwoBoundKeyPoints.KeyPoints[0].Id, new KeyPointChallenge(ChallengeKind.Quiz, QuizSeed.RetiredOldTownQuiz.Id), true);
         PublishedCityChallengesWithTwoBoundKeyPoints.AttachChallenge(PublishedCityChallengesWithTwoBoundKeyPoints.KeyPoints[1].Id, new KeyPointChallenge(ChallengeKind.LocationChallenge, LocationChallengeSeed.SinglePointChallenge.Id), true);
         PublishedCityChallengesWithTwoBoundKeyPoints.Publish(new TourPricing(TourPricingType.Free, null), [new KeyPointChallenge(ChallengeKind.Quiz, QuizSeed.RetiredOldTownQuiz.Id), new KeyPointChallenge(ChallengeKind.LocationChallenge, LocationChallengeSeed.SinglePointChallenge.Id)]);
+
+        // A closed key point has no alternative, so every plan drops it: the story is shortened when it is secondary and incomplete when it is essential. With one place left the tour cannot be toured.
+        PublishedZrenjaninWithClosedSecondaryKeyPoint = new(WellKnownUsers.SecondExplorer, "Mostovi Zrenjanina", "Šetnja vodi od Gradske kuće preko Malog mosta do Gradske bašte, uz priču o reci Begej, starim mostovima i trgovcima koji su gradili centar Zrenjanina.", TourDifficulty.Easy, ["grad"], new RecommendedGroupSize(1, 10));
+        PublishedZrenjaninWithClosedSecondaryKeyPoint.AddTransportTime(TransportMode.Walking, 45);
+        PublishedZrenjaninWithClosedSecondaryKeyPoint.AddKeyPoint(new KeyPoint("Gradska kuća", "Početak šetnje.", "/images/seed-publishedzrenjaninwithclosedsecondarykeypoint-1.jpg", null, new Location(45.3805, 20.3895), true), 0);
+        PublishedZrenjaninWithClosedSecondaryKeyPoint.AddKeyPoint(new KeyPoint("Mali most", "Predah na mostu.", "/images/seed-publishedzrenjaninwithclosedsecondarykeypoint-2.jpg", null, new Location(45.3815, 20.3925), true), 0.3);
+        PublishedZrenjaninWithClosedSecondaryKeyPoint.AddKeyPoint(new KeyPoint("Gradska bašta", "Kraj šetnje u bašti.", "/images/seed-publishedzrenjaninwithclosedsecondarykeypoint-3.jpg", null, new Location(45.3835, 20.3955), true), 0.6);
+        PublishedZrenjaninWithClosedSecondaryKeyPoint.MarkAsSecondary(PublishedZrenjaninWithClosedSecondaryKeyPoint.KeyPoints[1].Id);
+        PublishedZrenjaninWithClosedSecondaryKeyPoint.ChangeAvailability(PublishedZrenjaninWithClosedSecondaryKeyPoint.KeyPoints[1].Id, new Availability([], [], true));
+        PublishedZrenjaninWithClosedSecondaryKeyPoint.Publish(new TourPricing(TourPricingType.Free, null), []);
+
+        PublishedZrenjaninWithClosedEssentialKeyPoint = new(WellKnownUsers.SecondExplorer, "Priče sa Begeja", "Šetnja prati tok Begeja od Gradske kuće preko Malog mosta do Gradske bašte, a cela priča o gradu na reci počiva na mostu koji je trenutno zatvoren.", TourDifficulty.Easy, ["grad"], new RecommendedGroupSize(1, 10));
+        PublishedZrenjaninWithClosedEssentialKeyPoint.AddTransportTime(TransportMode.Walking, 45);
+        PublishedZrenjaninWithClosedEssentialKeyPoint.AddKeyPoint(new KeyPoint("Gradska kuća", "Početak šetnje.", "/images/seed-publishedzrenjaninwithclosedessentialkeypoint-1.jpg", null, new Location(45.3805, 20.3895), true), 0);
+        PublishedZrenjaninWithClosedEssentialKeyPoint.AddKeyPoint(new KeyPoint("Mali most", "Predah na mostu.", "/images/seed-publishedzrenjaninwithclosedessentialkeypoint-2.jpg", null, new Location(45.3815, 20.3925), true), 0.3);
+        PublishedZrenjaninWithClosedEssentialKeyPoint.AddKeyPoint(new KeyPoint("Gradska bašta", "Kraj šetnje u bašti.", "/images/seed-publishedzrenjaninwithclosedessentialkeypoint-3.jpg", null, new Location(45.3835, 20.3955), true), 0.6);
+        PublishedZrenjaninWithClosedEssentialKeyPoint.ChangeAvailability(PublishedZrenjaninWithClosedEssentialKeyPoint.KeyPoints[1].Id, new Availability([], [], true));
+        PublishedZrenjaninWithClosedEssentialKeyPoint.Publish(new TourPricing(TourPricingType.Free, null), []);
+
+        PublishedZrenjaninWithOneOpenKeyPoint = new(WellKnownUsers.SecondExplorer, "Zrenjanin kada svi spavaju", "Šetnja prati tok Begeja od Gradske kuće preko Malog mosta do Gradske bašte, a cela priča o gradu na reci počiva na mostu i bašti koji su trenutno zatvoreni.", TourDifficulty.Easy, ["grad"], new RecommendedGroupSize(1, 10));
+        PublishedZrenjaninWithOneOpenKeyPoint.AddTransportTime(TransportMode.Walking, 45);
+        PublishedZrenjaninWithOneOpenKeyPoint.AddKeyPoint(new KeyPoint("Gradska kuća", "Početak šetnje.", "/images/seed-publishedzrenjaninwithoneopenkeypoint-1.jpg", null, new Location(45.3805, 20.3895), true), 0);
+        PublishedZrenjaninWithOneOpenKeyPoint.AddKeyPoint(new KeyPoint("Mali most", "Predah na mostu.", "/images/seed-publishedzrenjaninwithoneopenkeypoint-2.jpg", null, new Location(45.3815, 20.3925), true), 0.3);
+        PublishedZrenjaninWithOneOpenKeyPoint.AddKeyPoint(new KeyPoint("Gradska bašta", "Kraj šetnje u bašti.", "/images/seed-publishedzrenjaninwithoneopenkeypoint-3.jpg", null, new Location(45.3835, 20.3955), true), 0.6);
+        PublishedZrenjaninWithOneOpenKeyPoint.ChangeAvailability(PublishedZrenjaninWithOneOpenKeyPoint.KeyPoints[1].Id, new Availability([], [], true));
+        PublishedZrenjaninWithOneOpenKeyPoint.ChangeAvailability(PublishedZrenjaninWithOneOpenKeyPoint.KeyPoints[2].Id, new Availability([], [], true));
+        PublishedZrenjaninWithOneOpenKeyPoint.Publish(new TourPricing(TourPricingType.Free, null), []);
     }
 
-    public static Tour[] All => [FortressWalk, CityStroll, SecondExplorersTrail, PublishableRiverside, PublishableQuayWithExistingProduct, PublishedVineyards, PublishedMonasteries, PublishedVineyardsByBicycleEasy, PublishedWineAndHeritageWalk, PublishedFortressWithHiddenFirstKeyPoint, PublishedLakes, ArchivedOldTownWalk, DraftWithKeyPoints, DraftWithFullyDetailedKeyPoint, DraftWithAlternatives, DraftNearLocationChallenge, DraftWithBoundLocationChallenge, PublishableWithRetiredQuiz, PublishedSuboticaWithDetails, PublishedOldTownWithFirstKeyPointBoundToRetiredQuiz, PublishedFutoskiParkWithFirstKeyPointBoundToActiveLocationChallenge, PublishedCityChallengesWithTwoBoundKeyPoints, PublishableLimanWithUnchosenStory];
+    public static Tour[] All => [FortressWalk, CityStroll, SecondExplorersTrail, PublishableRiverside, PublishableQuayWithExistingProduct, PublishedVineyards, PublishedMonasteries, PublishedVineyardsByBicycleEasy, PublishedWineAndHeritageWalk, PublishedFortressWithHiddenFirstKeyPoint, PublishedLakes, ArchivedOldTownWalk, DraftWithKeyPoints, DraftWithFullyDetailedKeyPoint, DraftWithAlternatives, DraftNearLocationChallenge, DraftWithBoundLocationChallenge, PublishableWithRetiredQuiz, PublishedSuboticaWithDetails, PublishedOldTownWithFirstKeyPointBoundToRetiredQuiz, PublishedFutoskiParkWithFirstKeyPointBoundToActiveLocationChallenge, PublishedCityChallengesWithTwoBoundKeyPoints, PublishableLimanWithUnchosenStory, PublishedZrenjaninWithClosedSecondaryKeyPoint, PublishedZrenjaninWithClosedEssentialKeyPoint, PublishedZrenjaninWithOneOpenKeyPoint];
 }

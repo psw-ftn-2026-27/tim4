@@ -260,6 +260,7 @@ export interface PublishedTourSearchDto {
   latitude: number | null;
   longitude: number | null;
   radiusInKm: number | null;
+  departure: string | null;
 }
 
 export interface LocationDto {
@@ -275,6 +276,7 @@ export interface PublishedTourDto {
   pinLocation: LocationDto | null;
   isInProgress: boolean;
   isPurchased: boolean;
+  storyRating: StoryRating | null;
 }
 
 export interface PurchasedTourDto {

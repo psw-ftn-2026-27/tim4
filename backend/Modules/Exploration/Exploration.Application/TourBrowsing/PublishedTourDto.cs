@@ -1,4 +1,5 @@
 using Exploration.Application.Tours;
+using Exploration.Domain.Tours;
 
 namespace Exploration.Application.TourBrowsing;
 
@@ -8,5 +9,6 @@ namespace Exploration.Application.TourBrowsing;
 // PinLocation is the location of the first key point open without purchase, null when the tour has none.
 // IsInProgress is true only when the tour is the viewer's tour in progress.
 // IsPurchased is true only when the viewer has bought the tour.
+// StoryRating is the rating of the story for the searched departure, null when the search has none.
 public sealed record PublishedTourDto(TourDto Tour, long? Price, long? RegularPrice, int? DiscountPercent,
-    LocationDto? PinLocation, bool IsInProgress, bool IsPurchased);
+    LocationDto? PinLocation, bool IsInProgress, bool IsPurchased, StoryRating? StoryRating);

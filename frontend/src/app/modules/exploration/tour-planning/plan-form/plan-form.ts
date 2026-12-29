@@ -9,7 +9,7 @@ import {
   validate,
 } from '@angular/forms/signals';
 import { formatMinutes } from '../../../../shared/util/format';
-import { TransportMode, TransportTimeDto } from '../../api/exploration-api-types';
+import { TransportMode } from '../../api/exploration-api-types';
 import { MONTH_NAMES } from '../../tour-authoring/availability-form/availability-form';
 import { transportLabels } from '../../tour-browsing/tour-card/tour-card';
 
@@ -17,6 +17,12 @@ import { transportLabels } from '../../tour-browsing/tour-card/tour-card';
 export interface ChosenDeparture {
   departure: string;
   transport: TransportMode;
+}
+
+// A way of travel to choose from. The minutes are null in the search, where every tour has its own.
+export interface TransportOption {
+  transport: TransportMode;
+  minutes: number | null;
 }
 
 const THIS_YEAR = new Date().getFullYear();
@@ -33,9 +39,9 @@ export const WEEKDAY_NAMES = [
   'subota',
 ];
 
-// The date, the time and the way of travel to plan for. The date is entered as day, month and year,
-// because the browser's own date field orders them by its language. Only the year is
-// kept out of the past here; the server rejects any departure that has already passed.
+// The date, the time and the way of travel to plan or search for. The date is entered as
+// day, month and year, because the browser's own date field orders them by its language. Only the
+// year is kept out of the past here; the server rejects any departure that has already passed.
 @Component({
   imports: [FormField],
   selector: 'app-plan-form',
@@ -43,13 +49,18 @@ export const WEEKDAY_NAMES = [
   templateUrl: './plan-form.html',
 })
 export class PlanForm implements OnInit {
-  // Only the ways of travel the author gave a time for.
-  readonly transportTimes = input.required<TransportTimeDto[]>();
+  // On the plan page only the ways of travel the author gave a time for.
+  readonly transportTimes = input.required<TransportOption[]>();
+  readonly submitLabel = input('Prikaži plan');
+  // The departure the form starts with; without one it starts as today.
+  readonly initial = input<ChosenDeparture | null>(null);
   readonly pending = input(false);
+  // Why the server rejected the departure, shown above the button.
+  readonly error = input<string | null>(null);
 
   readonly planRequested = output<ChosenDeparture>();
 
-  // The date starts as today; the month is "1" to "12" as text, because that is what a select holds.
+  // The month is "1" to "12" as text, because that is what a select holds.
   protected readonly form = form(
     signal({
       day: new Date().getDate() as number | null,
@@ -89,7 +100,14 @@ export class PlanForm implements OnInit {
   protected readonly formatMinutes = formatMinutes;
 
   ngOnInit(): void {
-    this.form.transport().value.set(this.transportTimes()[0]?.transport ?? '');
+    const initial = this.initial();
+    if (initial === null) {
+      this.form.transport().value.set(this.transportTimes()[0]?.transport ?? '');
+      return;
+    }
+    const [date, time] = initial.departure.split('T');
+    const [year, month, day] = date.split('-').map(Number);
+    this.form().value.set({ day, month: String(month), year, time, transport: initial.transport });
   }
 
   protected submit(event: Event): void {
@@ -113,4 +131,15 @@ function wholeNumber(value: number | null) {
   return value === null || Number.isInteger(value)
     ? undefined
     : { kind: 'whole', message: 'Unesite ceo broj.' };
+}
+
+// "2027-01-02T17:00" becomes "2027-01-02T17:00:00+01:00", with the browser's offset on that date,
+// which differs between summer and winter.
+export function withOffset(departure: string): string {
+  // getTimezoneOffset counts minutes from local time to UTC, so east of Greenwich is negative.
+  const offset = -new Date(departure).getTimezoneOffset();
+  const pad = (value: number) => String(value).padStart(2, '0');
+  const hours = pad(Math.floor(Math.abs(offset) / 60));
+  const minutes = pad(Math.abs(offset) % 60);
+  return `${departure}:00${offset < 0 ? '-' : '+'}${hours}:${minutes}`;
 }

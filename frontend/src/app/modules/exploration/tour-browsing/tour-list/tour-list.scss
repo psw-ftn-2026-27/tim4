@@ -62,6 +62,15 @@ summary.chip::after {
   z-index: 1050;
 }
 
+// Wide enough for the day, the month and the year in one row, and still inside the list's column.
+.chip-menu__panel--departure {
+  width: 31rem;
+}
+
+.chip-menu__panel--departure > .button {
+  align-self: start;
+}
+
 .sort {
   margin-left: auto;
 }

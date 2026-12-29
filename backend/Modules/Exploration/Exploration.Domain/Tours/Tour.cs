@@ -8,10 +8,12 @@ public sealed class Tour : AggregateRoot
     private const int MinimumDescriptionLengthForPublishing = 100;
     private const int MinimumKeyPointsForPublishing = 2;
 
-    private const int MaximumYearsToPlanAhead = 5;
-
     // How long every place in a plan must stay open after the tourist arrives.
     private static readonly TimeSpan PlannedStay = TimeSpan.FromMinutes(45);
+
+    // An author can enter any duration, so the way between two places is limited to a year; otherwise
+    // the arrival could pass the last date a DateTime can hold.
+    private const double MaximumMinutesOnTheWay = 365 * 24 * 60;
 
     private readonly List<TransportTime> _transportTimes = [];
     private readonly List<KeyPoint> _keyPoints = [];
@@ -280,19 +282,10 @@ public sealed class Tour : AggregateRoot
     }
 
     // The tour adjusted to a departure: an available key point is kept, an unavailable one is replaced by
-    // its first available alternative or dropped. Both moments are in local time.
-    public TourPlan PlanFor(DateTime departure, TransportMode transport, DateTime now)
+    // its first available alternative or dropped.
+    public TourPlan PlanFor(Departure departure)
     {
-        // The departure is entered in whole minutes, so the current minute is not in the past yet.
-        if (departure < now.AddTicks(-(now.Ticks % TimeSpan.TicksPerMinute)))
-        {
-            throw new DomainException("Izaberite termin koji nije u prošlosti.");
-        }
-        if (departure > now.AddYears(MaximumYearsToPlanAhead))
-        {
-            throw new DomainException($"Izaberite termin u narednih {MaximumYearsToPlanAhead} godina.");
-        }
-        var transportTime = _transportTimes.SingleOrDefault(time => time.Transport == transport)
+        var transportTime = _transportTimes.SingleOrDefault(time => time.Transport == departure.Transport)
             ?? throw new DomainException("Izaberite način kretanja za koji tura ima uneto trajanje.");
 
         var minutesPerKm = MinutesPerKm(transportTime);
@@ -300,10 +293,10 @@ public sealed class Tour : AggregateRoot
         foreach (var keyPoint in _keyPoints)
         {
             var lastVisited = stops.LastOrDefault(stop => stop.IsVisited);
-            stops.Add(PlanStop(keyPoint, lastVisited, departure, minutesPerKm));
+            stops.Add(PlanStop(keyPoint, lastVisited, departure.Moment, minutesPerKm));
         }
 
-        return new TourPlan(departure, transport, stops);
+        return new TourPlan(departure.Moment, departure.Transport, stops);
     }
 
     // The pace of the whole tour, over the straight lines between its key points.
@@ -341,7 +334,8 @@ public sealed class Tour : AggregateRoot
     private static DateTime ArrivalAt(Location place, PlannedStop? lastVisited, DateTime departure, double minutesPerKm) =>
         lastVisited is null
             ? departure
-            : lastVisited.Arrival.AddMinutes(lastVisited.VisitedLocation!.DistanceInKm(place) * minutesPerKm);
+            : lastVisited.Arrival.AddMinutes(
+                Math.Min(lastVisited.VisitedLocation!.DistanceInKm(place) * minutesPerKm, MaximumMinutesOnTheWay));
 
     private void EnsureKeyPointsCanChange(double lengthInKm)
     {

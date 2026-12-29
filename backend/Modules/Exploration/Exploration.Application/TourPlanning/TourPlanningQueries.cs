@@ -28,7 +28,7 @@ public sealed class TourPlanningQueries
 
         // The server can run in another time zone, so now is moved to the tourist's offset.
         var now = DateTimeOffset.UtcNow.ToOffset(request.Departure.Offset).DateTime;
-        var plan = tour.PlanFor(request.Departure.DateTime, request.Transport, now);
+        var plan = tour.PlanFor(new Departure(request.Departure.DateTime, request.Transport, now));
         return new TourPlanDto(plan.Rating, isPurchased ? Details(plan) : null);
     }
 
