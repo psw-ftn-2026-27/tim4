@@ -52,6 +52,37 @@ public sealed record Availability
         return IsOpenSince(today, moment) || IsOpenSince(today.AddDays(-1), moment);
     }
 
+    // Whether a visitor who arrives at the given moment finds the place open and can stay that long.
+    public bool IsOpenFor(DateTime arrival, TimeSpan stay) =>
+        ReasonUnavailableFor(arrival, stay) is null;
+
+    // Null when the place is open for the whole stay. Only the arrival and the end of the stay are
+    // checked: a place open all day is entered as 00:00 to 23:59, so checking every moment of a stay over
+    // midnight would find it closed. For the same reason both moments are taken in whole minutes. The
+    // arrival is rounded to the nearest one, because a calculated 10:10 can come out as 10:09:59.9999999.
+    public UnavailabilityReason? ReasonUnavailableFor(DateTime arrival, TimeSpan stay)
+    {
+        if (IsTemporarilyClosed)
+        {
+            return UnavailabilityReason.TemporarilyClosed;
+        }
+        var arrivalMinute = ToNearestMinute(arrival);
+        if (!IsOpenAt(arrivalMinute))
+        {
+            return IsInSeason(DateOnly.FromDateTime(arrivalMinute))
+                ? UnavailabilityReason.OutsideOpeningHours
+                : UnavailabilityReason.OutOfSeason;
+        }
+
+        return IsOpenAt(arrivalMinute + stay) ? null : UnavailabilityReason.ClosesBeforeStayEnds;
+    }
+
+    private static DateTime ToNearestMinute(DateTime moment)
+    {
+        var shifted = moment.AddTicks(TimeSpan.TicksPerMinute / 2);
+        return shifted.AddTicks(-(shifted.Ticks % TimeSpan.TicksPerMinute));
+    }
+
     private bool IsOpenSince(DateOnly openingDate, DateTime moment) =>
         IsInSeason(openingDate) && _openingHours.Any(hours => hours.Includes(openingDate, moment));
 

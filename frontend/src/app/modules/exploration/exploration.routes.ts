@@ -20,6 +20,7 @@ import { ActiveTour } from './tour-executions/active-tour/active-tour';
 import { JourneyReview } from './tour-executions/journey-review/journey-review';
 import { MyDetails } from './tour-executions/my-details/my-details';
 import { MyJourneys } from './tour-executions/my-journeys/my-journeys';
+import { TourPlan } from './tour-planning/tour-plan/tour-plan';
 import { Preferences } from './tour-preferences/preferences/preferences';
 import { requireRole } from '../../core/auth/require-role';
 
@@ -86,4 +87,5 @@ export const explorationRoutes: Routes = [
   { path: 'my-details', component: MyDetails, canActivate: [requireRole('explorer')] },
   { path: 'active', component: ActiveTour, canActivate: [requireRole('explorer')] },
   { path: 'tours/:id', component: TourDetails, canActivate: [requireRole()] },
+  { path: 'tours/:id/plan', component: TourPlan, canActivate: [requireRole('explorer')] },
 ];

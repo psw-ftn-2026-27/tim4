@@ -1,0 +1,150 @@
+<a class="back-link" [routerLink]="['/exploration/tours', id()]">← Tura</a>
+
+@if (tour.error()) {
+  <div class="state state--error" role="alert">
+    <strong>Tura nije učitana.</strong>
+    <button class="button" type="button" (click)="tour.reload()">Pokušaj ponovo</button>
+  </div>
+} @else if (!tour.hasValue()) {
+  <p class="state" role="status">Učitavanje ture…</p>
+} @else {
+  <div class="page-header">
+    <h1>Plan obilaska: {{ tour.value().name }}</h1>
+  </div>
+
+  <app-plan-form
+    [transportTimes]="tour.value().transportTimes"
+    [pending]="plan.isLoading()"
+    (planRequested)="showPlan($event)"
+  />
+
+  @if (plan.isLoading()) {
+    <p class="state" role="status">Pravljenje plana…</p>
+  } @else if (plan.error()) {
+    @if (isRejected()) {
+      <p class="state state--error" role="alert">
+        ⚠ {{ serverMessage(plan.error(), 'Plan za ovaj termin nije moguće napraviti.') }}
+      </p>
+    } @else {
+      <div class="state state--error" role="alert">
+        <strong>Plan nije učitan.</strong>
+        <button class="button" type="button" (click)="plan.reload()">Pokušaj ponovo</button>
+      </div>
+    }
+  } @else if (plan.hasValue()) {
+    @if (heading(); as heading) {
+      <header class="heading">
+        <h2>{{ heading.title }}</h2>
+        <p class="heading__facts">
+          @for (fact of heading.facts; track fact) {
+            <span class="tag">{{ fact }}</span>
+          }
+        </p>
+      </header>
+    }
+
+    @if (plan.value().details; as details) {
+      @if (hasPath()) {
+        <section class="figures" aria-label="Sažetak plana">
+          <div class="card figure">
+            <span class="figure__label">Ocena priče</span>
+            <p class="figure__rating">
+              <span [class]="ratingBadges[plan.value().rating]">{{
+                ratingLabels[plan.value().rating]
+              }}</span>
+            </p>
+            <p class="meta">{{ ratingMeanings[plan.value().rating] }}</p>
+          </div>
+          <div class="card figure">
+            @if (isAdjusted()) {
+              <span class="figure__label">Nova dužina</span>
+              <strong class="figure__value">{{ newLengthText() }}</strong>
+              <span class="meta">Originalna: {{ formatKm(tour.value().lengthInKm) }}</span>
+            } @else {
+              <span class="figure__label">Dužina</span>
+              <strong class="figure__value">{{ formatKm(tour.value().lengthInKm) }}</strong>
+              <span class="meta">Ista kao u originalnoj turi</span>
+            }
+          </div>
+          <div class="card figure">
+            <span class="figure__label">{{ isAdjusted() ? 'Novo trajanje' : 'Trajanje' }}</span>
+            <strong class="figure__value">{{ formatMinutes(details.durationInMinutes) }}</strong>
+            @if (!isAdjusted()) {
+              <span class="meta">Isto kao u originalnoj turi</span>
+            } @else if (originalMinutes(); as minutes) {
+              <span class="meta">Originalno: {{ formatMinutes(minutes) }}</span>
+            }
+          </div>
+        </section>
+      }
+
+      @if (plan.value().rating === 'Incomplete') {
+        <div class="card warning" role="alert">
+          @if (hasPath()) {
+            <h3>⚠ U ovom terminu nećete doživeti celu priču</h3>
+          } @else {
+            <h3>⚠ U ovom terminu tura ne može da se obiđe</h3>
+            <p>
+              {{
+                adjustedLocations().length === 1
+                  ? 'Dostupna je samo jedna tačka, pa nema putanje.'
+                  : 'Nijedna tačka nije dostupna.'
+              }}
+            </p>
+          }
+          @if (details.missingKeyPointNames.length > 0) {
+            <p>Nedostaju tačke koje su ključne za priču:</p>
+            <ul class="warning__names">
+              @for (name of details.missingKeyPointNames; track $index) {
+                <li class="tag">{{ name }}</li>
+              }
+            </ul>
+          }
+          <p class="meta">
+            {{ hasPath() ? 'Turu i dalje možete da pokrenete.' : 'Izaberite drugi termin.' }}
+          </p>
+        </div>
+      }
+
+      <section aria-labelledby="stops-title">
+        <h2 id="stops-title">{{ hasPath() ? 'Kako teče obilazak' : 'Dostupnost tačaka' }}</h2>
+        <p class="meta stops-note">
+          Dostupnost je procenjena prema trajanju ture, bez dužih zadržavanja.
+        </p>
+        <app-stop-list [stops]="details.stops" [departure]="details.departure" />
+      </section>
+
+      @if (hasPath()) {
+        <div class="maps" [class.maps--compared]="isAdjusted()">
+          @if (isAdjusted()) {
+            <section aria-labelledby="adjusted-title">
+              <h2 id="adjusted-title">Prilagođena putanja</h2>
+              <app-location-map
+                [locations]="adjustedLocations()"
+                [showPath]="true"
+                (pathLengthChange)="newLength.set($event)"
+              />
+            </section>
+          }
+          <section aria-labelledby="original-title">
+            <h2 id="original-title">{{ isAdjusted() ? 'Originalna putanja' : 'Putanja' }}</h2>
+            <app-location-map [locations]="originalLocations()" [showPath]="true" />
+          </section>
+        </div>
+      }
+    } @else {
+      <section class="card rating" aria-label="Ocena priče">
+        <p>
+          <span [class]="ratingBadges[plan.value().rating]">{{
+            ratingLabels[plan.value().rating]
+          }}</span>
+        </p>
+        <p>{{ ratingMeanings[plan.value().rating] }}</p>
+        <p class="notice notice--muted">
+          🔒 Ceo plan, sa spiskom tačaka i mapama, vidi se posle kupovine ture.
+          <a [routerLink]="['/exploration/tours', id()]">Otvori stranicu ture</a>
+        </p>
+      </section>
+    }
+  }
+}

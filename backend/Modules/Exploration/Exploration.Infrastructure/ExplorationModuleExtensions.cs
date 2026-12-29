@@ -12,6 +12,7 @@ using Exploration.Application.NarrationPlayback;
 using Exploration.Application.TourAuthoring;
 using Exploration.Application.TourBrowsing;
 using Exploration.Application.TourExecutions;
+using Exploration.Application.TourPlanning;
 using Exploration.Application.TourPreferences;
 using Exploration.Application.Tours;
 using Exploration.Contracts;
@@ -69,6 +70,7 @@ public static class ExplorationModuleExtensions
         services.AddScoped<TourAuthoringQueries>();
         services.AddScoped<TourBrowsingService>();
         services.AddScoped<TourBrowsingQueries>();
+        services.AddScoped<TourPlanningQueries>();
         services.AddScoped<TourPreferencesService>();
         services.AddScoped<TourPreferencesQueries>();
         services.AddScoped<KeyPointAuthoringService>();
