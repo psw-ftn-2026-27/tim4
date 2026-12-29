@@ -1,3 +1,4 @@
+using Exploration.Domain.LocationSearchRecords;
 using Exploration.Domain.Tours;
 using FluentAssertions;
 using Shared.Domain.Exceptions;
@@ -463,6 +464,39 @@ public class TourTests
 
         publishing.Should().Throw<DomainException>();
         tour.Status.Should().Be(TourStatus.Draft);
+    }
+
+    [Fact]
+    public void Draft_tour_keeps_the_zone_it_was_created_from()
+    {
+        var tour = CreateTour(LongDescription);
+        var zone = SearchZone.Containing(new Location(45.2950, 19.8150));
+
+        tour.MarkAsCreatedFrom(zone);
+
+        tour.SourceZone.Should().Be(zone);
+    }
+
+    [Fact]
+    public void Zone_a_tour_was_created_from_cannot_be_changed()
+    {
+        var tour = CreateTour(LongDescription);
+        tour.MarkAsCreatedFrom(SearchZone.Containing(new Location(45.2950, 19.8150)));
+
+        var change = () => tour.MarkAsCreatedFrom(SearchZone.Containing(new Location(45.2551, 19.8452)));
+
+        change.Should().Throw<DomainException>();
+    }
+
+    [Fact]
+    public void Published_tour_cannot_be_marked_as_created_from_a_zone()
+    {
+        var tour = CreatePublishableTour(2);
+        tour.Publish(FreePricing, []);
+
+        var marking = () => tour.MarkAsCreatedFrom(SearchZone.Containing(new Location(45.2950, 19.8150)));
+
+        marking.Should().Throw<DomainException>();
     }
 
     private static Tour CreateDraftWithKeyPoints(int keyPointCount)

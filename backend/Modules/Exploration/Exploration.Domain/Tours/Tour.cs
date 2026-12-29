@@ -1,3 +1,4 @@
+using Exploration.Domain.LocationSearchRecords;
 using Shared.Domain;
 using Shared.Domain.Exceptions;
 
@@ -28,6 +29,8 @@ public sealed class Tour : AggregateRoot
     public IReadOnlyList<TransportTime> TransportTimes => _transportTimes;
     public IReadOnlyList<KeyPoint> KeyPoints => _keyPoints;
     public double LengthInKm { get; private set; }
+    // The zone of searches the author created the tour from, or null for a tour created otherwise.
+    public SearchZone? SourceZone { get; private set; }
 
     private Tour()
     {
@@ -65,6 +68,20 @@ public sealed class Tour : AggregateRoot
         Tags = tags;
         RecommendedGroupSize = recommendedGroupSize;
         Status = TourStatus.Draft;
+    }
+
+    public void MarkAsCreatedFrom(SearchZone zone)
+    {
+        if (zone is null)
+        {
+            throw new DomainException("Zona pretrage je obavezna.");
+        }
+        if (Status != TourStatus.Draft || SourceZone is not null)
+        {
+            throw new DomainException("Zona iz koje je tura nastala beleži se samo jednom, dok je tura u pripremi.");
+        }
+
+        SourceZone = zone;
     }
 
     public void AddTransportTime(TransportMode transport, int minutes)

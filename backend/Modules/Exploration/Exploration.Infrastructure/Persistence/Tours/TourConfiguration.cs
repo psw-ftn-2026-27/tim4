@@ -24,6 +24,8 @@ internal static class TourConfiguration
         });
         builder.Navigation(tour => tour.RecommendedGroupSize).IsRequired();
 
+        builder.OwnsOne(tour => tour.SourceZone, zone => zone.ToJson());
+
         builder.OwnsMany(tour => tour.TransportTimes, transportTimes =>
         {
             transportTimes.ToJson();

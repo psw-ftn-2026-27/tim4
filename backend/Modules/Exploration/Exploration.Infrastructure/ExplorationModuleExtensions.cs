@@ -9,6 +9,7 @@ using Exploration.Application.LocationSearches;
 using Exploration.Application.NarrationAudio;
 using Exploration.Application.NarrationAuthoring;
 using Exploration.Application.NarrationPlayback;
+using Exploration.Application.SearchAnalytics;
 using Exploration.Application.TourAuthoring;
 using Exploration.Application.TourBrowsing;
 using Exploration.Application.TourExecutions;
@@ -17,6 +18,7 @@ using Exploration.Application.TourPreferences;
 using Exploration.Application.Tours;
 using Exploration.Contracts;
 using Exploration.Domain.KeyPointNarrations;
+using Exploration.Domain.LocationSearchRecords;
 using Exploration.Domain.TourExecutions;
 using Exploration.Domain.Tours;
 using Exploration.Infrastructure.Audio;
@@ -65,6 +67,7 @@ public static class ExplorationModuleExtensions
         services.AddScoped<DetailFindingOverview>();
         services.AddScoped<ExecutionHistory>();
         services.AddScoped<ChallengeAnalytics>();
+        services.AddScoped<SearchZoneAnalytics>();
 
         services.AddScoped<TourAuthoringService>();
         services.AddScoped<TourAuthoringQueries>();
@@ -88,6 +91,7 @@ public static class ExplorationModuleExtensions
         services.AddScoped<NarrationPlaybackService>();
         services.AddScoped<NarrationPlaybackQueries>();
         services.AddScoped<NarrationAnalyticsQueries>();
+        services.AddScoped<SearchAnalyticsQueries>();
 
         services.AddScoped<IExplorationApi, ExplorationApi>();
 

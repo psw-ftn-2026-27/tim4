@@ -152,7 +152,9 @@
                 </p>
                 @if (keyPoint.challenge; as challenge) {
                   <p class="challenge">
-                    <span class="badge badge--muted">{{ challengeKindLabels[challenge.kind] }}</span>
+                    <span class="badge badge--muted">{{
+                      challengeKindLabels[challenge.kind]
+                    }}</span>
                     @if (challenge.isAvailable) {
                       {{ challenge.name }}
                     } @else {
@@ -377,6 +379,7 @@
         [locations]="mapLocations()"
         [showPath]="true"
         [fill]="true"
+        [area]="zoneArea()"
         [selectable]="formOpen()"
         [selected]="form.location().value()"
         (selectedChange)="form.location().value.set($event)"

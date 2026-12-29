@@ -1,0 +1,208 @@
+.period {
+  align-items: start;
+  display: grid;
+  gap: var(--space-3);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.period .form-actions {
+  grid-column: 1 / -1;
+}
+
+.summary {
+  display: grid;
+  gap: var(--space-3);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  margin: 0;
+}
+
+.summary__item {
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  padding: var(--space-3);
+}
+
+.summary__item dt {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}
+
+.summary__item dd {
+  font-size: var(--font-size-xl);
+  font-weight: 700;
+  margin: 0;
+}
+
+.filters {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.filters h2 {
+  margin: 0;
+}
+
+.filters__group {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.filters__group h3 {
+  font-size: var(--font-size-sm);
+  margin: 0;
+  min-width: 6rem;
+}
+
+// ---- Zones ----
+
+.zones {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.zone {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.zone--active {
+  border-color: var(--color-accent);
+}
+
+.zone__head {
+  align-items: center;
+  background: none;
+  border: 0;
+  color: inherit;
+  cursor: pointer;
+  display: flex;
+  font: inherit;
+  gap: var(--space-3);
+  padding: 0;
+  text-align: left;
+  width: 100%;
+}
+
+.zone__title {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+}
+
+.zone__badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+// The colour of a zone grows with its number of searches, from level 1 to level 4, in the same
+// colours as the pins on the map (muted, social, quiz and next).
+.zone__level {
+  border-radius: var(--radius);
+  font-weight: 700;
+  min-width: 3rem;
+  padding: var(--space-2);
+  text-align: center;
+}
+
+.zone__level--1 {
+  background: var(--color-muted-bg);
+  color: var(--color-muted-text);
+}
+
+.zone__level--2 {
+  background: var(--color-ec-bg);
+  color: var(--color-ec-text);
+}
+
+.zone__level--3 {
+  background: var(--color-xp-bg);
+  color: var(--color-xp-text);
+}
+
+.zone__level--4 {
+  background: var(--color-accent);
+  color: var(--color-accent-text);
+}
+
+.zone__underserved {
+  background: var(--color-difficulty-hard-bg);
+  color: var(--color-difficulty-hard-text);
+}
+
+.zone__on-map {
+  align-self: flex-start;
+}
+
+.zone__details {
+  border-top: 1px solid var(--color-border);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding-top: var(--space-3);
+}
+
+.zone__details h3 {
+  margin: 0;
+}
+
+// ---- Weekly trend ----
+
+.trend {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.trend__week {
+  align-items: center;
+  display: grid;
+  gap: var(--space-2);
+  grid-template-columns: 7rem minmax(0, 1fr) 2rem;
+}
+
+.trend__label,
+.trend__count {
+  font-size: var(--font-size-sm);
+}
+
+.trend__count {
+  text-align: right;
+}
+
+.trend__bar {
+  background: var(--color-muted-bg);
+  border-radius: var(--radius);
+  height: var(--space-3);
+  overflow: hidden;
+}
+
+.trend__fill {
+  background: var(--color-accent);
+  display: block;
+  height: 100%;
+}
+
+// ---- Map ----
+
+.map-area {
+  box-shadow: 0 var(--space-1) var(--space-3) rgb(0 0 0 / 0.18);
+  left: 50%;
+  position: absolute;
+  top: var(--space-3);
+  transform: translateX(-50%);
+  white-space: nowrap;
+  z-index: 1000;
+}
