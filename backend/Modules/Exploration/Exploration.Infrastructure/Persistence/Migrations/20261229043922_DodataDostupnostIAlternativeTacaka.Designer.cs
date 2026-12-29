@@ -13,8 +13,8 @@ using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 namespace Exploration.Infrastructure.Persistence.Migrations
 {
     [DbContext(typeof(ExplorationDbContext))]
-    [Migration("20261229035006_ViseSezonaTacke")]
-    partial class ViseSezonaTacke
+    [Migration("20261229043922_DodataDostupnostIAlternativeTacaka")]
+    partial class DodataDostupnostIAlternativeTacaka
     {
         /// <inheritdoc />
         protected override void BuildTargetModel(ModelBuilder modelBuilder)
