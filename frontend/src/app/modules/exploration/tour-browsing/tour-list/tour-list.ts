@@ -13,8 +13,6 @@ import {
   PublishedTourSearchDto,
   TourDifficulty,
   TourPreferenceDto,
-  TourSort,
-  TransportMode,
 } from '../../api/exploration-api-types';
 import {
   ChosenDeparture,
@@ -23,23 +21,10 @@ import {
   withOffset,
 } from '../../tour-planning/plan-form/plan-form';
 import { PriceBeforeDiscount } from '../price-before-discount/price-before-discount';
-import { TourBrowsing } from '../tour-browsing';
+import { EMPTY_FILTERS, SearchArea, TourBrowsing } from '../tour-browsing';
 import { TourCard, difficultyLabels, transportLabels } from '../tour-card/tour-card';
 
 const PAGE_SIZE = 20;
-
-const EMPTY_FILTERS = {
-  name: '',
-  tags: '',
-  easy: false,
-  moderate: false,
-  hard: false,
-  transport: '' as TransportMode | '',
-  priceTo: null as number | null,
-  lengthTo: null as number | null,
-  onlyDiscounted: false,
-  sort: '' as TourSort | '',
-};
 
 // The search offers every way of travel, without minutes, because they differ from tour to tour.
 const DEPARTURE_TRANSPORTS: TransportOption[] = [
@@ -47,13 +32,6 @@ const DEPARTURE_TRANSPORTS: TransportOption[] = [
   { transport: 'Bicycle', minutes: null },
   { transport: 'Car', minutes: null },
 ];
-
-// The circle the server searches in, made from the part of the map the tourist chose.
-interface SearchArea {
-  latitude: number;
-  longitude: number;
-  radiusInKm: number;
-}
 
 // Find a tour: the list on the left and the map on the right show the same tours. Chips and
 // the sort apply at once; the two text fields apply on Enter, and the departure on
@@ -70,13 +48,14 @@ export class TourList {
   private readonly auth = inject(Auth);
   private readonly tourBrowsing = inject(TourBrowsing);
 
-  protected readonly filters = form(signal({ ...EMPTY_FILTERS }));
+  // The search itself is kept in the service, so it is still here after a visit to a tour.
+  protected readonly filters = form(this.tourBrowsing.filters);
+  private readonly appliedText = this.tourBrowsing.appliedText;
+  protected readonly departure = this.tourBrowsing.departure;
+  private readonly preferenceMode = this.tourBrowsing.preferenceMode;
+  protected readonly area = this.tourBrowsing.area;
+  private readonly pageState = this.tourBrowsing.pageState;
 
-  // The text fields as of the last Enter, so typing does not reload the list on every key.
-  private readonly appliedText = signal({ name: '', tags: '' });
-
-  // The departure from the last "Primeni"; its way of travel replaces every other one.
-  protected readonly departure = signal<ChosenDeparture | null>(null);
   protected readonly departureOpen = signal(false);
   protected readonly departureTransports = DEPARTURE_TRANSPORTS;
 
@@ -84,9 +63,6 @@ export class TourList {
   private readonly preference = httpResource<TourPreferenceDto | null>(
     () => '/api/exploration/preferences',
   );
-  // 'auto' follows the preference's own "open the search with my preferences" choice until the
-  // tourist turns the chip on or off.
-  private readonly preferenceMode = signal<'auto' | 'on' | 'off'>('auto');
   protected readonly savedPreference = computed(() =>
     this.preference.hasValue() ? this.preference.value() : null,
   );
@@ -114,9 +90,8 @@ export class TourList {
     return parts.join(', ');
   });
 
-  // The visible area after the tourist last moved the map, and the area the list is limited to.
+  // The visible area after the tourist last moved the map, and the one last searched.
   protected readonly view = signal<MapBounds | null>(null);
-  protected readonly area = signal<SearchArea | null>(null);
   private readonly areaView = signal<MapBounds | null>(null);
   protected readonly canSearchArea = computed(
     () => this.view() !== null && this.view() !== this.areaView(),
@@ -168,8 +143,6 @@ export class TourList {
     JSON.stringify({ ...this.criteria(), latitude: null, longitude: null, radiusInKm: null }),
   );
 
-  // A page belongs to one set of criteria; new criteria start again at page 1.
-  private readonly pageState = signal({ key: '', page: 1 });
   protected readonly page = computed(() =>
     this.pageState().key === JSON.stringify(this.criteria()) ? this.pageState().page : 1,
   );

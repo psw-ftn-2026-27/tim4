@@ -58,6 +58,7 @@
             <app-plan-form
               submitLabel="Primeni"
               [transportTimes]="departureTransports"
+              [initial]="departure()"
               [error]="departureError()"
               (planRequested)="applyDeparture($event)"
             />
@@ -148,7 +149,9 @@
         <!-- No visible label: the options say what they sort by, and a label makes the row taller. -->
         <div class="field sort">
           <select id="tour-sort" aria-label="Redosled" [formField]="filters.sort">
-            <option value="">Najnovije prvo</option>
+            <option value="">
+              {{ departure() === null ? 'Najnovije prvo' : 'Celovite prvo' }}
+            </option>
             <option value="DifficultyAscending">Težina, od najlakše</option>
             <option value="DifficultyDescending">Težina, od najteže</option>
             <option value="PriceAscending">Cena, od najniže</option>
@@ -285,7 +288,10 @@
                 >Pogledaj plan</a
               >
             } @else {
-              <a class="button button--primary" [routerLink]="['/exploration/tours', item.tour.id]"
+              <a
+                class="button button--primary"
+                [routerLink]="['/exploration/tours', item.tour.id]"
+                [queryParams]="departure()"
                 >Pogledaj</a
               >
             }

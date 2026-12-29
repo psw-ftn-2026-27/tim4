@@ -4,19 +4,20 @@ import { RouterLink } from '@angular/router';
 import { LocationMap, MapLocation } from '../../../../shared/map/location-map';
 import { formatDateTime, formatKm, formatMinutes } from '../../../../shared/util/format';
 import { serverMessage } from '../../../../shared/util/server-message';
-import {
-  StoryRating,
-  TourDetailsDto,
-  TourPlanDto,
-  TransportMode,
-} from '../../api/exploration-api-types';
+import { StoryRating, TourDetailsDto, TourPlanDto } from '../../api/exploration-api-types';
 import {
   missingLabels,
   ratingBadges,
   ratingLabels,
   transportLabels,
 } from '../../tour-browsing/tour-card/tour-card';
-import { ChosenDeparture, PlanForm, WEEKDAY_NAMES, withOffset } from '../plan-form/plan-form';
+import {
+  ChosenDeparture,
+  PlanForm,
+  WEEKDAY_NAMES,
+  departureFromAddress,
+  withOffset,
+} from '../plan-form/plan-form';
 import { StopList } from '../stop-list/stop-list';
 
 export const ratingMeanings: Record<StoryRating, string> = {
@@ -45,17 +46,9 @@ export class TourPlan {
     () => `/api/exploration/tours/${this.id()}`,
   );
 
-  // Null when the address has no departure, or one that was changed by hand into something else.
-  protected readonly searched = computed<ChosenDeparture | null>(() => {
-    const departure = this.departure() ?? '';
-    const transport = this.transport() ?? '';
-    const isDeparture =
-      /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(departure) &&
-      !Number.isNaN(new Date(departure).getTime());
-    return isDeparture && Object.hasOwn(transportLabels, transport)
-      ? { departure, transport: transport as TransportMode }
-      : null;
-  });
+  protected readonly searched = computed(() =>
+    departureFromAddress(this.departure(), this.transport()),
+  );
 
   // What the last submitted form asked for. Every submit sets a new object, so the plan is asked
   // for again even when the values are the same.

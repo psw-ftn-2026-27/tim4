@@ -1,7 +1,9 @@
 <article class="tour" [class.tour--active]="active()">
   <div class="tour__body">
     <h2 class="tour__name">
-      <a [routerLink]="['/exploration/tours', tour().id]">{{ tour().name }}</a>
+      <a [routerLink]="['/exploration/tours', tour().id]" [queryParams]="departure()">{{
+        tour().name
+      }}</a>
     </h2>
     <p class="tour__excerpt">{{ excerpt() }}</p>
     <p class="tour__facts">
@@ -17,7 +19,7 @@
       }
     </p>
     @if (missingText() !== '') {
-      <p class="meta">Nedostaje: {{ missingText() }}</p>
+      <p class="tour__missing">U izabranom terminu nedostaje: {{ missingText() }}</p>
     }
     <p class="tour__tags">
       @if (hasPin()) {
@@ -43,11 +45,18 @@
           >Pogledaj plan</a
         >
       } @else {
-        <a class="button" [routerLink]="['/exploration/tours', tour().id]">Pogledaj</a>
+        <a
+          class="button"
+          [routerLink]="['/exploration/tours', tour().id]"
+          [queryParams]="departure()"
+          >Pogledaj</a
+        >
       }
     } @else if (isOwn()) {
       <span class="badge badge--draft">✎ Vaša tura</span>
-      <a class="button" [routerLink]="['/exploration/tours', tour().id]">Pogledaj</a>
+      <a class="button" [routerLink]="['/exploration/tours', tour().id]" [queryParams]="departure()"
+        >Pogledaj</a
+      >
     } @else {
       <div class="tour__price">
         @if (discountPercent() !== null) {
@@ -64,7 +73,9 @@
           <span class="price">{{ price() }} EC</span>
         }
       </div>
-      <a class="button" [routerLink]="['/exploration/tours', tour().id]">Pogledaj</a>
+      <a class="button" [routerLink]="['/exploration/tours', tour().id]" [queryParams]="departure()"
+        >Pogledaj</a
+      >
     }
   </div>
 </article>

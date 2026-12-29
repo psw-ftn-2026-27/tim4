@@ -1,4 +1,4 @@
-<a class="back-link" [routerLink]="['/exploration/tours', id()]">← Tura</a>
+<a class="back-link" [routerLink]="['/exploration/tours', id()]" [queryParams]="chosen()">← Tura</a>
 
 @if (tour.error()) {
   <div class="state state--error" role="alert">
@@ -152,7 +152,9 @@
         }
         <p class="notice notice--muted">
           🔒 Ceo plan, sa spiskom tačaka i mapama, vidi se posle kupovine ture.
-          <a [routerLink]="['/exploration/tours', id()]">Otvori stranicu ture</a>
+          <a [routerLink]="['/exploration/tours', id()]" [queryParams]="chosen()"
+            >Otvori stranicu ture</a
+          >
         </p>
       </section>
     }

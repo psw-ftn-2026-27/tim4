@@ -133,6 +133,20 @@ function wholeNumber(value: number | null) {
     : { kind: 'whole', message: 'Unesite ceo broj.' };
 }
 
+// The departure an address carries: ?departure=2027-01-02T17:00&transport=Walking. Null when it has
+// none, or one that was changed by hand into something else.
+export function departureFromAddress(
+  departure: string | undefined,
+  transport: string | undefined,
+): ChosenDeparture | null {
+  const isDeparture =
+    /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(departure ?? '') &&
+    !Number.isNaN(new Date(departure!).getTime());
+  return isDeparture && Object.hasOwn(transportLabels, transport ?? '')
+    ? { departure: departure!, transport: transport as TransportMode }
+    : null;
+}
+
 // "2027-01-02T17:00" becomes "2027-01-02T17:00:00+01:00", with the browser's offset on that date,
 // which differs between summer and winter.
 export function withOffset(departure: string): string {

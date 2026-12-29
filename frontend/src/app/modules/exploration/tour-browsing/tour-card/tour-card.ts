@@ -51,11 +51,13 @@ export function missingLabels({ names, hiddenCount }: MissingKeyPointsDto): stri
   const last = hiddenCount % 10;
   const lastTwo = hiddenCount % 100;
   if (last === 1 && lastTwo !== 11) {
-    return [...names, `${hiddenCount} tačka koja se otkriva posle kupovine`];
+    return [...names, `${hiddenCount} sakrivena tačka (naziv se vidi posle kupovine)`];
   }
   const points =
-    last >= 2 && last <= 4 && (lastTwo < 12 || lastTwo > 14) ? 'tačke koje' : 'tačaka koje';
-  return [...names, `${hiddenCount} ${points} se otkrivaju posle kupovine`];
+    last >= 2 && last <= 4 && (lastTwo < 12 || lastTwo > 14)
+      ? 'sakrivene tačke'
+      : 'sakrivenih tačaka';
+  return [...names, `${hiddenCount} ${points} (nazivi se vide posle kupovine)`];
 }
 
 // One tour in the list beside the map: what it is on the left, and on the right what it is to

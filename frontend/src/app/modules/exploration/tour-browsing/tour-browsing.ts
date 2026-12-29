@@ -1,16 +1,56 @@
 import { HttpClient } from '@angular/common/http';
-import { Injectable, inject } from '@angular/core';
+import { Injectable, inject, signal } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import { BarRefresh } from '../../../shared/bar/bar-refresh';
-import { RecordLocationSearchDto, StartTourDto } from '../api/exploration-api-types';
+import {
+  RecordLocationSearchDto,
+  StartTourDto,
+  TourSort,
+  TransportMode,
+} from '../api/exploration-api-types';
+import { ChosenDeparture } from '../tour-planning/plan-form/plan-form';
 
 const BASE_URL = '/api/exploration/location-searches';
 const TOUR_EXECUTIONS_URL = '/api/exploration/tour-executions';
+
+export const EMPTY_FILTERS = {
+  name: '',
+  tags: '',
+  easy: false,
+  moderate: false,
+  hard: false,
+  transport: '' as TransportMode | '',
+  priceTo: null as number | null,
+  lengthTo: null as number | null,
+  onlyDiscounted: false,
+  sort: '' as TourSort | '',
+};
+
+// The circle the server searches in, made from the part of the map the tourist chose.
+export interface SearchArea {
+  latitude: number;
+  longitude: number;
+  radiusInKm: number;
+}
 
 @Injectable({ providedIn: 'root' })
 export class TourBrowsing {
   private readonly http = inject(HttpClient);
   private readonly barRefresh = inject(BarRefresh);
+
+  // The search of the tour list. It lives here and not in the page, so the tourist who opens a
+  // tour and comes back finds the same search.
+  readonly filters = signal({ ...EMPTY_FILTERS });
+  // The text fields as of the last Enter, so typing does not reload the list on every key.
+  readonly appliedText = signal({ name: '', tags: '' });
+  // The departure from the last "Primeni"; its way of travel replaces every other one.
+  readonly departure = signal<ChosenDeparture | null>(null);
+  // 'auto' follows the preference's own "open the search with my preferences" choice until the
+  // tourist turns the chip on or off.
+  readonly preferenceMode = signal<'auto' | 'on' | 'off'>('auto');
+  readonly area = signal<SearchArea | null>(null);
+  // A page belongs to one set of criteria; new criteria start again at page 1.
+  readonly pageState = signal({ key: '', page: 1 });
 
   async recordLocationSearch(dto: RecordLocationSearchDto): Promise<void> {
     await firstValueFrom(this.http.post<void>(BASE_URL, dto));
