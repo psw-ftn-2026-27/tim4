@@ -106,6 +106,7 @@ public static class PaymentModuleExtensions
         services.AddScoped<CartRepricingService>();
         services.AddScoped<IJobHandler, DiscountStartHandler>();
         services.AddScoped<IJobHandler, DiscountEndHandler>();
+        services.AddScoped<IJobHandler, GiftCardExpirationReminderHandler>();
         services.AddScoped<IPriceAlertListRepository, PriceAlertListRepository>();
         services.AddScoped<IPriceAlertListReadRepository, PriceAlertListReadRepository>();
         services.AddScoped<IPriceHistoryEntryRepository, PriceHistoryEntryRepository>();
