@@ -528,26 +528,6 @@ namespace Exploration.Infrastructure.Persistence.Migrations
 
             modelBuilder.Entity("Exploration.Domain.Tours.Tour", b =>
                 {
-                    b.OwnsOne("Exploration.Domain.LocationSearchRecords.SearchZone", "SourceZone", b1 =>
-                        {
-                            b1.Property<Guid>("TourId");
-
-                            b1.Property<int>("Column");
-
-                            b1.Property<int>("Row");
-
-                            b1.HasKey("TourId");
-
-                            b1.ToTable("Tours", "exploration");
-
-                            b1
-                                .ToJson("SourceZone")
-                                .HasColumnType("jsonb");
-
-                            b1.WithOwner()
-                                .HasForeignKey("TourId");
-                        });
-
                     b.OwnsMany("Exploration.Domain.Tours.KeyPoint", "KeyPoints", b1 =>
                         {
                             b1.Property<Guid>("TourId");
@@ -729,8 +709,6 @@ namespace Exploration.Infrastructure.Persistence.Migrations
 
                     b.Navigation("RecommendedGroupSize")
                         .IsRequired();
-
-                    b.Navigation("SourceZone");
 
                     b.Navigation("TransportTimes");
                 });
