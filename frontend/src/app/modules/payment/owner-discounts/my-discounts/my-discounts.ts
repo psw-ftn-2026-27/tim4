@@ -150,10 +150,6 @@ export class MyDiscounts {
 
   protected readonly statusLabels = DISCOUNT_STATUS_LABELS;
 
-  protected productNames(discount: OwnerDiscountDto): string {
-    return discount.products.map((product) => product.name).join(', ');
-  }
-
   // Midnight without a time zone is local time, so the day stays the same in every zone.
   protected formatDay(day: string): string {
     return formatDate(`${day}T00:00`);

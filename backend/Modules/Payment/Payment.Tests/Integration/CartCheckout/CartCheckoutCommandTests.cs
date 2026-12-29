@@ -8,6 +8,7 @@ using Payment.Domain.Wallets;
 using Payment.Infrastructure.Persistence;
 using Payment.Tests.Integration.Seeds;
 using Shared.Tests;
+using Payment.Domain.PriceAlertLists;
 using Xunit;
 
 namespace Payment.Tests.Integration.CartCheckout;
@@ -671,5 +672,22 @@ public sealed class CartCheckoutCommandTests : BaseIntegrationTest
         var response = await client.SendAsync(request);
 
         response.StatusCode.Should().Be(administrator ? HttpStatusCode.Forbidden : HttpStatusCode.Unauthorized);
+    }
+
+    [Fact]
+    public async Task Buying_a_product_ends_the_buyers_price_alert_for_it()
+    {
+        var client = Factory.CreateClientFor(PurchaseSeed.RefundedBuyer, "explorer");
+        var cart = ShoppingCartSeed.Repurchase;
+
+        var response = await client.PostAsJsonAsync($"/api/payment/cart/checkouts/{cart.CheckoutId}/confirm",
+            new ConfirmCheckoutDto(cart.TotalToPay));
+
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+        using var context = Factory.CreateContext<PaymentDbContext>();
+        var list = await context.PriceAlertLists.Include(list => list.Alerts)
+            .SingleAsync(list => list.Id == PriceAlertListSeed.WatchingRepurchasedOffer.Id);
+        list.Alerts.Single(alert => alert.Id == PriceAlertListSeed.RepurchasedOfferBelowPrice.Id).Status
+            .Should().Be(PriceAlertStatus.EndedByPurchase);
     }
 }

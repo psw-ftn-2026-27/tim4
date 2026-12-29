@@ -142,6 +142,9 @@
                 @if (keyPoint.secret) {
                   <p class="meta">🔑 {{ keyPoint.secret }}</p>
                 }
+                <p>
+                  <span class="badge badge--muted">{{ markLabel(keyPoint.isSecondary) }}</span>
+                </p>
                 <p class="meta">
                   {{
                     keyPoint.isVisibleWithoutPurchase ? 'Vidljiva i pre kupovine' : 'Posle kupovine'
@@ -212,7 +215,31 @@
                       ]"
                       >Priča</a
                     >
+                    <a
+                      class="button"
+                      [routerLink]="[
+                        '/exploration/mine',
+                        tour.id,
+                        'key-points',
+                        keyPoint.id,
+                        'alternatives',
+                      ]"
+                      >Alternative</a
+                    >
                     @if (isDraft()) {
+                      <button
+                        class="quiet"
+                        type="button"
+                        [disabled]="
+                          pending() ||
+                          formOpen() ||
+                          removedKeyPoint() !== null ||
+                          challengeKeyPoint() !== null
+                        "
+                        (click)="changeMark(keyPoint)"
+                      >
+                        {{ keyPoint.isSecondary ? 'Označi kao ključnu' : 'Označi kao sporednu' }}
+                      </button>
                       <button
                         class="quiet"
                         type="button"

@@ -147,6 +147,19 @@
   font-size: var(--font-size-md);
 }
 
+.panel__price-row {
+  align-items: center;
+  display: flex;
+  gap: var(--space-3);
+  justify-content: space-between;
+}
+
+.panel__watch {
+  flex-shrink: 0;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
 .panel__main {
   text-align: center;
   text-decoration: none;

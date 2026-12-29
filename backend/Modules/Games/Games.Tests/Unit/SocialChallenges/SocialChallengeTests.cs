@@ -7,12 +7,18 @@ namespace Games.Tests.Unit.SocialChallenges;
 
 public sealed class SocialChallengeTests
 {
-    [Fact]
-    public void New_challenge_is_a_draft()
+    [Theory]
+    [InlineData(1)]
+    [InlineData(499)]
+    [InlineData(500)]
+    public void New_challenge_is_a_draft_with_the_supplied_completion_message(int length)
     {
-        var challenge = CreateChallenge();
+        var message = new string('č', length);
+
+        var challenge = CreateChallenge(message);
 
         challenge.Status.Should().Be(SocialChallengeStatus.Draft);
+        challenge.CompletionMessage.Should().Be(message);
     }
 
     [Fact]
@@ -54,6 +60,25 @@ public sealed class SocialChallengeTests
             CompletionMessage = "Bravo!",
             Status = SocialChallengeStatus.Draft
         });
+    }
+
+    [Theory]
+    [InlineData(1, 20, 50, 10)]
+    [InlineData(3, 0, 50, 10)]
+    [InlineData(3, 20, 0, 10)]
+    [InlineData(3, 20, 50, 0)]
+    [InlineData(3, 20, 50, 501)]
+    public void A_draft_keeps_its_details_when_an_update_is_invalid(
+        int participants, int range, int xp, int messageLength)
+    {
+        var challenge = CreateChallenge();
+        var message = new string('č', messageLength);
+
+        var update = () => challenge.UpdateDetails("Susret", challenge.ActivityTime, participants, range, xp, message, 45, 19);
+
+        update.Should().Throw<DomainException>();
+        challenge.Name.Should().Be("Večernji susret");
+        challenge.CompletionMessage.Should().Be("Uspeli ste!");
     }
 
     [Fact]
@@ -175,9 +200,9 @@ public sealed class SocialChallengeTests
         delete.Should().NotThrow();
     }
 
-    private static SocialChallenge CreateChallenge()
+    private static SocialChallenge CreateChallenge(string completionMessage = "Uspeli ste!")
     {
         return new SocialChallenge("Večernji susret",
-            new ActivityTime(new TimeOnly(18, 0), new TimeOnly(20, 0)), 3, 20, 50, "Uspeli ste!", 45.25, 19.85);
+            new ActivityTime(new TimeOnly(18, 0), new TimeOnly(20, 0)), 3, 20, 50, completionMessage, 45.25, 19.85);
     }
 }

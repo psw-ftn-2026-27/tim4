@@ -2,12 +2,11 @@ import { httpResource } from '@angular/common/http';
 import { Component, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { PageResult } from '../../../../shared/api/page-result';
-import { serverMessage } from '../../../../shared/util/server-message';
 import { LocationChallengeDto } from '../../api/games-api-types';
 import { AdminTabs } from '../../quiz-authoring/admin-tabs/admin-tabs';
 
 import { STATUS_LABELS } from '../../quiz-authoring/challenge-list/challenge-list';
-import { LocationChallengeAuthoring } from '../location-challenge-authoring';
+import { challengeMessage, LocationChallengeAuthoring } from '../location-challenge-authoring';
 
 @Component({
   imports: [AdminTabs, RouterLink],
@@ -24,7 +23,7 @@ export class LocationChallengeList {
   protected readonly confirmation = signal<{ id: string; action: 'archive' | 'delete' } | null>(
     null,
   );
-  protected readonly page = signal(1);
+  protected readonly page = signal(this.authoring.takeReturnPage());
   protected readonly pageSize = 20;
   protected readonly challenges = httpResource<PageResult<LocationChallengeDto>>(
     () => `/api/games/location-challenges?page=${this.page()}&pageSize=${this.pageSize}`,
@@ -32,6 +31,16 @@ export class LocationChallengeList {
   protected readonly pageCount = computed(() =>
     Math.max(1, Math.ceil((this.challenges.value()?.totalCount ?? 0) / this.pageSize)),
   );
+
+  protected rememberPage(): void {
+    this.authoring.returnPage.set(this.page());
+  }
+
+  protected changePage(page: number): void {
+    this.confirmation.set(null);
+    this.error.set(null);
+    this.page.set(page);
+  }
 
   protected async runAction(
     id: string,
@@ -63,7 +72,7 @@ export class LocationChallengeList {
         this.challenges.reload();
       }
     } catch (failure) {
-      this.error.set({ id, message: serverMessage(failure, 'Radnja nije uspela.') });
+      this.error.set({ id, message: challengeMessage(failure, 'Radnja nije uspela.') });
     } finally {
       this.pending.set(false);
     }

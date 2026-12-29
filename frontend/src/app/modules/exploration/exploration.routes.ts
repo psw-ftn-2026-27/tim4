@@ -2,6 +2,7 @@ import { Routes } from '@angular/router';
 import { ChallengeAnalytics } from './tour-authoring/challenge-analytics/challenge-analytics';
 import { CreateTour } from './tour-authoring/create-tour/create-tour';
 import { DetailMarking } from './tour-authoring/detail-marking/detail-marking';
+import { KeyPointAlternatives } from './tour-authoring/key-point-alternatives/key-point-alternatives';
 import { ListeningAnalytics } from './tour-authoring/listening-analytics/listening-analytics';
 import { MyTours } from './tour-authoring/my-tours/my-tours';
 import { NarrationCompare } from './tour-authoring/narration-compare/narration-compare';
@@ -9,6 +10,7 @@ import { NarrationStudio } from './tour-authoring/narration-studio/narration-stu
 import { NarrationTakes } from './tour-authoring/narration-takes/narration-takes';
 import { NarrationTrim } from './tour-authoring/narration-trim/narration-trim';
 import { SearchAnalytics } from './tour-authoring/search-analytics/search-analytics';
+import { TourAvailability } from './tour-authoring/tour-availability/tour-availability';
 import { TourEditor } from './tour-authoring/tour-editor/tour-editor';
 import { TourKeyPoints } from './tour-authoring/tour-key-points/tour-key-points';
 import { TourPublish } from './tour-authoring/tour-publish/tour-publish';
@@ -53,11 +55,21 @@ export const explorationRoutes: Routes = [
     canActivate: [requireRole('explorer')],
   },
   {
+    path: 'mine/:id/key-points/:keyPointId/alternatives',
+    component: KeyPointAlternatives,
+    canActivate: [requireRole('explorer')],
+  },
+  {
     path: 'mine/:id/listening',
     component: ListeningAnalytics,
     canActivate: [requireRole('explorer')],
   },
   { path: 'mine/:id/times', component: TourTimes, canActivate: [requireRole('explorer')] },
+  {
+    path: 'mine/:id/availability',
+    component: TourAvailability,
+    canActivate: [requireRole('explorer')],
+  },
   { path: 'mine/:id/publish', component: TourPublish, canActivate: [requireRole('explorer')] },
   {
     path: 'mine/:id/analytics',

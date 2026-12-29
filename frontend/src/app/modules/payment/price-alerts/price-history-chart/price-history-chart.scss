@@ -1,0 +1,89 @@
+.chart {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: 0;
+}
+
+.chart p {
+  margin: 0;
+}
+
+.chart__svg {
+  display: block;
+  height: auto;
+  width: 100%;
+}
+
+.chart__discount {
+  fill: var(--color-ec-bg);
+}
+
+.chart__axis {
+  stroke: var(--color-border);
+  stroke-width: 1;
+}
+
+.chart__grid {
+  stroke: var(--color-border);
+  stroke-dasharray: 2 4;
+  stroke-width: 1;
+}
+
+.chart__today {
+  fill: var(--color-accent);
+  stroke: var(--color-surface);
+  stroke-width: 2;
+}
+
+.chart__target {
+  stroke: var(--color-danger);
+  stroke-dasharray: 6 4;
+  stroke-width: 1.5;
+}
+
+.chart__price {
+  fill: none;
+  stroke: var(--color-accent);
+  stroke-width: 2.5;
+}
+
+.chart__label {
+  fill: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}
+
+.chart__legend {
+  color: var(--color-text-muted);
+  display: flex;
+  flex-wrap: wrap;
+  font-size: var(--font-size-sm);
+  gap: var(--space-2) var(--space-4);
+}
+
+.chart__key {
+  align-items: center;
+  display: inline-flex;
+  gap: var(--space-2);
+}
+
+.chart__key::before {
+  content: '';
+  display: inline-block;
+  height: var(--space-1);
+  width: var(--space-4);
+}
+
+.chart__key--price::before {
+  background: var(--color-accent);
+}
+
+.chart__key--target::before {
+  border-top: 1px dashed var(--color-danger);
+}
+
+.chart__key--discount::before {
+  background: var(--color-ec-bg);
+  border: 1px solid var(--color-ec-text);
+  height: var(--space-3);
+}

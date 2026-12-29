@@ -5,10 +5,13 @@ import { Analytics } from '../../../shared/analytics/analytics';
 import {
   AddNarrationTakeDto,
   AttachChallengeDto,
+  AvailabilityDto,
   CreateTourDto,
   GenerateNarrationTakeDto,
   KeyPointDetailsDto,
+  MoveAlternativeDto,
   PublishTourDto,
+  SaveAlternativeDto,
   SaveKeyPointDetailDto,
   TourDto,
   TransportTimeDto,
@@ -111,6 +114,90 @@ export class TourAuthoring {
   async removeKeyPointDetail(tourId: string, keyPointId: string, detailId: string): Promise<void> {
     await firstValueFrom(
       this.http.delete<void>(`${BASE_URL}/${tourId}/key-points/${keyPointId}/details/${detailId}`),
+    );
+  }
+
+  // Replaces all the conditions of the key point with the given ones.
+  async changeAvailability(
+    tourId: string,
+    keyPointId: string,
+    dto: AvailabilityDto,
+  ): Promise<void> {
+    await firstValueFrom(
+      this.http.put<void>(`${BASE_URL}/${tourId}/key-points/${keyPointId}/availability`, dto),
+    );
+  }
+
+  async changeAlternativeAvailability(
+    tourId: string,
+    keyPointId: string,
+    alternativeId: string,
+    dto: AvailabilityDto,
+  ): Promise<void> {
+    await firstValueFrom(
+      this.http.put<void>(
+        `${BASE_URL}/${tourId}/key-points/${keyPointId}/alternatives/${alternativeId}/availability`,
+        dto,
+      ),
+    );
+  }
+
+  async markAsSecondary(tourId: string, keyPointId: string): Promise<void> {
+    await firstValueFrom(
+      this.http.post<void>(`${BASE_URL}/${tourId}/key-points/${keyPointId}/mark-as-secondary`, {}),
+    );
+  }
+
+  async markAsEssential(tourId: string, keyPointId: string): Promise<void> {
+    await firstValueFrom(
+      this.http.post<void>(`${BASE_URL}/${tourId}/key-points/${keyPointId}/mark-as-essential`, {}),
+    );
+  }
+
+  async addAlternative(tourId: string, keyPointId: string, dto: SaveAlternativeDto): Promise<void> {
+    await firstValueFrom(
+      this.http.post<void>(`${BASE_URL}/${tourId}/key-points/${keyPointId}/alternatives`, dto),
+    );
+  }
+
+  async changeAlternative(
+    tourId: string,
+    keyPointId: string,
+    alternativeId: string,
+    dto: SaveAlternativeDto,
+  ): Promise<void> {
+    await firstValueFrom(
+      this.http.put<void>(
+        `${BASE_URL}/${tourId}/key-points/${keyPointId}/alternatives/${alternativeId}`,
+        dto,
+      ),
+    );
+  }
+
+  // The position is counted from 1, the highest priority.
+  async moveAlternative(
+    tourId: string,
+    keyPointId: string,
+    alternativeId: string,
+    dto: MoveAlternativeDto,
+  ): Promise<void> {
+    await firstValueFrom(
+      this.http.put<void>(
+        `${BASE_URL}/${tourId}/key-points/${keyPointId}/alternatives/${alternativeId}/position`,
+        dto,
+      ),
+    );
+  }
+
+  async removeAlternative(
+    tourId: string,
+    keyPointId: string,
+    alternativeId: string,
+  ): Promise<void> {
+    await firstValueFrom(
+      this.http.delete<void>(
+        `${BASE_URL}/${tourId}/key-points/${keyPointId}/alternatives/${alternativeId}`,
+      ),
     );
   }
 

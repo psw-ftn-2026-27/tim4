@@ -1,0 +1,32 @@
+.availability-form {
+  border-color: var(--color-accent);
+}
+
+h2,
+p {
+  margin: 0;
+}
+
+.season {
+  align-items: start;
+  display: grid;
+  gap: var(--space-3);
+  grid-template-columns: repeat(4, minmax(0, 1fr)) auto;
+}
+
+// The button lines up with the inputs, under the height of their labels.
+.season__remove {
+  margin-top: calc(1.5 * var(--font-size-sm) + var(--space-1));
+}
+
+.season__error {
+  grid-column: 1 / -1;
+}
+
+// One day with its hours: three equal columns, so the fields of all the rows line up.
+.period {
+  align-items: start;
+  display: grid;
+  gap: var(--space-3);
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}

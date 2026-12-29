@@ -3,6 +3,7 @@ import { Component, computed, inject, input, signal } from '@angular/core';
 import { FormField, form, required } from '@angular/forms/signals';
 import { RouterLink } from '@angular/router';
 import { ImageUpload } from '../../../../shared/image-upload/image-upload';
+import { markLabel } from '../availability-row/availability-row';
 import { EditorSteps } from '../editor-steps/editor-steps';
 import {
   LocationMap,
@@ -94,6 +95,7 @@ export class TourKeyPoints {
   protected readonly challengeError = signal<string | null>(null);
   protected readonly challengeKindLabels = challengeKindLabels;
   protected readonly formatKm = formatKm;
+  protected readonly markLabel = markLabel;
 
   protected readonly image = signal<File | null>(null);
   protected readonly pending = signal(false);
@@ -271,6 +273,27 @@ export class TourKeyPoints {
       this.keyPoints.reload();
     } catch (failure) {
       this.error.set(serverMessage(failure, 'Izazov nije moguće ukloniti.'));
+    } finally {
+      this.pending.set(false);
+    }
+  }
+
+  // An essential key point becomes secondary, and a secondary one essential.
+  protected async changeMark(keyPoint: KeyPointDto): Promise<void> {
+    this.pending.set(true);
+    this.error.set(null);
+    this.notice.set(null);
+    try {
+      if (keyPoint.isSecondary) {
+        await this.tourAuthoring.markAsEssential(this.id(), keyPoint.id);
+        this.notice.set(`Tačka „${keyPoint.name}“ je označena kao ključna.`);
+      } else {
+        await this.tourAuthoring.markAsSecondary(this.id(), keyPoint.id);
+        this.notice.set(`Tačka „${keyPoint.name}“ je označena kao sporedna.`);
+      }
+      this.keyPoints.reload();
+    } catch (failure) {
+      this.error.set(serverMessage(failure, 'Oznaku tačke nije moguće promeniti.'));
     } finally {
       this.pending.set(false);
     }

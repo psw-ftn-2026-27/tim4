@@ -71,6 +71,33 @@ public class KeyPointAuthoringQueryTests : BaseIntegrationTest
     }
 
     [Fact]
+    public async Task Author_sees_which_key_points_are_secondary()
+    {
+        var client = Factory.CreateClientFor(WellKnownUsers.Explorer, "explorer");
+        var tour = TourSeed.DraftWithAlternatives;
+
+        var response = await client.GetAsync($"/api/exploration/tours/mine/{tour.Id}/key-points");
+
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+        var keyPoints = (await response.Content.ReadFromJsonAsync<List<KeyPointDto>>(JsonOptions))!;
+        keyPoints.Select(point => point.IsSecondary).Should().Equal(tour.KeyPoints.Select(point => point.IsSecondary));
+    }
+
+    [Fact]
+    public async Task Key_points_stored_before_marks_existed_are_shown_as_essential()
+    {
+        var client = Factory.CreateClientFor(WellKnownUsers.Explorer, "explorer");
+        var tour = TourSeed.DraftWithAlternatives;
+        RemoveStoredAvailabilityMarksAndAlternativesOfKeyPoints(tour.Id);
+
+        var response = await client.GetAsync($"/api/exploration/tours/mine/{tour.Id}/key-points");
+
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+        var keyPoints = (await response.Content.ReadFromJsonAsync<List<KeyPointDto>>(JsonOptions))!;
+        keyPoints.Select(point => point.IsSecondary).Should().AllBeEquivalentTo(false);
+    }
+
+    [Fact]
     public async Task Key_point_stored_before_details_existed_is_shown_with_an_empty_list_of_details()
     {
         var client = Factory.CreateClientFor(WellKnownUsers.Explorer, "explorer");

@@ -11,6 +11,12 @@ public sealed class KeyPoint : Entity
     // key point leaves this field null. Every member below treats null as an empty list.
     private List<KeyPointDetail>? _details = [];
 
+    // Null for a key point stored before alternatives existed, for the same reason as _details.
+    private List<AlternativeKeyPoint>? _alternatives = [];
+
+    // Null until conditions are entered, so also for a key point stored before availability existed.
+    private Availability? _availability;
+
     public string Name { get; private set; }
     public string Description { get; private set; }
     public string ImageAddress { get; private set; }
@@ -20,6 +26,14 @@ public sealed class KeyPoint : Entity
 
     // At most one challenge from Games, whose completion earns the key point's story.
     public KeyPointChallenge? Challenge { get; private set; }
+
+    // A key point is essential to the story until the author marks it as secondary.
+    public bool IsSecondary { get; private set; }
+
+    public Availability Availability => _availability ?? new Availability([], [], false);
+
+    // In order of priority: the place in this list is the priority.
+    public IReadOnlyList<AlternativeKeyPoint> Alternatives => _alternatives ?? [];
 
     // A detail's number is its place in this list, so removing one leaves no gap.
     public IReadOnlyList<KeyPointDetail> Details => _details ?? [];
@@ -110,6 +124,51 @@ public sealed class KeyPoint : Entity
     {
         Challenge = null;
     }
+
+    internal void ChangeAvailability(Availability availability)
+    {
+        _availability = availability;
+    }
+
+    internal void MarkAsSecondary()
+    {
+        IsSecondary = true;
+    }
+
+    internal void MarkAsEssential()
+    {
+        IsSecondary = false;
+    }
+
+    internal void AddAlternative(string name, Location location, string story)
+    {
+        _alternatives ??= [];
+        _alternatives.Add(new AlternativeKeyPoint(name, location, story));
+    }
+
+    // The position is counted from 1, the highest priority.
+    internal void MoveAlternative(Guid alternativeId, int position)
+    {
+        var alternative = GetAlternative(alternativeId);
+        if (position < 1 || position > Alternatives.Count)
+        {
+            throw new DomainException($"Mesto alternative mora biti između 1 i {Alternatives.Count}.");
+        }
+
+        // A copy goes to the new place, because EF Core does not store a change that is only a new
+        // order of the same objects.
+        _alternatives!.Remove(alternative);
+        _alternatives.Insert(position - 1, alternative.Copy());
+    }
+
+    internal void RemoveAlternative(Guid alternativeId)
+    {
+        _alternatives?.Remove(GetAlternative(alternativeId));
+    }
+
+    internal AlternativeKeyPoint GetAlternative(Guid alternativeId) =>
+        Alternatives.SingleOrDefault(alternative => alternative.Id == alternativeId)
+        ?? throw new NotFoundException("The alternative does not exist.");
 
     private KeyPointDetail GetDetail(Guid detailId) =>
         Details.SingleOrDefault(detail => detail.Id == detailId)

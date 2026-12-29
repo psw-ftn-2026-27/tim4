@@ -6,6 +6,8 @@ using Payment.Infrastructure.Persistence;
 using Payment.Tests.Integration.Seeds;
 using Shared.Domain.Exceptions;
 using Shared.Tests;
+using Payment.Domain.PriceAlertLists;
+using Payment.Domain.PriceHistory;
 using Xunit;
 
 namespace Payment.Tests.Integration.ProductOffering;
@@ -170,5 +172,31 @@ public sealed class ProductOfferingCommandTests : BaseIntegrationTest
         using var assertContext = Factory.CreateContext<PaymentDbContext>();
         assertContext.Products.Count().Should().Be(previousCount);
         assertContext.Products.Any(product => product.EntityId == request.EntityId).Should().BeFalse();
+    }
+
+    [Fact]
+    public async Task An_owner_lowers_the_price_below_a_target_so_the_alert_ends_and_the_history_gets_an_entry()
+    {
+        using var scope = Factory.Services.CreateScope();
+        var api = scope.ServiceProvider.GetRequiredService<IPaymentApi>();
+        var product = ProductSeed.DiscountOffer;
+        int historyBefore;
+        using (var arrangeContext = Factory.CreateContext<PaymentDbContext>())
+        {
+            historyBefore = await arrangeContext.PriceHistoryEntries.CountAsync(entry => entry.ProductId == product.Id);
+        }
+
+        await api.UpdateProductPriceAsync(product.EntityId, product.OwnerId, 25);
+
+        using var context = Factory.CreateContext<PaymentDbContext>();
+        var list = await context.PriceAlertLists.Include(list => list.Alerts)
+            .SingleAsync(list => list.Id == PriceAlertListSeed.WatchingDiscountOffer.Id);
+        var alert = list.Alerts.Single(alert => alert.Id == PriceAlertListSeed.DiscountOfferBelowPrice.Id);
+        alert.Status.Should().Be(PriceAlertStatus.TriggeredByPriceDrop);
+        alert.NotifiedAt.Should().NotBeNull();
+        var history = await context.PriceHistoryEntries.Where(entry => entry.ProductId == product.Id).ToListAsync();
+        history.Should().HaveCount(historyBefore + 1);
+        history.Should().ContainSingle(entry => entry.Reason == PriceChangeReason.RegularPriceChanged
+            && entry.RegularPrice == 25 && entry.EffectivePrice == 25);
     }
 }

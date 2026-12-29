@@ -125,7 +125,9 @@
           <a [routerLink]="['/exploration/tours', active.tourId]">Opis ture</a>
           @if (confirmingAbandon()) {
             <div class="confirm">
-              <p>Napuštena tura ne može da se nastavi. Otkrivene tajne ostaju zapisane.</p>
+              <p>
+                Napuštenu turu možete da nastavite u roku od 7 dana, sa stranice „Moja putovanja”.
+              </p>
               <button
                 class="button button--danger"
                 type="button"

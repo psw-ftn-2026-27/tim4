@@ -39,7 +39,7 @@
           />
           @if (challengeForm.xpReward().dirty() || challengeForm.xpReward().touched()) {
             @for (error of challengeForm.xpReward().errors(); track error.kind) {
-              <p class="error">{{ error.message }}</p>
+              <p class="error">{{ error.kind === 'parse' ? 'Unesite broj.' : error.message }}</p>
             }
           }
         </div>
@@ -78,12 +78,18 @@
           </fieldset>
         }
 
-        @if (error(); as message) {
+        <p class="meta">
+          Fotografije ukupno zauzimaju {{ photoSize() }} MiB.
+          Fotografije i ostali podaci zajedno mogu zauzeti najviše 6 MiB.
+        </p>
+        @if (tooLarge()) {
+          <p class="error" role="alert">Izaberite manje fotografije ili uklonite neku tačku.</p>
+        } @else if (error(); as message) {
           <p class="state state--error" role="alert">{{ message }}</p>
         }
         <div class="form-actions">
           <button class="button" type="button" (click)="addPoint()">Dodaj tačku</button>
-          <button class="button button--primary" type="submit">Sačuvaj</button>
+          <button class="button button--primary" type="submit" [disabled]="tooLarge()">Sačuvaj</button>
         </div>
       </fieldset>
     </form>

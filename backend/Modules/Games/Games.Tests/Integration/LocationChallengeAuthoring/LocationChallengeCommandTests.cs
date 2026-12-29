@@ -5,6 +5,8 @@ using FluentAssertions;
 using Games.Domain.LocationChallenges;
 using Games.Infrastructure.Persistence;
 using Games.Tests.Integration.Seeds;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
 using Shared.Tests;
 using Xunit;
 
@@ -148,12 +150,16 @@ public sealed class LocationChallengeCommandTests : BaseIntegrationTest
     {
         var challenge = archived ? LocationChallengeSeed.ArchivedChallenge : LocationChallengeSeed.SinglePointChallenge;
         using var client = Factory.CreateClientFor(WellKnownUsers.Administrator, "administrator");
+        var folder = Factory.Services.GetRequiredService<IConfiguration>()["ImageStorage:Folder"]!;
+        var photo = Path.Combine(folder, Path.GetFileName(challenge.HiddenLocations.Single().ImageAddress));
+        await File.WriteAllBytesAsync(photo, Convert.FromBase64String(CleanPng));
 
         using var response = await client.DeleteAsync($"{Address}/{challenge.Id}");
 
         response.StatusCode.Should().Be(expected);
         using var context = Factory.CreateContext<GamesDbContext>();
         context.LocationChallenges.Any(item => item.Id == challenge.Id).Should().Be(!archived);
+        File.Exists(photo).Should().Be(!archived);
     }
 
     private static MultipartFormDataContent CreateForm(
