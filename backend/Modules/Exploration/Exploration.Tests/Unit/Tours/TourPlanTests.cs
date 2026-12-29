@@ -40,6 +40,21 @@ public class TourPlanTests
         plan.Stops[0].IsVisited.Should().Be(expected is null);
     }
 
+    // A calculated arrival can miss the whole minute by a fraction of a second.
+    [Theory]
+    [InlineData(1, "11:00")]
+    [InlineData(2, "11:30")]
+    public void Later_key_point_reached_in_the_minute_it_opens_is_kept(int index, string opening)
+    {
+        var tour = CreateTour([], false);
+        tour.ChangeAvailability(tour.KeyPoints[index].Id, new Availability(
+            [], [new OpeningHours(DayOfWeek.Saturday, TimeOnly.Parse(opening, CultureInfo.InvariantCulture), new TimeOnly(17, 0))], false));
+
+        var plan = tour.PlanFor(Departure, TransportMode.Walking, Now);
+
+        plan.Stops[index].Outcome.Should().Be(PlannedStopOutcome.Kept, "arrival {0:O}", plan.Stops[index].Arrival);
+    }
+
     // The museum is open when the tourist would reach the closed key point at 11:00, but it is farther
     // away, so the tourist would reach it only at 12:00, too close to its closing.
     [Fact]
@@ -97,8 +112,10 @@ public class TourPlanTests
 
     [Theory]
     [InlineData("2026-07-04T09:59", TransportMode.Walking)]
+    [InlineData("2031-07-04T10:01", TransportMode.Walking)]
+    [InlineData("9999-12-31T23:30", TransportMode.Walking)]
     [InlineData("2026-07-04T10:00", TransportMode.Car)]
-    public void Plan_cannot_be_made_for_a_past_departure_or_a_transport_without_a_time(string departure, TransportMode transport)
+    public void Plan_cannot_be_made_for_a_past_or_too_distant_departure_or_a_transport_without_a_time(string departure, TransportMode transport)
     {
         var tour = CreateTour([], false);
 

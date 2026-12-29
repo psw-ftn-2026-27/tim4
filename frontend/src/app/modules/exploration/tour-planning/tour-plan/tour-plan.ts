@@ -64,7 +64,7 @@ export class TourPlan {
     this.plan.hasValue() ? this.plan.value().details : null,
   );
 
-  // "Plan za 02.01.2027. 17:00", and under it "subota · 5:00 PM · peške"
+  // "Plan za 02.01.2027. 17:00", and under it "subota · peške"
   protected readonly heading = computed(() => {
     const chosen = this.chosen();
     if (chosen === null) {
@@ -75,7 +75,6 @@ export class TourPlan {
       title: `Plan za ${formatDateTime(departure)}`,
       facts: [
         WEEKDAY_NAMES[new Date(departure).getDay()],
-        twelveHourTime(departure),
         transportLabels[transport].toLowerCase(),
       ],
     };
@@ -142,12 +141,6 @@ export class TourPlan {
     this.newLength.set(null);
     this.chosen.set(chosen);
   }
-}
-
-// "5:00 PM", the way a browser set to English shows the time field.
-function twelveHourTime(departure: string): string {
-  const hour = Number(departure.slice(11, 13));
-  return `${hour % 12 || 12}:${departure.slice(14, 16)} ${hour < 12 ? 'AM' : 'PM'}`;
 }
 
 // "2027-01-02T17:00" becomes "2027-01-02T17:00:00+01:00", with the browser's offset on that date,

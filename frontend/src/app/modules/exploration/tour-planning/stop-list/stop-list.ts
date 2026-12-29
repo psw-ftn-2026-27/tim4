@@ -50,7 +50,7 @@ function reasonText(stop: PlannedStopDto, departure: string): string | null {
     case 'OutsideOpeningHours':
       return `ne radi oko ${arrival}, kada biste stigli`;
     case 'ClosesBeforeStayEnds':
-      return `stigli biste oko ${arrival}, a zatvara se za manje od 45 minuta`;
+      return `stigli biste oko ${arrival}, a zatvara se ubrzo posle toga`;
     case null:
       return null;
   }

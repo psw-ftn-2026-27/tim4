@@ -20,6 +20,8 @@ export interface ChosenDeparture {
 }
 
 const THIS_YEAR = new Date().getFullYear();
+// The server accepts a departure at most five years ahead.
+const LAST_YEAR = THIS_YEAR + 5;
 
 export const WEEKDAY_NAMES = [
   'nedelja',
@@ -67,7 +69,7 @@ export class PlanForm implements OnInit {
       validate(path.day, ({ value }) => wholeNumber(value()));
       required(path.year, { message: 'Unesite godinu.' });
       min(path.year, THIS_YEAR, { message: `Godina je najmanje ${THIS_YEAR}.` });
-      max(path.year, 9999, { message: 'Godina ima četiri cifre.' });
+      max(path.year, LAST_YEAR, { message: `Godina je najviše ${LAST_YEAR}.` });
       validate(path.year, ({ value }) => wholeNumber(value()));
       required(path.time, { message: 'Izaberite vreme.' });
       required(path.transport, { message: 'Izaberite način kretanja.' });

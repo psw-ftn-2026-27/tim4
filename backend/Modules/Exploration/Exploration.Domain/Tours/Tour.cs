@@ -8,6 +8,8 @@ public sealed class Tour : AggregateRoot
     private const int MinimumDescriptionLengthForPublishing = 100;
     private const int MinimumKeyPointsForPublishing = 2;
 
+    private const int MaximumYearsToPlanAhead = 5;
+
     // How long every place in a plan must stay open after the tourist arrives.
     private static readonly TimeSpan PlannedStay = TimeSpan.FromMinutes(45);
 
@@ -285,6 +287,10 @@ public sealed class Tour : AggregateRoot
         if (departure < now.AddTicks(-(now.Ticks % TimeSpan.TicksPerMinute)))
         {
             throw new DomainException("Izaberite termin koji nije u prošlosti.");
+        }
+        if (departure > now.AddYears(MaximumYearsToPlanAhead))
+        {
+            throw new DomainException($"Izaberite termin u narednih {MaximumYearsToPlanAhead} godina.");
         }
         var transportTime = _transportTimes.SingleOrDefault(time => time.Transport == transport)
             ?? throw new DomainException("Izaberite način kretanja za koji tura ima uneto trajanje.");

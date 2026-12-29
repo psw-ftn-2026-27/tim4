@@ -43,6 +43,26 @@ public class TourPlanningQueryTests : BaseIntegrationTest
     }
 
     [Fact]
+    public async Task Buyer_can_plan_an_archived_tour()
+    {
+        var client = Factory.CreateClientFor(WellKnownUsers.SecondExplorer, "explorer");
+
+        var plan = await client.GetFromJsonAsync<TourPlanDto>(PlanUrl(TourSeed.ArchivedOldTownWalk), JsonOptions);
+
+        plan!.Details.Should().NotBeNull();
+    }
+
+    [Fact]
+    public async Task Tourist_who_did_not_buy_an_archived_tour_cannot_plan_it()
+    {
+        var client = Factory.CreateClientFor(Guid.NewGuid(), "explorer");
+
+        var response = await client.GetAsync(PlanUrl(TourSeed.ArchivedOldTownWalk));
+
+        response.StatusCode.Should().Be(HttpStatusCode.NotFound);
+    }
+
+    [Fact]
     public async Task Anonymous_user_cannot_plan_a_tour()
     {
         var client = Factory.CreateClient();
@@ -63,5 +83,5 @@ public class TourPlanningQueryTests : BaseIntegrationTest
     }
 
     private static string PlanUrl(Tour tour) =>
-        $"/api/exploration/tours/{tour.Id}/plan?departure={Uri.EscapeDataString(Departure.ToString("O"))}&transport=Bicycle";
+        $"/api/exploration/tours/{tour.Id}/plan?departure={Uri.EscapeDataString(Departure.ToString("O"))}&transport={tour.TransportTimes[0].Transport}";
 }
