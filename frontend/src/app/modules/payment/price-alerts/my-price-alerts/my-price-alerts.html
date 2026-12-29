@@ -1,0 +1,153 @@
+<div class="page-header">
+  <h1>Obaveštenja o ceni</h1>
+</div>
+<p class="meta">
+  Zadajte cenu ispod koje želite da budete obavešteni. Možete pratiti najviše 10 proizvoda.
+</p>
+
+@if (notice(); as message) {
+  <p class="notice notice--success" role="status">✓ {{ message }}</p>
+}
+@if (pageError(); as message) {
+  <p class="error" role="alert">⚠ {{ message }}</p>
+}
+
+<!-- The top of the page, only when the tour page opened it for one product. -->
+@if (entityId()) {
+  @if (product.error()) {
+    <div class="state state--error" role="alert">
+      <strong>{{ serverMessage(product.error(), 'Podaci o proizvodu nisu učitani.') }}</strong>
+      <button class="button" type="button" (click)="product.reload()">Pokušaj ponovo</button>
+    </div>
+  } @else if (!product.hasValue()) {
+    <p class="state" role="status">Učitavanje proizvoda…</p>
+  } @else {
+    @if (product.value().unavailableReason; as reason) {
+      <p class="state" role="status">{{ reason }}</p>
+    } @else {
+      <section class="card top" aria-labelledby="top-title">
+        <div class="top__info">
+          <h2 id="top-title">{{ product.value().productName }}</h2>
+          <p>
+            <span class="badge badge--ec"
+              >Trenutna cena: {{ number(product.value().currentPrice ?? 0) }} EC</span
+            >
+          </p>
+        </div>
+        <div class="top__action">
+          @if (showTopForm()) {
+            <app-target-price-form
+              fieldId="top-target-price"
+              [fields]="topForm"
+              [submitLabel]="topEditing() ? 'Sačuvaj' : 'Postavi obaveštenje'"
+              [cancellable]="topEditing()"
+              [pending]="pending()"
+              [error]="topError()"
+              (changed)="topError.set(null)"
+              (save)="saveTop()"
+              (cancelled)="cancelTopEdit()"
+            />
+          } @else if (product.value().existingAlert; as existing) {
+            <p>
+              Već pratite cenu ovog proizvoda (zadata cena: {{ number(existing.targetPrice) }} EC).
+            </p>
+            <div class="form-actions">
+              <button class="button" type="button" [disabled]="pending()" (click)="startTopEdit()">
+                Izmeni
+              </button>
+            </div>
+          }
+        </div>
+      </section>
+    }
+  }
+}
+
+@if (alerts.error()) {
+  <div class="state state--error" role="alert">
+    <strong>Obaveštenja nisu učitana.</strong>
+    <button class="button" type="button" (click)="alerts.reload()">Pokušaj ponovo</button>
+  </div>
+} @else if (!alerts.hasValue()) {
+  <p class="state" role="status">Učitavanje obaveštenja…</p>
+} @else {
+  @if (alerts.value().length === 0) {
+    <div class="state">
+      <strong>Nemate aktivnih obaveštenja o ceni.</strong>
+      <span>Obaveštenje postavljate sa stranice ture koju želite da kupite povoljnije.</span>
+    </div>
+  } @else {
+    <ul class="alerts">
+      @for (alert of alerts.value(); track alert.id) {
+        <li class="card alert">
+          <h2>
+            <!-- The product is a tour; its page belongs to Exploration and is reached by its address. -->
+            <a [routerLink]="['/exploration/tours', alert.entityId]">{{ alert.productName }}</a>
+          </h2>
+          <dl class="prices">
+            <dt>Trenutna cena</dt>
+            <dd>{{ number(alert.currentPrice) }} EC</dd>
+            <dt>Zadata cena</dt>
+            <dd>{{ number(alert.targetPrice) }} EC</dd>
+            <dt>Razlika</dt>
+            <dd>{{ number(alert.difference) }} EC</dd>
+          </dl>
+
+          <app-price-history-chart
+            [history]="alert.history"
+            [discountPeriods]="alert.discountPeriods"
+            [currentPrice]="alert.currentPrice"
+            [targetPrice]="alert.targetPrice"
+          />
+
+          <!-- The card expands, so the form or the question stays next to its button. -->
+          @if (editing()?.id === alert.id) {
+            <app-target-price-form
+              [fieldId]="'target-price-' + alert.id"
+              [fields]="cardForm"
+              [pending]="pending()"
+              [error]="cardErrorOf(alert)"
+              (changed)="cardError.set(null)"
+              (save)="saveCard()"
+              (cancelled)="closeCard()"
+            />
+          } @else if (confirmingId() === alert.id) {
+            <div class="confirm alert__confirm">
+              <p>Obrisati obaveštenje o ceni? Ovo ne može da se poništi.</p>
+              <div class="form-actions">
+                <button
+                  class="button button--danger"
+                  type="button"
+                  [disabled]="pending()"
+                  (click)="remove(alert)"
+                >
+                  Da, obriši
+                </button>
+                <button class="button" type="button" [disabled]="pending()" (click)="closeCard()">
+                  Odustani
+                </button>
+              </div>
+            </div>
+            @if (cardErrorOf(alert); as message) {
+              <p class="error" role="alert">⚠ {{ message }}</p>
+            }
+          } @else {
+            <div class="form-actions">
+              <button class="button" type="button" [disabled]="pending()" (click)="openEdit(alert)">
+                Izmeni
+              </button>
+              <button
+                class="button button--danger"
+                type="button"
+                [disabled]="pending()"
+                (click)="askToConfirm(alert)"
+              >
+                Obriši
+              </button>
+            </div>
+          }
+        </li>
+      }
+    </ul>
+  }
+}

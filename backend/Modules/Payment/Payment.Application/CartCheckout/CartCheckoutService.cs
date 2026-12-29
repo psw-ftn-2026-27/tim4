@@ -1,6 +1,7 @@
 using Payment.Application.Coupons;
 using Payment.Application.Discounts;
 using Payment.Application.GiftCards;
+using Payment.Application.PriceAlertLists;
 using Payment.Application.Products;
 using Payment.Application.Purchases;
 using Payment.Application.ShoppingCarts;
@@ -23,12 +24,14 @@ public sealed class CartCheckoutService
     private readonly IWalletRepository _wallets;
     private readonly ICouponRepository _coupons;
     private readonly IGiftCardRepository _giftCards;
+    private readonly IPriceAlertListRepository _priceAlertLists;
     private readonly Purchasing _purchasing;
     private readonly IUnitOfWork _unitOfWork;
 
     public CartCheckoutService(IShoppingCartRepository carts, IProductRepository products,
         IDiscountRepository discounts, IPurchaseRepository purchases, IWalletRepository wallets,
-        ICouponRepository coupons, IGiftCardRepository giftCards, Purchasing purchasing, IUnitOfWork unitOfWork)
+        ICouponRepository coupons, IGiftCardRepository giftCards, IPriceAlertListRepository priceAlertLists,
+        Purchasing purchasing, IUnitOfWork unitOfWork)
     {
         _carts = carts;
         _products = products;
@@ -37,6 +40,7 @@ public sealed class CartCheckoutService
         _wallets = wallets;
         _coupons = coupons;
         _giftCards = giftCards;
+        _priceAlertLists = priceAlertLists;
         _purchasing = purchasing;
         _unitOfWork = unitOfWork;
     }
@@ -140,6 +144,9 @@ public sealed class CartCheckoutService
         var purchase = _purchasing.Complete(cart, wallet, checkoutId, coupon, giftCard, dto.TotalToPay,
             [.. owned, .. couponPurchases], now);
         _purchases.Add(purchase);
+        // The buyer's alerts for the bought products end in the same transaction as the purchase, without a notification.
+        var priceAlerts = await _priceAlertLists.GetByBuyerAsync(userId);
+        foreach (var item in purchase.Items) priceAlerts?.DeactivateForPurchase(item.ProductId);
         await _unitOfWork.SaveChangesAsync();
         return purchase.Id;
     }
