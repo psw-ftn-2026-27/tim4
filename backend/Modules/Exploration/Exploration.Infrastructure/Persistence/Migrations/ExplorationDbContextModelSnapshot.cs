@@ -458,6 +458,29 @@ namespace Exploration.Infrastructure.Persistence.Migrations
                                 .HasForeignKey("TourExecutionId");
                         });
 
+                    b.OwnsMany("Exploration.Domain.TourExecutions.TourPause", "Pauses", b1 =>
+                        {
+                            b1.Property<Guid>("TourExecutionId");
+
+                            b1.Property<int>("__synthesizedOrdinal")
+                                .ValueGeneratedOnAdd();
+
+                            b1.Property<DateTime>("AbandonedAt");
+
+                            b1.Property<DateTime>("ResumedAt");
+
+                            b1.HasKey("TourExecutionId", "__synthesizedOrdinal");
+
+                            b1.ToTable("TourExecutions", "exploration");
+
+                            b1
+                                .ToJson("Pauses")
+                                .HasColumnType("jsonb");
+
+                            b1.WithOwner()
+                                .HasForeignKey("TourExecutionId");
+                        });
+
                     b.OwnsMany("Exploration.Domain.TourExecutions.UnlockedKeyPoint", "UnlockedKeyPoints", b1 =>
                         {
                             b1.Property<Guid>("TourExecutionId");
@@ -484,9 +507,53 @@ namespace Exploration.Infrastructure.Persistence.Migrations
                                 .HasForeignKey("TourExecutionId");
                         });
 
+                    b.OwnsMany("Exploration.Domain.TourExecutions.WalkedPosition", "WalkedPositions", b1 =>
+                        {
+                            b1.Property<Guid>("TourExecutionId");
+
+                            b1.Property<int>("__synthesizedOrdinal")
+                                .ValueGeneratedOnAdd();
+
+                            b1.Property<DateTime>("RecordedAt");
+
+                            b1.HasKey("TourExecutionId", "__synthesizedOrdinal");
+
+                            b1.ToTable("TourExecutions", "exploration");
+
+                            b1
+                                .ToJson("WalkedPositions")
+                                .HasColumnType("jsonb");
+
+                            b1.WithOwner()
+                                .HasForeignKey("TourExecutionId");
+
+                            b1.OwnsOne("Exploration.Domain.Tours.Location", "Location", b2 =>
+                                {
+                                    b2.Property<Guid>("WalkedPositionTourExecutionId");
+
+                                    b2.Property<int>("WalkedPosition__synthesizedOrdinal");
+
+                                    b2.Property<double>("Latitude");
+
+                                    b2.Property<double>("Longitude");
+
+                                    b2.HasKey("WalkedPositionTourExecutionId", "WalkedPosition__synthesizedOrdinal");
+
+                                    b2.ToTable("TourExecutions", "exploration");
+
+                                    b2.WithOwner()
+                                        .HasForeignKey("WalkedPositionTourExecutionId", "WalkedPosition__synthesizedOrdinal");
+                                });
+
+                            b1.Navigation("Location")
+                                .IsRequired();
+                        });
+
                     b.Navigation("FoundDetails");
 
                     b.Navigation("ListenedNarrations");
+
+                    b.Navigation("Pauses");
 
                     b.Navigation("ReachedKeyPoints");
 
@@ -494,6 +561,8 @@ namespace Exploration.Infrastructure.Persistence.Migrations
                         .IsRequired();
 
                     b.Navigation("UnlockedKeyPoints");
+
+                    b.Navigation("WalkedPositions");
                 });
 
             modelBuilder.Entity("Exploration.Domain.TourPreferences.TourPreference", b =>

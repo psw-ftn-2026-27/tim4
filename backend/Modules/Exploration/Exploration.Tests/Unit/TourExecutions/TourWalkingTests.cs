@@ -55,6 +55,23 @@ public class TourWalkingTests
     }
 
     [Fact]
+    public void Every_check_adds_the_tourists_position_to_the_walked_path_in_order()
+    {
+        var tour = CreateTour();
+        var execution = StartExecution(tour);
+        var farAway = new Location(44.8, 20.4);
+        var firstCheckAt = DateTime.UtcNow;
+        var secondCheckAt = firstCheckAt.AddSeconds(10);
+        execution.RecordPosition(farAway, firstCheckAt);
+
+        new TourWalking().CheckPosition(tour, execution, tour.KeyPoints[0].Location, false, secondCheckAt);
+
+        execution.WalkedPositions.Should().Equal(
+            new WalkedPosition(farAway, firstCheckAt),
+            new WalkedPosition(tour.KeyPoints[0].Location, secondCheckAt));
+    }
+
+    [Fact]
     public void Reaching_the_last_key_point_completes_the_session_at_that_time()
     {
         var tour = CreateTour();
@@ -84,6 +101,7 @@ public class TourWalkingTests
 
         check.Should().Throw<DomainException>();
         execution.LastActivityAt.Should().Be(lastActivityBefore);
+        execution.WalkedPositions.Should().BeEmpty();
         execution.ReachedKeyPointCount.Should().Be(3);
     }
 

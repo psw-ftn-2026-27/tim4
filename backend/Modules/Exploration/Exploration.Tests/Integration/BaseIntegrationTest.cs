@@ -93,4 +93,15 @@ public abstract class BaseIntegrationTest
             SET ""ListenedNarrations"" = NULL
             WHERE ""Id"" = {executionId}");
     }
+
+    // Sessions stored before the path was recorded have no WalkedPositions column value. The domain
+    // always writes the list, so such a session can only be made by changing the stored row.
+    protected void RemoveStoredWalkedPositionsOfExecution(Guid executionId)
+    {
+        using var context = Factory.CreateContext<ExplorationDbContext>();
+        context.Database.ExecuteSql($@"
+            UPDATE exploration.""TourExecutions""
+            SET ""WalkedPositions"" = NULL
+            WHERE ""Id"" = {executionId}");
+    }
 }

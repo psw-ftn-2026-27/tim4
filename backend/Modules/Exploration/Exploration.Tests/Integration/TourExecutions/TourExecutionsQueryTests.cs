@@ -1,6 +1,7 @@
 using System.Net;
 using System.Net.Http.Json;
 using Exploration.Application.TourExecutions;
+using Exploration.Application.Tours;
 using Exploration.Domain.TourExecutions;
 using Exploration.Tests.Integration.Seeds;
 using FluentAssertions;
@@ -63,6 +64,48 @@ public class TourExecutionsQueryTests : BaseIntegrationTest
         execution.TourName.Should().Be(tour.Name);
         execution.Status.Should().Be(TourExecutionStatus.Completed);
         execution.ReachedKeyPoints.Should().BeEquivalentTo(expectedReached);
+    }
+
+    [Fact]
+    public async Task Tourists_session_holds_its_walked_path_and_every_key_point_with_the_time_it_was_reached_or_none()
+    {
+        var client = Factory.CreateClientFor(WellKnownUsers.SecondExplorer, "explorer");
+        var abandoned = TourExecutionSeed.SecondExplorersOldTownWalkAbandonedAfterFirstKeyPoint;
+        var tour = TourSeed.ArchivedOldTownWalk;
+
+        var execution = await client.GetFromJsonAsync<TourExecutionDto>($"/api/exploration/tour-executions/{abandoned.Id}", JsonOptions);
+
+        execution!.WalkedPath.Should().ContainSingle().Which.Should().Equal(
+            abandoned.WalkedPositions.Select(walked => new LocationDto(walked.Location.Latitude, walked.Location.Longitude)));
+        execution.WalkedKm.Should().BeApproximately(abandoned.WalkedDistanceInKm(), 0.001);
+        execution.PlannedKeyPoints.Select(keyPoint => keyPoint.Id).Should().Equal(tour.KeyPoints.Select(keyPoint => keyPoint.Id));
+        execution.PlannedKeyPoints[0].ReachedAt.Should().NotBeNull();
+        execution.PlannedKeyPoints[1].ReachedAt.Should().BeNull();
+    }
+
+    [Fact]
+    public async Task History_holds_only_the_tourists_own_sessions_and_offers_to_resume_only_the_one_that_can_be_resumed()
+    {
+        var client = Factory.CreateClientFor(WellKnownUsers.SecondExplorer, "explorer");
+        var ownExecutionIds = TourExecutionSeed.All
+            .Where(execution => execution.TouristId == WellKnownUsers.SecondExplorer)
+            .Select(execution => execution.Id);
+
+        var history = await client.GetFromJsonAsync<ExecutionHistoryDto>("/api/exploration/tour-executions", JsonOptions);
+
+        history!.Executions.Select(past => past.ExecutionId).Should().BeEquivalentTo(ownExecutionIds);
+        history.Executions.Where(past => past.CanResume).Should().ContainSingle()
+            .Which.ExecutionId.Should().Be(TourExecutionSeed.SecondExplorersOldTownWalkAbandonedAfterFirstKeyPoint.Id);
+    }
+
+    [Fact]
+    public async Task Anonymous_user_cannot_read_a_history()
+    {
+        var client = Factory.CreateClient();
+
+        var response = await client.GetAsync("/api/exploration/tour-executions");
+
+        response.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
     }
 
     [Fact]

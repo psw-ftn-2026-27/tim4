@@ -334,6 +334,41 @@ export interface TourExecutionDto {
   tourName: string;
   status: TourExecutionStatus;
   reachedKeyPoints: ReachedKeyPointDto[];
+  startedAt: string;
+  durationInMinutes: number;
+  walkedKm: number;
+  plannedKeyPoints: PlannedKeyPointDto[];
+  walkedPath: LocationDto[][];
+}
+
+export interface PlannedKeyPointDto {
+  id: string;
+  name: string;
+  latitude: number;
+  longitude: number;
+  reachedAt: string | null;
+}
+
+export interface PastExecutionDto {
+  executionId: string;
+  tourId: string;
+  tourName: string;
+  status: TourExecutionStatus;
+  startedAt: string;
+  durationInMinutes: number;
+  reachedPercent: number;
+  walkedKm: number;
+  canResume: boolean;
+}
+
+export interface ExecutionHistoryDto {
+  executions: PastExecutionDto[];
+  completedCount: number;
+  abandonedCount: number;
+  completionPercent: number;
+  walkedKm: number;
+  averageCompletedMinutes: number | null;
+  favoriteTags: string[];
 }
 
 export type NarrationSource = 'Recorded' | 'Uploaded' | 'Generated';

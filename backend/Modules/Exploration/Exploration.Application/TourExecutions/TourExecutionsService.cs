@@ -14,20 +14,22 @@ public sealed class TourExecutionsService
     private readonly IPaymentApi _paymentApi;
     private readonly IGamesApi _gamesApi;
     private readonly TourStarting _tourStarting;
+    private readonly TourResuming _tourResuming;
     private readonly TourWalking _tourWalking;
     private readonly DetailFinding _detailFinding;
     private readonly StoryUnlocking _storyUnlocking;
     private readonly IUnitOfWork _unitOfWork;
 
     public TourExecutionsService(ITourExecutionRepository executionRepository, ITourRepository tourRepository,
-        IPaymentApi paymentApi, IGamesApi gamesApi, TourStarting tourStarting, TourWalking tourWalking,
-        DetailFinding detailFinding, StoryUnlocking storyUnlocking, IUnitOfWork unitOfWork)
+        IPaymentApi paymentApi, IGamesApi gamesApi, TourStarting tourStarting, TourResuming tourResuming,
+        TourWalking tourWalking, DetailFinding detailFinding, StoryUnlocking storyUnlocking, IUnitOfWork unitOfWork)
     {
         _executionRepository = executionRepository;
         _tourRepository = tourRepository;
         _paymentApi = paymentApi;
         _gamesApi = gamesApi;
         _tourStarting = tourStarting;
+        _tourResuming = tourResuming;
         _tourWalking = tourWalking;
         _detailFinding = detailFinding;
         _storyUnlocking = storyUnlocking;
@@ -72,6 +74,18 @@ public sealed class TourExecutionsService
             ?? throw new NotFoundException("Nemate turu u toku.");
 
         execution.Abandon(DateTime.UtcNow);
+        await _unitOfWork.SaveChangesAsync();
+    }
+
+    // Another tourist's session does not exist for the caller, as in the session query.
+    public async Task ResumeAsync(Guid touristId, Guid executionId)
+    {
+        var execution = await _executionRepository.GetByTouristAsync(touristId, executionId)
+            ?? throw new NotFoundException($"Tour execution {executionId} does not exist.");
+        var touristsExecutions = await _executionRepository.GetAllByTouristAsync(touristId);
+        var isPurchased = await _paymentApi.HasPurchasedAsync(touristId, execution.TourId);
+
+        _tourResuming.Resume(execution, touristsExecutions, isPurchased, DateTime.UtcNow);
         await _unitOfWork.SaveChangesAsync();
     }
 

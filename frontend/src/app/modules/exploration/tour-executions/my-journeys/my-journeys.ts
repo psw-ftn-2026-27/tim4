@@ -1,21 +1,32 @@
 import { httpResource } from '@angular/common/http';
-import { Component, computed, signal } from '@angular/core';
-import { RouterLink } from '@angular/router';
+import { Component, computed, inject, signal } from '@angular/core';
+import { Router, RouterLink } from '@angular/router';
 import { LocationMap, MapLocation } from '../../../../shared/map/location-map';
 import { formatKm, formatProgress } from '../../../../shared/util/format';
-import { ActiveTourDto, PurchasedTourDto } from '../../api/exploration-api-types';
+import { serverMessage } from '../../../../shared/util/server-message';
+import {
+  ActiveTourDto,
+  ExecutionHistoryDto,
+  PurchasedTourDto,
+} from '../../api/exploration-api-types';
 import { difficultyBadges, difficultyLabels } from '../../tour-browsing/tour-card/tour-card';
+import { JourneyHistory, ResumeError } from '../journey-history/journey-history';
+import { TourExecutions } from '../tour-executions';
 
-// The tourist's own tours: the tour in progress first, then every tour they bought, beside a map
-// of where each one starts. The history of finished tours comes here once Exploration serves it
-// (card B4).
+// The tourist's own tours: the tour in progress first, then two views in tabs: every tour they
+// bought, beside a map of where each one starts, and the history of their sessions.
 @Component({
-  imports: [LocationMap, RouterLink],
+  imports: [JourneyHistory, LocationMap, RouterLink],
   selector: 'app-my-journeys',
   styleUrl: './my-journeys.scss',
   templateUrl: './my-journeys.html',
 })
 export class MyJourneys {
+  private readonly tourExecutions = inject(TourExecutions);
+  private readonly router = inject(Router);
+
+  protected readonly tab = signal<'purchased' | 'history'>('purchased');
+
   // 204 No Content when no tour is in progress reads as null.
   protected readonly activeTour = httpResource<ActiveTourDto | null>(
     () => '/api/exploration/tour-executions/active',
@@ -26,6 +37,14 @@ export class MyJourneys {
   protected readonly purchased = httpResource<PurchasedTourDto[]>(
     () => '/api/exploration/tours/purchased',
   );
+
+  // Without sessions the server sends an empty history, not an error.
+  protected readonly history = httpResource<ExecutionHistoryDto>(
+    () => '/api/exploration/tour-executions',
+  );
+
+  protected readonly pending = signal(false);
+  protected readonly resumeError = signal<ResumeError | null>(null);
 
   protected readonly active = computed(() =>
     this.activeTour.hasValue() ? this.activeTour.value() : null,
@@ -91,6 +110,26 @@ export class MyJourneys {
   protected readonly difficultyBadges = difficultyBadges;
 
   protected readonly formatKm = formatKm;
+
+  // A resumed session is the tour in progress again, so the tourist goes straight to it.
+  protected async resume(executionId: string): Promise<void> {
+    if (this.pending()) {
+      return;
+    }
+    this.pending.set(true);
+    this.resumeError.set(null);
+    try {
+      await this.tourExecutions.resume(executionId);
+      await this.router.navigate(['/exploration/active']);
+    } catch (failure) {
+      this.resumeError.set({
+        executionId,
+        message: serverMessage(failure, 'Turu nije moguće nastaviti.'),
+      });
+    } finally {
+      this.pending.set(false);
+    }
+  }
 
   protected hoverPin(index: number | null): void {
     this.hovered.set(index === null ? null : (this.items()[index]?.tour.id ?? null));

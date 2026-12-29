@@ -11,33 +11,93 @@
   <div class="page-header">
     <h1>Pregled obilaska: {{ execution.value().tourName }}</h1>
   </div>
-  <p>
+  <p class="facts">
     <span [class]="statusBadges[execution.value().status]">{{
       statusLabels[execution.value().status]
     }}</span>
+    <span>{{ formatDateTime(execution.value().startedAt) }}</span>
+    <span
+      >Trajanje: <strong>{{ formatMinutes(execution.value().durationInMinutes) }}</strong></span
+    >
+    @if (execution.value().walkedPath.length > 0) {
+      <span
+        >Pređeno: <strong>{{ formatKm(execution.value().walkedKm) }}</strong></span
+      >
+    } @else {
+      <span>Putanja za ovaj obilazak nije zapisana.</span>
+    }
   </p>
 
-  <ol class="key-points">
-    @for (keyPoint of execution.value().reachedKeyPoints; track keyPoint.id; let index = $index) {
-      <li class="card key-point">
-        <h2>{{ index + 1 }}. {{ keyPoint.name }}</h2>
-        @if (keyPoint.secret) {
-          <p class="secret">🔓 {{ keyPoint.secret }}</p>
+  <div class="split">
+    <div class="split__side">
+      <ol class="split__list key-points">
+        @for (item of keyPoints(); track item.planned.id; let index = $index) {
+          <li
+            class="card key-point"
+            [class.key-point--active]="hoveredIndex() === index"
+            (mouseenter)="hoveredIndex.set(index)"
+            (mouseleave)="hoveredIndex.set(null)"
+          >
+            <h2>{{ index + 1 }}. {{ item.planned.name }}</h2>
+            @if (item.planned.reachedAt; as reachedAt) {
+              <p class="facts">
+                <span class="badge badge--success">✓ Dostignuta</span>
+                <span>{{ formatDateTime(reachedAt) }}</span>
+              </p>
+            } @else {
+              <p>
+                <span class="badge badge--muted">{{ unreachedLabel() }}</span>
+              </p>
+            }
+            @if (item.reached; as keyPoint) {
+              @if (keyPoint.secret) {
+                <p class="secret">🔓 {{ keyPoint.secret }}</p>
+              }
+              @if (findError(); as failure) {
+                @if (failure.keyPointId === keyPoint.id) {
+                  <p class="error" role="alert">⚠ {{ failure.message }}</p>
+                }
+              }
+              <app-detail-picture
+                [imageAddress]="keyPoint.imageAddress"
+                [details]="keyPoint.details"
+                [pending]="pending()"
+                (found)="findDetail(keyPoint.id, $event)"
+              />
+            }
+          </li>
         }
-        @if (findError(); as failure) {
-          @if (failure.keyPointId === keyPoint.id) {
-            <p class="error" role="alert">⚠ {{ failure.message }}</p>
-          }
-        }
-        <app-detail-picture
-          [imageAddress]="keyPoint.imageAddress"
-          [details]="keyPoint.details"
-          [pending]="pending()"
-          (found)="findDetail(keyPoint.id, $event)"
-        />
-      </li>
-    } @empty {
-      <li class="state">U ovom obilasku nije dostignuta nijedna tačka.</li>
-    }
-  </ol>
+      </ol>
+    </div>
+
+    <aside class="split__map maps" aria-label="Planirana i stvarna putanja">
+      <section class="maps__one" aria-labelledby="planned-title">
+        <h2 id="planned-title">Planirana putanja</h2>
+        <div class="maps__map">
+          <app-location-map
+            [locations]="pins()"
+            [showPath]="true"
+            [fill]="true"
+            [fitKey]="executionId()"
+            [activeIndex]="hoveredIndex()"
+            (locationHover)="hoveredIndex.set($event)"
+          />
+        </div>
+      </section>
+      @if (execution.value().walkedPath.length > 0) {
+        <section class="maps__one" aria-labelledby="walked-title">
+          <h2 id="walked-title">Vaša stvarna putanja</h2>
+          <div class="maps__map">
+            <app-location-map
+              [locations]="walkedPins()"
+              [fill]="true"
+              [fitKey]="executionId()"
+              [activeIndex]="hoveredIndex()"
+              (locationHover)="hoverWalkedPin($event)"
+            />
+          </div>
+        </section>
+      }
+    </aside>
+  </div>
 }
