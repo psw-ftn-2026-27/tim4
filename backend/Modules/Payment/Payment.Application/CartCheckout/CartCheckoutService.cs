@@ -144,8 +144,9 @@ public sealed class CartCheckoutService
         GiftCard? giftCard = null;
         if (cart.AppliedGiftCard is not null)
             giftCard = await _giftCards.GetByIdAsync(cart.AppliedGiftCard.GiftCardId);
-        // Remembered before Complete, because it empties the cart.
-        var soldItems = cart.Items.Select(item => new { item.OwnerId, item.Name, item.Price }).ToList();
+        // Remembered before Complete, because it empties the cart. Without the price: the cart price is before the
+        // coupon and the gift card, so it is not what the buyer paid.
+        var soldItems = cart.Items.Select(item => new { item.OwnerId, item.Name }).ToList();
         var purchase = _purchasing.Complete(cart, wallet, checkoutId, coupon, giftCard, dto.TotalToPay,
             [.. owned, .. couponPurchases], now);
         _purchases.Add(purchase);
@@ -157,7 +158,7 @@ public sealed class CartCheckoutService
         foreach (var item in soldItems)
         {
             await _notifications.SendAsync(item.OwnerId, NotificationType.Payment, "Proizvod je prodat",
-                $"Proizvod „{item.Name}“ je kupljen za {item.Price} EC.", null);
+                $"Proizvod „{item.Name}“ je kupljen.", null);
         }
         return purchase.Id;
     }
