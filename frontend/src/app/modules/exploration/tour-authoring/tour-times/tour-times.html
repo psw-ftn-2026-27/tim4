@@ -69,8 +69,10 @@
 
   @if (tour.status === 'Draft' && tour.transportTimes.length > 0) {
     <p class="next">
-      <a class="button button--primary" [routerLink]="['/exploration/mine', tour.id, 'publish']"
-        >Dalje: cena i objava</a
+      <a
+        class="button button--primary"
+        [routerLink]="['/exploration/mine', tour.id, 'availability']"
+        >Dalje: dostupnost</a
       >
     </p>
   }

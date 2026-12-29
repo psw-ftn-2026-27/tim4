@@ -1,0 +1,99 @@
+// The rows are components of their own, so what they share with each other and with the legend is
+// kept in custom properties, which reach them too: the two columns and the three patterns. The
+// states differ by pattern (dark, light, striped), not only by colour.
+:host {
+  --timeline-columns: minmax(0, 1fr) minmax(0, 3fr);
+  --timeline-open: var(--color-accent);
+  --timeline-out-of-season: var(--color-muted-bg);
+  --timeline-today: var(--color-text);
+  --timeline-closed: repeating-linear-gradient(
+    45deg,
+    var(--color-difficulty-hard-bg) 0 var(--space-2),
+    var(--color-surface) var(--space-2) var(--space-4)
+  );
+
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+h2,
+p {
+  margin: 0;
+}
+
+.timeline {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  font-size: var(--font-size-sm);
+  gap: var(--space-1) var(--space-4);
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.legend li {
+  align-items: center;
+  display: flex;
+  gap: var(--space-2);
+}
+
+.sample {
+  border: 1px solid var(--color-control-border);
+  border-radius: var(--space-1);
+  height: var(--space-4);
+  width: var(--space-6);
+}
+
+.sample--open {
+  background: var(--timeline-open);
+}
+
+.sample--out-of-season {
+  background: var(--timeline-out-of-season);
+}
+
+.sample--today {
+  background: var(--timeline-today);
+  border: none;
+  border-radius: 0;
+  clip-path: polygon(0 0, 100% 0, 50% 100%);
+  height: var(--space-2);
+  width: var(--space-4);
+}
+
+.sample--closed {
+  background: var(--timeline-closed);
+}
+
+.rows {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.row {
+  border-top: 1px solid var(--color-border);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding-top: var(--space-3);
+}
+
+.next {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.button {
+  text-decoration: none;
+}

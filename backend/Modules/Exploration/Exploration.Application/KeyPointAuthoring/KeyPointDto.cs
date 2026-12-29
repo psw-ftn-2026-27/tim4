@@ -11,5 +11,6 @@ public sealed record KeyPointDto(
     double Latitude,
     double Longitude,
     bool IsVisibleWithoutPurchase,
+    bool IsSecondary,
     int DetailCount,
     KeyPointChallengeDto? Challenge);

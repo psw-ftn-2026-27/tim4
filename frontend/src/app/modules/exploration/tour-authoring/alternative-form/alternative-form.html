@@ -1,0 +1,67 @@
+<form class="card stack alternative-form" novalidate (submit)="submit($event)">
+  <h2>{{ editing() ? 'Izmena alternative' : 'Nova alternativa' }}</h2>
+  <p class="pick" [class.pick--done]="fields().location().value() !== null">
+    @if (fields().location().value() === null) {
+      📍 Kliknite na mapu desno, tamo gde je alternativa.
+    } @else {
+      ✓ Mesto je izabrano. Novim klikom na mapu ga pomerate.
+    }
+  </p>
+  @if (fields().location().touched()) {
+    @for (message of fields().location().errors(); track $index) {
+      <p class="error">{{ message.message }}</p>
+    }
+  }
+
+  <div class="field">
+    <label for="alternative-name">Naziv</label>
+    <input
+      id="alternative-name"
+      type="text"
+      [formField]="fields().name"
+      [attr.aria-invalid]="
+        (fields().name().dirty() || fields().name().touched()) &&
+        fields().name().errors().length > 0
+      "
+    />
+    @if (fields().name().dirty() || fields().name().touched()) {
+      @for (message of fields().name().errors(); track $index) {
+        <p class="error">{{ message.message }}</p>
+      }
+    }
+  </div>
+
+  <div class="field">
+    <label for="alternative-story">Priča</label>
+    <textarea
+      id="alternative-story"
+      rows="4"
+      [formField]="fields().story"
+      [attr.aria-invalid]="
+        (fields().story().dirty() || fields().story().touched()) &&
+        fields().story().errors().length > 0
+      "
+    ></textarea>
+    @if (fields().story().dirty() || fields().story().touched()) {
+      @for (message of fields().story().errors(); track $index) {
+        <p class="error">{{ message.message }}</p>
+      }
+    }
+  </div>
+
+  @if (permanent()) {
+    <p class="notice notice--muted">
+      Proverite podatke: posle čuvanja naziv, mesto i priču više ne možete da izmenite, niti da
+      uklonite alternativu. Uslove dostupnosti možete da menjate i kasnije.
+    </p>
+  }
+  @if (error(); as message) {
+    <p class="error" role="alert">⚠ {{ message }}</p>
+  }
+  <div class="form-actions">
+    <button class="button button--primary" type="submit" [disabled]="pending()">Sačuvaj</button>
+    <button class="button" type="button" [disabled]="pending()" (click)="cancelled.emit()">
+      Odustani
+    </button>
+  </div>
+</form>

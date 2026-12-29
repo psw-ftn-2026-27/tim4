@@ -543,6 +543,8 @@ namespace Exploration.Infrastructure.Persistence.Migrations
                             b1.Property<string>("ImageAddress")
                                 .IsRequired();
 
+                            b1.Property<bool>("IsSecondary");
+
                             b1.Property<bool>("IsVisibleWithoutPurchase");
 
                             b1.Property<string>("Name")
@@ -560,6 +562,200 @@ namespace Exploration.Infrastructure.Persistence.Migrations
 
                             b1.WithOwner()
                                 .HasForeignKey("TourId");
+
+                            b1.OwnsMany("Exploration.Domain.Tours.AlternativeKeyPoint", "Alternatives", b2 =>
+                                {
+                                    b2.Property<Guid>("KeyPointTourId");
+
+                                    b2.Property<int>("KeyPoint__synthesizedOrdinal");
+
+                                    b2.Property<int>("__synthesizedOrdinal")
+                                        .ValueGeneratedOnAdd();
+
+                                    b2.Property<Guid>("Id");
+
+                                    b2.Property<string>("Name")
+                                        .IsRequired();
+
+                                    b2.Property<string>("Story")
+                                        .IsRequired();
+
+                                    b2.HasKey("KeyPointTourId", "KeyPoint__synthesizedOrdinal", "__synthesizedOrdinal");
+
+                                    b2.ToTable("Tours", "exploration");
+
+                                    b2.WithOwner()
+                                        .HasForeignKey("KeyPointTourId", "KeyPoint__synthesizedOrdinal");
+
+                                    b2.OwnsOne("Exploration.Domain.Tours.Availability", "Availability", b3 =>
+                                        {
+                                            b3.Property<Guid>("AlternativeKeyPointKeyPointTourId");
+
+                                            b3.Property<int>("AlternativeKeyPointKeyPoint__synthesizedOrdinal");
+
+                                            b3.Property<int>("AlternativeKeyPoint__synthesizedOrdinal");
+
+                                            b3.Property<bool>("IsTemporarilyClosed");
+
+                                            b3.HasKey("AlternativeKeyPointKeyPointTourId", "AlternativeKeyPointKeyPoint__synthesizedOrdinal", "AlternativeKeyPoint__synthesizedOrdinal");
+
+                                            b3.ToTable("Tours", "exploration");
+
+                                            b3.WithOwner()
+                                                .HasForeignKey("AlternativeKeyPointKeyPointTourId", "AlternativeKeyPointKeyPoint__synthesizedOrdinal", "AlternativeKeyPoint__synthesizedOrdinal");
+
+                                            b3.OwnsMany("Exploration.Domain.Tours.OpeningHours", "OpeningHours", b4 =>
+                                                {
+                                                    b4.Property<Guid>("AvailabilityAlternativeKeyPointKeyPointTourId");
+
+                                                    b4.Property<int>("AvailabilityAlternativeKeyPointKeyPoint__synthesizedOrdinal");
+
+                                                    b4.Property<int>("AvailabilityAlternativeKeyPoint__synthesizedOrdinal");
+
+                                                    b4.Property<int>("__synthesizedOrdinal")
+                                                        .ValueGeneratedOnAdd();
+
+                                                    b4.Property<string>("Day")
+                                                        .IsRequired();
+
+                                                    b4.Property<TimeOnly>("End");
+
+                                                    b4.Property<TimeOnly>("Start");
+
+                                                    b4.HasKey("AvailabilityAlternativeKeyPointKeyPointTourId", "AvailabilityAlternativeKeyPointKeyPoint__synthesizedOrdinal", "AvailabilityAlternativeKeyPoint__synthesizedOrdinal", "__synthesizedOrdinal");
+
+                                                    b4.ToTable("Tours", "exploration");
+
+                                                    b4.WithOwner()
+                                                        .HasForeignKey("AvailabilityAlternativeKeyPointKeyPointTourId", "AvailabilityAlternativeKeyPointKeyPoint__synthesizedOrdinal", "AvailabilityAlternativeKeyPoint__synthesizedOrdinal");
+                                                });
+
+                                            b3.OwnsMany("Exploration.Domain.Tours.Season", "Seasons", b4 =>
+                                                {
+                                                    b4.Property<Guid>("AvailabilityAlternativeKeyPointKeyPointTourId");
+
+                                                    b4.Property<int>("AvailabilityAlternativeKeyPointKeyPoint__synthesizedOrdinal");
+
+                                                    b4.Property<int>("AvailabilityAlternativeKeyPoint__synthesizedOrdinal");
+
+                                                    b4.Property<int>("__synthesizedOrdinal")
+                                                        .ValueGeneratedOnAdd();
+
+                                                    b4.Property<int>("EndDay");
+
+                                                    b4.Property<int>("EndMonth");
+
+                                                    b4.Property<int>("StartDay");
+
+                                                    b4.Property<int>("StartMonth");
+
+                                                    b4.HasKey("AvailabilityAlternativeKeyPointKeyPointTourId", "AvailabilityAlternativeKeyPointKeyPoint__synthesizedOrdinal", "AvailabilityAlternativeKeyPoint__synthesizedOrdinal", "__synthesizedOrdinal");
+
+                                                    b4.ToTable("Tours", "exploration");
+
+                                                    b4.WithOwner()
+                                                        .HasForeignKey("AvailabilityAlternativeKeyPointKeyPointTourId", "AvailabilityAlternativeKeyPointKeyPoint__synthesizedOrdinal", "AvailabilityAlternativeKeyPoint__synthesizedOrdinal");
+                                                });
+
+                                            b3.Navigation("OpeningHours");
+
+                                            b3.Navigation("Seasons");
+                                        });
+
+                                    b2.OwnsOne("Exploration.Domain.Tours.Location", "Location", b3 =>
+                                        {
+                                            b3.Property<Guid>("AlternativeKeyPointKeyPointTourId");
+
+                                            b3.Property<int>("AlternativeKeyPointKeyPoint__synthesizedOrdinal");
+
+                                            b3.Property<int>("AlternativeKeyPoint__synthesizedOrdinal");
+
+                                            b3.Property<double>("Latitude");
+
+                                            b3.Property<double>("Longitude");
+
+                                            b3.HasKey("AlternativeKeyPointKeyPointTourId", "AlternativeKeyPointKeyPoint__synthesizedOrdinal", "AlternativeKeyPoint__synthesizedOrdinal");
+
+                                            b3.ToTable("Tours", "exploration");
+
+                                            b3.WithOwner()
+                                                .HasForeignKey("AlternativeKeyPointKeyPointTourId", "AlternativeKeyPointKeyPoint__synthesizedOrdinal", "AlternativeKeyPoint__synthesizedOrdinal");
+                                        });
+
+                                    b2.Navigation("Availability");
+
+                                    b2.Navigation("Location")
+                                        .IsRequired();
+                                });
+
+                            b1.OwnsOne("Exploration.Domain.Tours.Availability", "Availability", b2 =>
+                                {
+                                    b2.Property<Guid>("KeyPointTourId");
+
+                                    b2.Property<int>("KeyPoint__synthesizedOrdinal");
+
+                                    b2.Property<bool>("IsTemporarilyClosed");
+
+                                    b2.HasKey("KeyPointTourId", "KeyPoint__synthesizedOrdinal");
+
+                                    b2.ToTable("Tours", "exploration");
+
+                                    b2.WithOwner()
+                                        .HasForeignKey("KeyPointTourId", "KeyPoint__synthesizedOrdinal");
+
+                                    b2.OwnsMany("Exploration.Domain.Tours.OpeningHours", "OpeningHours", b3 =>
+                                        {
+                                            b3.Property<Guid>("AvailabilityKeyPointTourId");
+
+                                            b3.Property<int>("AvailabilityKeyPoint__synthesizedOrdinal");
+
+                                            b3.Property<int>("__synthesizedOrdinal")
+                                                .ValueGeneratedOnAdd();
+
+                                            b3.Property<string>("Day")
+                                                .IsRequired();
+
+                                            b3.Property<TimeOnly>("End");
+
+                                            b3.Property<TimeOnly>("Start");
+
+                                            b3.HasKey("AvailabilityKeyPointTourId", "AvailabilityKeyPoint__synthesizedOrdinal", "__synthesizedOrdinal");
+
+                                            b3.ToTable("Tours", "exploration");
+
+                                            b3.WithOwner()
+                                                .HasForeignKey("AvailabilityKeyPointTourId", "AvailabilityKeyPoint__synthesizedOrdinal");
+                                        });
+
+                                    b2.OwnsMany("Exploration.Domain.Tours.Season", "Seasons", b3 =>
+                                        {
+                                            b3.Property<Guid>("AvailabilityKeyPointTourId");
+
+                                            b3.Property<int>("AvailabilityKeyPoint__synthesizedOrdinal");
+
+                                            b3.Property<int>("__synthesizedOrdinal")
+                                                .ValueGeneratedOnAdd();
+
+                                            b3.Property<int>("EndDay");
+
+                                            b3.Property<int>("EndMonth");
+
+                                            b3.Property<int>("StartDay");
+
+                                            b3.Property<int>("StartMonth");
+
+                                            b3.HasKey("AvailabilityKeyPointTourId", "AvailabilityKeyPoint__synthesizedOrdinal", "__synthesizedOrdinal");
+
+                                            b3.ToTable("Tours", "exploration");
+
+                                            b3.WithOwner()
+                                                .HasForeignKey("AvailabilityKeyPointTourId", "AvailabilityKeyPoint__synthesizedOrdinal");
+                                        });
+
+                                    b2.Navigation("OpeningHours");
+
+                                    b2.Navigation("Seasons");
+                                });
 
                             b1.OwnsOne("Exploration.Domain.Tours.Location", "Location", b2 =>
                                 {
@@ -649,6 +845,10 @@ namespace Exploration.Infrastructure.Persistence.Migrations
                                     b2.Navigation("Frame")
                                         .IsRequired();
                                 });
+
+                            b1.Navigation("Alternatives");
+
+                            b1.Navigation("Availability");
 
                             b1.Navigation("Challenge");
 

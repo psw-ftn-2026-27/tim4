@@ -159,6 +159,59 @@ public sealed class Tour : AggregateRoot
         GetKeyPoint(keyPointId).DetachChallenge();
     }
 
+    // Availability can change in every status of the tour, because places close after publishing too.
+    public void ChangeAvailability(Guid keyPointId, Availability availability)
+    {
+        GetKeyPoint(keyPointId).ChangeAvailability(availability);
+    }
+
+    public void ChangeAlternativeAvailability(Guid keyPointId, Guid alternativeId, Availability availability)
+    {
+        GetKeyPoint(keyPointId).GetAlternative(alternativeId).ChangeAvailability(availability);
+    }
+
+    public void MarkAsSecondary(Guid keyPointId)
+    {
+        EnsureMarksCanChange();
+
+        GetKeyPoint(keyPointId).MarkAsSecondary();
+    }
+
+    public void MarkAsEssential(Guid keyPointId)
+    {
+        EnsureMarksCanChange();
+
+        GetKeyPoint(keyPointId).MarkAsEssential();
+    }
+
+    // Allowed in every state: a new alternative at the end of the list takes nothing from the buyers
+    // of a published tour, and replaces a place that closed after publishing.
+    public void AddAlternative(Guid keyPointId, string name, Location location, string story)
+    {
+        GetKeyPoint(keyPointId).AddAlternative(name, location, story);
+    }
+
+    public void ChangeAlternative(Guid keyPointId, Guid alternativeId, string name, Location location, string story)
+    {
+        EnsureExistingAlternativesCanChange();
+
+        GetKeyPoint(keyPointId).GetAlternative(alternativeId).ChangeTo(name, location, story);
+    }
+
+    public void MoveAlternative(Guid keyPointId, Guid alternativeId, int position)
+    {
+        EnsureExistingAlternativesCanChange();
+
+        GetKeyPoint(keyPointId).MoveAlternative(alternativeId, position);
+    }
+
+    public void RemoveAlternative(Guid keyPointId, Guid alternativeId)
+    {
+        EnsureExistingAlternativesCanChange();
+
+        GetKeyPoint(keyPointId).RemoveAlternative(alternativeId);
+    }
+
     // availableChallenges holds the bound challenges that Games reports as active and at most
     // KeyPointChallenge.MaximumDistanceInMeters from their own key point.
     public void Publish(TourPricing pricing, IReadOnlyCollection<KeyPointChallenge> availableChallenges)
@@ -248,6 +301,22 @@ public sealed class Tour : AggregateRoot
         if (Status != TourStatus.Draft)
         {
             throw new DomainException("Izazovi tačaka mogu se menjati samo dok je tura u pripremi.");
+        }
+    }
+
+    private void EnsureMarksCanChange()
+    {
+        if (Status != TourStatus.Draft)
+        {
+            throw new DomainException("Oznaka tačke može se menjati samo dok je tura u pripremi.");
+        }
+    }
+
+    private void EnsureExistingAlternativesCanChange()
+    {
+        if (Status != TourStatus.Draft)
+        {
+            throw new DomainException("Postojeće alternative mogu se menjati samo dok je tura u pripremi.");
         }
     }
 

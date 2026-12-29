@@ -1,3 +1,5 @@
+using Exploration.Application.AlternativeAuthoring;
+using Exploration.Application.AvailabilityAuthoring;
 using Exploration.Application.KeyPointAuthoring;
 using Exploration.Application.TourBrowsing;
 using Shared.Domain;
@@ -32,4 +34,12 @@ public interface ITourReadRepository
     // Null when the tour does not exist, belongs to another author, or has no such key point.
     // The details are in the order of the key point.
     Task<KeyPointWithDetailsDto?> GetKeyPointDetailsOfAuthoredTourAsync(Guid tourId, Guid keyPointId, Guid authorId);
+
+    // Null when the tour does not exist or belongs to another author.
+    // The key points are in tour order, and their alternatives in order of priority.
+    Task<List<KeyPointAvailabilityDto>?> GetAvailabilityOfAuthoredTourAsync(Guid tourId, Guid authorId);
+
+    // Null when the tour does not exist, belongs to another author, or has no such key point.
+    // The alternatives are in order of priority.
+    Task<List<AlternativeDto>?> GetAlternativesOfAuthoredTourAsync(Guid tourId, Guid keyPointId, Guid authorId);
 }

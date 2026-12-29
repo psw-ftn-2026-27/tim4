@@ -94,6 +94,9 @@
               >
             }
             @case ('Published') {
+              <a class="button" [routerLink]="['/exploration/mine', tour.id, 'availability']"
+                >Uredi dostupnost</a
+              >
               <a class="button" [routerLink]="['/exploration/tours', tour.id]"
                 >Pogledaj kao turista</a
               >
@@ -133,6 +136,9 @@
               >
                 Objavi ponovo
               </button>
+              <a class="button" [routerLink]="['/exploration/mine', tour.id, 'availability']"
+                >Uredi dostupnost</a
+              >
               <a class="button" [routerLink]="['/exploration/mine', tour.id, 'listening']"
                 >Pogledaj slušanje priča</a
               >
