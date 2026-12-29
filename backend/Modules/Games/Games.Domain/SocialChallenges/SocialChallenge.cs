@@ -21,7 +21,8 @@ public sealed class SocialChallenge : AggregateRoot
     public SocialChallenge(string name, ActivityTime activityTime, int requiredParticipants,
         decimal rangeInMeters, int xpReward, string completionMessage, double? latitude = null, double? longitude = null) : base(Guid.NewGuid())
     {
-        SetDetails(name, activityTime, requiredParticipants, rangeInMeters, xpReward, completionMessage, latitude, longitude);
+        SetDetails(new SocialChallengeDetails(name, activityTime, requiredParticipants, rangeInMeters, xpReward, completionMessage),
+            new ChallengeLocation(latitude, longitude));
         Status = SocialChallengeStatus.Draft;
     }
 
@@ -33,7 +34,8 @@ public sealed class SocialChallenge : AggregateRoot
             throw new DomainException("Moguće je izmeniti samo nacrt izazova.");
         }
 
-        SetDetails(name, activityTime, requiredParticipants, rangeInMeters, xpReward, completionMessage, latitude, longitude);
+        SetDetails(new SocialChallengeDetails(name, activityTime, requiredParticipants, rangeInMeters, xpReward, completionMessage),
+            new ChallengeLocation(latitude, longitude));
     }
 
     public void Publish()
@@ -120,53 +122,15 @@ public sealed class SocialChallenge : AggregateRoot
         }
     }
 
-    private void SetDetails(string name, ActivityTime activityTime, int requiredParticipants,
-        decimal rangeInMeters, int xpReward, string completionMessage, double? latitude = null, double? longitude = null)
+    private void SetDetails(SocialChallengeDetails details, ChallengeLocation location)
     {
-        if (string.IsNullOrWhiteSpace(name))
-        {
-            throw new DomainException("Naziv izazova je obavezan.");
-        }
-
-        if (activityTime is null)
-        {
-            throw new DomainException("Vremenski interval je obavezan.");
-        }
-
-        if (requiredParticipants < 2)
-        {
-            throw new DomainException("Potrebna su najmanje dva učesnika.");
-        }
-
-        if (rangeInMeters <= 0)
-        {
-            throw new DomainException("Opseg u metrima mora biti veći od nule.");
-        }
-
-        if (xpReward <= 0)
-        {
-            throw new DomainException("XP nagrada mora biti veća od nule.");
-        }
-
-        if (string.IsNullOrWhiteSpace(completionMessage))
-        {
-            throw new DomainException("Završna poruka je obavezna.");
-        }
-
-        if (completionMessage.Length > 500)
-        {
-            throw new DomainException("Završna poruka može imati najviše 500 znakova.");
-        }
-
-        var location = new ChallengeLocation(latitude, longitude);
-
+        Name = details.Name;
+        ActivityTime = details.ActivityTime;
+        RequiredParticipants = details.RequiredParticipants;
+        RangeInMeters = details.RangeInMeters;
+        XpReward = details.XpReward;
+        CompletionMessage = details.CompletionMessage;
         Latitude = location.Latitude;
         Longitude = location.Longitude;
-        Name = name;
-        ActivityTime = activityTime;
-        RequiredParticipants = requiredParticipants;
-        RangeInMeters = rangeInMeters;
-        XpReward = xpReward;
-        CompletionMessage = completionMessage;
     }
 }

@@ -7,12 +7,18 @@ namespace Games.Tests.Unit.SocialChallenges;
 
 public sealed class SocialChallengeTests
 {
-    [Fact]
-    public void New_challenge_is_a_draft()
+    [Theory]
+    [InlineData(1)]
+    [InlineData(499)]
+    [InlineData(500)]
+    public void New_challenge_is_a_draft_with_the_supplied_completion_message(int length)
     {
-        var challenge = CreateChallenge();
+        var message = new string('č', length);
+
+        var challenge = CreateChallenge(message);
 
         challenge.Status.Should().Be(SocialChallengeStatus.Draft);
+        challenge.CompletionMessage.Should().Be(message);
     }
 
     [Fact]
@@ -56,25 +62,22 @@ public sealed class SocialChallengeTests
         });
     }
 
-    [Fact]
-    public void A_completion_message_can_have_500_characters()
-    {
-        var message = new string('č', 500);
-
-        var challenge = CreateChallenge(message);
-
-        challenge.CompletionMessage.Should().Be(message);
-    }
-
-    [Fact]
-    public void A_draft_rejects_a_completion_message_longer_than_500_characters()
+    [Theory]
+    [InlineData(1, 20, 50, 10)]
+    [InlineData(3, 0, 50, 10)]
+    [InlineData(3, 20, 0, 10)]
+    [InlineData(3, 20, 50, 0)]
+    [InlineData(3, 20, 50, 501)]
+    public void A_draft_keeps_its_details_when_an_update_is_invalid(
+        int participants, int range, int xp, int messageLength)
     {
         var challenge = CreateChallenge();
-        var message = new string('č', 501);
+        var message = new string('č', messageLength);
 
-        var update = () => challenge.UpdateDetails("Susret", challenge.ActivityTime, 3, 20, 50, message, 45, 19);
+        var update = () => challenge.UpdateDetails("Susret", challenge.ActivityTime, participants, range, xp, message, 45, 19);
 
         update.Should().Throw<DomainException>();
+        challenge.Name.Should().Be("Večernji susret");
         challenge.CompletionMessage.Should().Be("Uspeli ste!");
     }
 

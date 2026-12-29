@@ -111,6 +111,13 @@ export class MyProgress {
 
   protected readonly creating = signal(false);
   protected readonly editing = signal<PersonalGoalDto | null>(null);
+  private readonly originalMinute = computed(() => {
+    const goal = this.editing();
+    if (!goal) return '';
+    const deadline = new Date(goal.deadline);
+    const local = new Date(deadline.getTime() - deadline.getTimezoneOffset() * MINUTE);
+    return local.toISOString().slice(0, 16);
+  });
   protected readonly deleting = signal<PersonalGoalDto | null>(null);
   protected readonly pending = signal(false);
   protected readonly error = signal<string | null>(null);
@@ -136,7 +143,7 @@ export class MyProgress {
     validate(path.deadline, ({ value }) => {
       const deadline = value();
       if (!deadline) return null;
-      const date = new Date(deadline);
+      const date = new Date(this.unchangedDeadline(deadline) ?? deadline);
       if (deadline.length !== 16 || !Number.isFinite(date.getTime()) || date.getUTCFullYear() > 9999) {
         return { kind: 'date', message: 'Unesite ispravan datum i vreme.' };
       }
@@ -197,13 +204,16 @@ export class MyProgress {
   protected openEdit(goal: PersonalGoalDto): void {
     this.closeAction();
     this.editing.set(goal);
-    const deadline = new Date(goal.deadline);
-    const local = new Date(deadline.getTime() - deadline.getTimezoneOffset() * MINUTE);
     this.goalForm().reset({
       type: goal.type,
       target: goal.target,
-      deadline: local.toISOString().slice(0, 16),
+      deadline: this.originalMinute(),
     });
+  }
+
+  private unchangedDeadline(value: string): string | null {
+    const goal = this.editing();
+    return goal && value === this.originalMinute() ? goal.deadline : null;
   }
 
   protected confirmDelete(goal: PersonalGoalDto): void {
@@ -256,10 +266,9 @@ export class MyProgress {
       return;
     }
     const { type, target, deadline } = this.value();
-    const due = new Date(deadline);
-    if (target === null || !Number.isFinite(due.getTime())) return;
+    if (target === null) return;
 
-    const dto = { target, deadline: due.toISOString() };
+    const dto = { target, deadline: this.unchangedDeadline(deadline) ?? new Date(deadline).toISOString() };
     let message = 'Cilj je dodat.';
     if (editing) {
       message = target === editing.progress
