@@ -7,6 +7,8 @@ namespace Payment.Application.PersonalGiftCards;
 
 // Runs once a day and reminds every recipient whose valid card expires soon. A card that already has a reminder
 // is not loaded again, so a repeated run sends no duplicate, and a card skipped on a missed day is caught next time.
+// Each card is saved and then notified on its own, so a failed send loses at most that one reminder and a repeated
+// run still reaches the cards after it.
 public sealed class GiftCardExpirationReminderHandler : IRecurringJobHandler
 {
     public const string ReminderKind = "payment.podsetnik-isteka-poklon-kartice";
@@ -33,11 +35,10 @@ public sealed class GiftCardExpirationReminderHandler : IRecurringJobHandler
         var today = DateOnly.FromDateTime(now);
         var giftCards = await _giftCards.GetExpiringWithoutReminderAsync(today,
             today.AddDays(GiftCard.ExpirationReminderDays));
-        var reminded = giftCards.Where(giftCard => giftCard.RemindOfExpiration(now)).ToList();
-        await _unitOfWork.SaveChangesAsync();
-
-        foreach (var giftCard in reminded)
+        foreach (var giftCard in giftCards)
         {
+            if (!giftCard.RemindOfExpiration(now)) continue;
+            await _unitOfWork.SaveChangesAsync();
             await _notificationsApi.SendAsync(giftCard.RecipientId, NotificationType.Payment,
                 "Poklon kartica uskoro ističe",
                 $"Vaša poklon kartica od {giftCard.Amount} EC ističe {giftCard.ValidUntil:dd.MM.yyyy.} "
