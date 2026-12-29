@@ -46,7 +46,7 @@
               </td>
               <td class="col-fit">{{ hours(challenge.start, challenge.end) }}</td>
               <td class="col-fit">{{ challenge.requiredParticipants }}</td>
-              <td class="col-fit">{{ challenge.rangeInMeters }} m</td>
+              <td class="col-fit">{{ formatNumber(challenge.rangeInMeters) }} m</td>
               <td class="col-fit">
                 <span class="badge badge--xp">★ {{ challenge.xpReward }} XP</span>
               </td>

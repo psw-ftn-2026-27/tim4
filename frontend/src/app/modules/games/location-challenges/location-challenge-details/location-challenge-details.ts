@@ -1,9 +1,10 @@
-import { httpResource } from '@angular/common/http';
+import { HttpErrorResponse, httpResource } from '@angular/common/http';
 import { Component, computed, inject, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { Auth } from '../../../../core/auth/auth';
 import { LocationMap } from '../../../../shared/map/location-map';
 import { LocationChallengeDetailsDto } from '../../api/games-api-types';
+import { LocationChallengeAuthoring } from '../location-challenge-authoring';
 
 @Component({
   imports: [LocationMap, RouterLink],
@@ -13,6 +14,7 @@ import { LocationChallengeDetailsDto } from '../../api/games-api-types';
 export class LocationChallengeDetails {
   readonly id = input.required<string>();
   private readonly auth = inject(Auth);
+  protected readonly createdId = inject(LocationChallengeAuthoring).takeCreatedId();
   protected readonly user = this.auth.user;
   protected readonly isAdministrator = computed(
     () => this.user()?.roles.includes('administrator') ?? false,
@@ -20,9 +22,13 @@ export class LocationChallengeDetails {
   protected readonly details = httpResource<LocationChallengeDetailsDto>(() =>
     this.isAdministrator() ? `/api/games/location-challenges/${this.id()}/admin` : undefined,
   );
+  protected readonly missing = computed(() => {
+    const error = this.details.error();
+    return error instanceof HttpErrorResponse && error.status === 404;
+  });
   protected readonly locations = computed(() => {
+    if (!this.details.hasValue()) return [];
     const details = this.details.value();
-    if (!details) return [];
     return [
       {
         latitude: details.challenge.startLatitude,

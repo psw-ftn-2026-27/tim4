@@ -39,7 +39,7 @@
           @for (challenge of result.items; track challenge.id) {
             <tr>
               <td>
-                <a [routerLink]="['/games/location-challenges', challenge.id]">{{
+                <a (click)="rememberPage()" [routerLink]="['/games/location-challenges', challenge.id]">{{
                   challenge.name
                 }}</a>
               </td>
@@ -79,8 +79,8 @@
                 </td>
               } @else {
                 <td class="col-actions">
-                  <a class="button" [routerLink]="['/games/location-challenges', challenge.id]">
-                    {{ 'Pogledaj' }}
+                  <a class="button" (click)="rememberPage()" [routerLink]="['/games/location-challenges', challenge.id]">
+                    Pogledaj
                   </a>
                 </td>
                 <td class="col-actions">
@@ -178,7 +178,7 @@
           class="button"
           type="button"
           [disabled]="page() === 1 || pending()"
-          (click)="page.set(page() - 1)"
+          (click)="changePage(page() - 1)"
         >
           Prethodna
         </button>
@@ -187,7 +187,7 @@
           class="button"
           type="button"
           [disabled]="page() >= pageCount() || pending()"
-          (click)="page.set(page() + 1)"
+          (click)="changePage(page() + 1)"
         >
           Sledeća
         </button>

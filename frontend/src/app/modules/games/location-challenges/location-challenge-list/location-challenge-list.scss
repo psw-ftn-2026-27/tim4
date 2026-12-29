@@ -10,6 +10,11 @@
   margin: 0;
 }
 
+.table td:first-child,
+.confirm p {
+  overflow-wrap: anywhere;
+}
+
 .table .button {
   text-decoration: none;
 }

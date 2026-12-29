@@ -3,7 +3,8 @@ import { Component, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { Auth } from '../../../../core/auth/auth';
 import { PageResult } from '../../../../shared/api/page-result';
-import { serverMessage } from '../../../../shared/util/server-message';
+import { formatNumber } from '../../../../shared/util/format';
+import { challengeMessage } from '../../location-challenges/location-challenge-authoring';
 import { SocialChallengeDto } from '../../api/games-api-types';
 import { AdminTabs } from '../../quiz-authoring/admin-tabs/admin-tabs';
 import { STATUS_LABELS } from '../../quiz-authoring/challenge-list/challenge-list';
@@ -32,7 +33,8 @@ export class SocialChallengeList {
       : undefined,
   );
   protected readonly statusLabels = STATUS_LABELS;
-  protected readonly notice = signal<string | null>(null);
+  protected readonly formatNumber = formatNumber;
+  protected readonly notice = signal(this.preparation.takeSaveNotice());
   protected readonly pageCount = computed(() =>
     Math.max(1, Math.ceil((this.challenges.value()?.totalCount ?? 0) / this.pageSize)),
   );
@@ -73,15 +75,15 @@ export class SocialChallengeList {
       this.challenges.reload();
     } catch (failure) {
       this.stateErrorId.set(challenge.id);
-      this.error.set(serverMessage(failure, 'Promena stanja izazova nije uspela.'));
+      this.error.set(challengeMessage(failure, 'Promena stanja izazova nije uspela.'));
     } finally {
       this.pending.set(false);
     }
   }
 
-  // "18:00:00" from the server, shown as "18:00".
   protected hours(start: string, end: string): string {
-    return `${start.slice(0, 5)}–${end.slice(0, 5)}`;
+    const showSeconds = [start, end].some((time) => time.length > 5 && time.slice(6) !== '00');
+    return showSeconds ? `${start}–${end}` : `${start.slice(0, 5)}–${end.slice(0, 5)}`;
   }
 
   protected changePage(page: number): void {
@@ -90,6 +92,7 @@ export class SocialChallengeList {
   }
 
   protected requestDelete(id: string): void {
+    this.notice.set(null);
     this.error.set(null);
     this.stateErrorId.set(null);
     this.selectedId.set(id);
@@ -114,7 +117,7 @@ export class SocialChallengeList {
         this.challenges.reload();
       }
     } catch (failure) {
-      this.error.set(serverMessage(failure, 'Brisanje izazova nije uspelo.'));
+      this.error.set(challengeMessage(failure, 'Brisanje izazova nije uspelo.'));
     } finally {
       this.pending.set(false);
     }

@@ -10,7 +10,7 @@ import {
   formatNumber,
   formatProgress,
 } from '../../../../shared/util/format';
-import { serverMessage } from '../../../../shared/util/server-message';
+import { challengeMessage } from '../../location-challenges/location-challenge-authoring';
 import {
   BadgeDto,
   GoalStatisticsDto,
@@ -53,6 +53,7 @@ const SOURCES: Record<XpSource, string> = {
 })
 export class MyProgress {
   private readonly goals = inject(Goals);
+  private readonly returnPage = this.goals.takeXpPage();
   private readonly now = signal(Date.now());
   private readonly value = signal<GoalFormValue>({
     type: 'Experience',
@@ -60,9 +61,11 @@ export class MyProgress {
     deadline: '',
   });
 
-  protected readonly tab = signal<'active' | 'history' | 'xp' | 'badges'>('active');
+  protected readonly tab = signal<'active' | 'history' | 'xp' | 'badges'>(
+    this.returnPage === null ? 'active' : 'xp',
+  );
   protected readonly goalPage = signal(1);
-  protected readonly xpPage = signal(1);
+  protected readonly xpPage = signal(this.returnPage ?? 1);
   protected readonly active = httpResource<PersonalGoalDto[]>(() => '/api/games/goals');
   protected readonly history = httpResource<PageResult<PersonalGoalDto>>(() =>
     this.tab() === 'history' ? '/api/games/goals/history?page=' + this.goalPage() : undefined,
@@ -108,10 +111,19 @@ export class MyProgress {
 
   protected readonly creating = signal(false);
   protected readonly editing = signal<PersonalGoalDto | null>(null);
-  protected readonly deleting = signal<string | null>(null);
+  private readonly originalMinute = computed(() => {
+    const goal = this.editing();
+    if (!goal) return '';
+    const deadline = new Date(goal.deadline);
+    const local = new Date(deadline.getTime() - deadline.getTimezoneOffset() * MINUTE);
+    return local.toISOString().slice(0, 16);
+  });
+  protected readonly deleting = signal<PersonalGoalDto | null>(null);
   protected readonly pending = signal(false);
   protected readonly error = signal<string | null>(null);
   protected readonly success = signal<string | null>(null);
+  protected readonly expirationMessage = signal<string | null>(null);
+  private successUntil = 0;
 
   protected readonly goalForm = form(this.value, (path) => {
     required(path.target, { message: 'Unesite ciljnu vrednost.' });
@@ -128,11 +140,17 @@ export class MyProgress {
         : null;
     });
     required(path.deadline, { message: 'Unesite rok.' });
-    validate(path.deadline, ({ value }) =>
-      value() && new Date(value()).getTime() <= this.now()
+    validate(path.deadline, ({ value }) => {
+      const deadline = value();
+      if (!deadline) return null;
+      const date = new Date(this.unchangedDeadline(deadline) ?? deadline);
+      if (deadline.length !== 16 || !Number.isFinite(date.getTime()) || date.getUTCFullYear() > 9999) {
+        return { kind: 'date', message: 'Unesite ispravan datum i vreme.' };
+      }
+      return date.getTime() <= this.now()
         ? { kind: 'future', message: 'Unesite rok u budućnosti.' }
-        : null,
-    );
+        : null;
+    });
   });
 
   protected readonly goalLabels = GOAL_LABELS;
@@ -143,10 +161,19 @@ export class MyProgress {
   protected readonly duration = formatMinutes;
   protected readonly progress = formatProgress;
 
-  private readonly clock = repeatEvery(MINUTE, () => {
+  private readonly clock = repeatEvery(1000, () => this.refreshTime());
+
+  private refreshTime(): void {
     const previousTime = this.now();
     const currentTime = Date.now();
     this.now.set(currentTime);
+    if (this.success() && currentTime >= this.successUntil) this.success.set(null);
+    const selected = this.editing() ?? this.deleting();
+    if (selected && new Date(selected.deadline).getTime() <= currentTime) {
+      const action = this.editing() ? 'izmeniti' : 'obrisati';
+      this.closeAction();
+      this.expirationMessage.set('Cilj je u međuvremenu istekao i više ga nije moguće ' + action + '.');
+    }
     if (
       this.active.hasValue() &&
       this.active.value().some((goal) => {
@@ -156,11 +183,16 @@ export class MyProgress {
     ) {
       this.reloadGoals();
     }
-  });
+  }
 
   protected selectTab(tab: 'active' | 'history' | 'xp' | 'badges'): void {
     this.closeAction();
     this.tab.set(tab);
+    this.refreshTime();
+  }
+
+  protected rememberXpPage(): void {
+    this.goals.rememberXpPage(this.xpPage());
   }
 
   protected openCreate(): void {
@@ -172,18 +204,21 @@ export class MyProgress {
   protected openEdit(goal: PersonalGoalDto): void {
     this.closeAction();
     this.editing.set(goal);
-    const deadline = new Date(goal.deadline);
-    const local = new Date(deadline.getTime() - deadline.getTimezoneOffset() * MINUTE);
     this.goalForm().reset({
       type: goal.type,
       target: goal.target,
-      deadline: local.toISOString().slice(0, 19),
+      deadline: this.originalMinute(),
     });
   }
 
-  protected confirmDelete(id: string): void {
+  private unchangedDeadline(value: string): string | null {
+    const goal = this.editing();
+    return goal && value === this.originalMinute() ? goal.deadline : null;
+  }
+
+  protected confirmDelete(goal: PersonalGoalDto): void {
     this.closeAction();
-    this.deleting.set(id);
+    this.deleting.set(goal);
   }
 
   protected closeAction(): void {
@@ -191,6 +226,8 @@ export class MyProgress {
     this.editing.set(null);
     this.deleting.set(null);
     this.error.set(null);
+    this.success.set(null);
+    this.expirationMessage.set(null);
   }
 
   protected remaining(deadline: string): string {
@@ -221,20 +258,33 @@ export class MyProgress {
 
   protected async save(): Promise<void> {
     if (this.pending()) return;
-    const { type, target, deadline } = this.value();
-    const due = new Date(deadline);
-    if (target === null || !Number.isFinite(due.getTime())) return;
-
+    this.refreshTime();
     const editing = this.editing();
-    const dto = { target, deadline: due.toISOString() };
+    if (!editing && !this.creating()) return;
+    if (this.goalForm().invalid()) {
+      this.goalForm().markAsTouched();
+      return;
+    }
+    const { type, target, deadline } = this.value();
+    if (target === null) return;
+
+    const dto = { target, deadline: this.unchangedDeadline(deadline) ?? new Date(deadline).toISOString() };
+    let message = 'Cilj je dodat.';
+    if (editing) {
+      message = target === editing.progress
+        ? 'Cilj je izmenjen i uspešno ispunjen!'
+        : 'Cilj je izmenjen.';
+    }
     await this.runCommand(
       () => (editing ? this.goals.update(editing.id, dto) : this.goals.create({ ...dto, type })),
-      editing ? 'Cilj je izmenjen.' : 'Cilj je dodat.',
+      message,
       'Čuvanje cilja nije uspelo.',
     );
   }
 
   protected async remove(id: string): Promise<void> {
+    this.refreshTime();
+    if (this.deleting()?.id !== id) return;
     await this.runCommand(
       () => this.goals.delete(id),
       'Cilj je obrisan.',
@@ -260,10 +310,11 @@ export class MyProgress {
     try {
       await command();
       this.closeAction();
+      this.successUntil = Date.now() + 5000;
       this.success.set(successMessage);
       this.reloadGoals();
     } catch (failure) {
-      this.error.set(serverMessage(failure, failureMessage));
+      this.error.set(challengeMessage(failure, failureMessage));
     } finally {
       this.pending.set(false);
     }

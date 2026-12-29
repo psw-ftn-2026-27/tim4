@@ -2,7 +2,7 @@ import { HttpErrorResponse, httpResource } from '@angular/common/http';
 import { Component, computed, inject, input, signal } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { Auth } from '../../../../core/auth/auth';
-import { serverMessage } from '../../../../shared/util/server-message';
+import { challengeMessage } from '../../location-challenges/location-challenge-authoring';
 import { SocialChallengeDetailsDto, SocialChallengeDto } from '../../api/games-api-types';
 import { SocialChallengeForm } from '../social-challenge-form/social-challenge-form';
 import { SocialChallengePreparation } from '../social-challenge-preparation';
@@ -48,7 +48,7 @@ export class SocialChallengeEditor {
       }
       await this.router.navigate(['/games/admin/social']);
     } catch (failure) {
-      this.error.set(serverMessage(failure, 'Čuvanje izazova nije uspelo.'));
+      this.error.set(challengeMessage(failure, 'Čuvanje izazova nije uspelo.'));
     } finally {
       this.pending.set(false);
     }

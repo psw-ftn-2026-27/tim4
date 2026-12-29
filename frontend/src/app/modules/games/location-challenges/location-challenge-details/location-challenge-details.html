@@ -6,6 +6,8 @@
   <p class="state">Pristup je dozvoljen administratorima.</p>
 } @else if (details.isLoading()) {
   <p class="state" role="status">Učitavanje izazova…</p>
+} @else if (missing()) {
+  <p class="state">Lokacijski izazov nije pronađen.</p>
 } @else if (details.error()) {
   <div class="state state--error" role="alert">
     <p>Učitavanje izazova nije uspelo.</p>
@@ -15,6 +17,9 @@
   <header class="page-header">
     <h1>{{ data.challenge.name }}</h1>
   </header>
+  @if (createdId === id()) {
+    <p class="notice notice--success" role="status">✓ Lokacijski izazov je kreiran.</p>
+  }
   <p>
     <span class="badge badge--xp">{{ data.challenge.xpReward }} XP</span>
   </p>
