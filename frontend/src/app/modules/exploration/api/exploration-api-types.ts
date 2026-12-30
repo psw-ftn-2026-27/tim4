@@ -179,6 +179,48 @@ export interface KeyPointDetailsDto {
   tourLengthInKm: number;
 }
 
+export type StoryRating = 'Complete' | 'Shortened' | 'Incomplete';
+
+export type PlannedStopOutcome = 'Kept' | 'Replaced' | 'Dropped';
+
+export type UnavailabilityReason =
+  'TemporarilyClosed' | 'OutOfSeason' | 'OutsideOpeningHours' | 'ClosesBeforeStayEnds';
+
+export interface TourPlanRequestDto {
+  departure: string;
+  transport: TransportMode;
+}
+
+export interface MissingKeyPointsDto {
+  names: string[];
+  hiddenCount: number;
+}
+
+export interface TourPlanDto {
+  rating: StoryRating;
+  missingKeyPoints: MissingKeyPointsDto;
+  details: TourPlanDetailsDto | null;
+}
+
+export interface TourPlanDetailsDto {
+  departure: string;
+  transport: TransportMode;
+  durationInMinutes: number;
+  stops: PlannedStopDto[];
+}
+
+export interface PlannedStopDto {
+  keyPointId: string;
+  keyPointName: string;
+  isSecondary: boolean;
+  arrival: string;
+  keyPointArrival: string;
+  outcome: PlannedStopOutcome;
+  reason: UnavailabilityReason | null;
+  alternativeName: string | null;
+  location: LocationDto | null;
+}
+
 export interface CreateTourDto {
   name: string;
   description: string;
@@ -186,6 +228,9 @@ export interface CreateTourDto {
   tags: string[];
   recommendedGroupSizeMin: number;
   recommendedGroupSizeMax: number;
+  // Only when the tour is created from a zone of the search analytics.
+  sourceZoneRow?: number | null;
+  sourceZoneColumn?: number | null;
 }
 
 export type TourPricingType = 'Free' | 'Paid';
@@ -223,6 +268,7 @@ export interface PublishedTourSearchDto {
   latitude: number | null;
   longitude: number | null;
   radiusInKm: number | null;
+  departure: string | null;
 }
 
 export interface LocationDto {
@@ -238,6 +284,8 @@ export interface PublishedTourDto {
   pinLocation: LocationDto | null;
   isInProgress: boolean;
   isPurchased: boolean;
+  storyRating: StoryRating | null;
+  missingKeyPoints: MissingKeyPointsDto | null;
 }
 
 export interface PurchasedTourDto {
@@ -259,6 +307,7 @@ export interface RecordLocationSearchDto {
   priceTo: number | null;
   lengthFrom: number | null;
   lengthTo: number | null;
+  departure: string | null;
 }
 
 export interface StartTourDto {
@@ -506,4 +555,75 @@ export interface ChallengeFunnelDto {
   tourId: string;
   tourName: string;
   steps: ChallengeFunnelStepDto[];
+}
+
+// Search analytics (E41): the searches tourists ran in an area of the map and a period.
+
+export interface SearchZoneDto {
+  row: number;
+  column: number;
+  south: number;
+  west: number;
+  north: number;
+  east: number;
+  centerLatitude: number;
+  centerLongitude: number;
+}
+
+export interface DifficultyUsageDto {
+  difficulty: TourDifficulty;
+  count: number;
+}
+
+export interface TagUsageDto {
+  tag: string;
+  count: number;
+}
+
+export interface PriceRangeUsageDto {
+  priceFrom: number | null;
+  priceTo: number | null;
+  count: number;
+}
+
+export interface WeeklySearchCountDto {
+  // A date without time, e.g. "2026-12-21", the Monday of the week.
+  weekStart: string;
+  count: number;
+}
+
+export interface ZoneCoverageDto {
+  tourId: string;
+  tourName: string;
+  publishedAt: string;
+  searchesBefore: number;
+  searchesAfter: number;
+}
+
+export interface SearchZoneStatsDto {
+  zone: SearchZoneDto;
+  searchCount: number;
+  averageResultCount: number | null;
+  isUnderserved: boolean;
+  // From 1 to 4, by the number of searches.
+  level: number;
+  coverage: ZoneCoverageDto | null;
+}
+
+export interface SearchAreaAnalyticsDto {
+  searchCount: number;
+  averageResultCount: number | null;
+  topDifficulties: DifficultyUsageDto[];
+  topTags: TagUsageDto[];
+  topPriceRanges: PriceRangeUsageDto[];
+  zones: SearchZoneStatsDto[];
+}
+
+export interface SearchZoneDetailsDto {
+  zone: SearchZoneDto;
+  searchCount: number;
+  averageResultCount: number | null;
+  topTags: TagUsageDto[];
+  topDifficulties: DifficultyUsageDto[];
+  weeklyTrend: WeeklySearchCountDto[];
 }

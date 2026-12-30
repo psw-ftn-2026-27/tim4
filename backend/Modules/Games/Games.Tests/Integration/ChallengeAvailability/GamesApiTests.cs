@@ -24,7 +24,12 @@ public sealed class GamesApiTests(GamesApiFactory factory) : BaseIntegrationTest
 
         nearby.Select(challenge => challenge.Challenge).Should().Equal(Location);
         nearby[0].DistanceInMeters.Should().Be(0);
-        widerSearch.Select(challenge => challenge.Challenge).Should().Equal(Location, Quiz);
+        widerSearch.Select(challenge => challenge.Challenge).Should().Equal(
+            Location,
+            new ChallengeReference(ChallengeKind.LocationChallenge, LocationChallengeSeed.RiversideChallenge.Id),
+            new ChallengeReference(ChallengeKind.LocationChallenge, LocationChallengeSeed.BridgeChallenge.Id),
+            new ChallengeReference(ChallengeKind.LocationChallenge, LocationChallengeSeed.ParkChallenge.Id),
+            Quiz);
     }
 
     [Fact]

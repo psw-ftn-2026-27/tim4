@@ -1,0 +1,89 @@
+<form class="stack" novalidate (submit)="submit($event)">
+  <h2>Kada polazite?</h2>
+  <div class="fields">
+    <div class="field">
+      <label for="plan-day">Dan</label>
+      <input
+        id="plan-day"
+        type="number"
+        [formField]="form.day"
+        [attr.aria-invalid]="form.day().errors().length > 0"
+      />
+      @for (issue of form.day().errors().slice(0, 1); track $index) {
+        <p class="error">{{ issue.kind === 'parse' ? 'Unesite broj.' : issue.message }}</p>
+      }
+    </div>
+    <div class="field">
+      <label for="plan-month">Mesec</label>
+      <select id="plan-month" [formField]="form.month">
+        @for (month of monthNames; track month; let index = $index) {
+          <option [value]="index + 1">{{ month }}</option>
+        }
+      </select>
+    </div>
+    <div class="field">
+      <label for="plan-year">Godina</label>
+      <input
+        id="plan-year"
+        type="number"
+        [formField]="form.year"
+        [attr.aria-invalid]="form.year().errors().length > 0"
+      />
+      @for (issue of form.year().errors().slice(0, 1); track $index) {
+        <p class="error">{{ issue.kind === 'parse' ? 'Unesite broj.' : issue.message }}</p>
+      }
+    </div>
+    <div class="field">
+      <label for="plan-time">Vreme polaska</label>
+      <input
+        id="plan-time"
+        type="time"
+        [formField]="form.time"
+        [attr.aria-invalid]="
+          (form.time().touched() || form.time().errors()[0]?.kind === 'parse') &&
+          form.time().errors().length > 0
+        "
+      />
+      @if (form.time().touched() || form.time().errors()[0]?.kind === 'parse') {
+        @for (issue of form.time().errors().slice(0, 1); track $index) {
+          <p class="error">
+            {{ issue.kind === 'parse' ? 'Unesite potpuno vreme.' : issue.message }}
+          </p>
+        }
+      }
+    </div>
+    <div class="field">
+      <label for="plan-transport">Način kretanja</label>
+      <select
+        id="plan-transport"
+        [formField]="form.transport"
+        [attr.aria-invalid]="form.transport().touched() && form.transport().errors().length > 0"
+      >
+        @for (time of transportTimes(); track time.transport) {
+          <option [value]="time.transport">
+            {{ transportLabels[time.transport] }}
+            @if (time.minutes !== null) {
+              ({{ formatMinutes(time.minutes) }})
+            }
+          </option>
+        }
+      </select>
+      @if (form.transport().touched()) {
+        @for (issue of form.transport().errors(); track $index) {
+          <p class="error">{{ issue.message }}</p>
+        }
+      }
+    </div>
+  </div>
+  @if (weekday(); as name) {
+    <p class="meta">Izabrani dan je {{ name }}.</p>
+  }
+  @if (error(); as message) {
+    <p class="error" role="alert">{{ message }}</p>
+  }
+  <div class="form-actions">
+    <button class="button button--primary" type="submit" [disabled]="pending()">
+      {{ submitLabel() }}
+    </button>
+  </div>
+</form>

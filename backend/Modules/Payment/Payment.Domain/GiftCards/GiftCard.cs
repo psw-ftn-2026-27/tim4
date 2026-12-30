@@ -8,6 +8,7 @@ public sealed class GiftCard : AggregateRoot
     public const int MinAmount = 10;
     public const int MaxAmount = 1000;
     public const int MaxMessageLength = 200;
+    public const int ExpirationReminderDays = 30;
 
     public Guid GiverId { get; private set; }
     public Guid RecipientId { get; private set; }
@@ -16,6 +17,7 @@ public sealed class GiftCard : AggregateRoot
     public DateTime CreatedAt { get; private set; }
     public DateOnly ValidUntil { get; private set; }
     public Guid? RedeemedInPurchaseId { get; private set; }
+    public DateTime? ExpirationReminderSentAt { get; private set; }
     public Guid Version { get; private set; }
 
     private GiftCard()
@@ -61,6 +63,20 @@ public sealed class GiftCard : AggregateRoot
         giftCards.Where(card => card.IsUsableBy(buyerId, today))
             .OrderBy(card => card.ValidUntil).ThenBy(card => card.CreatedAt).ThenBy(card => card.Id)
             .FirstOrDefault();
+
+    // The recipient is reminded once, when a valid card expires within ExpirationReminderDays. Returns whether
+    // the reminder is to be sent now.
+    public bool RemindOfExpiration(DateTime now)
+    {
+        if (ExpirationReminderSentAt is not null) return false;
+        var today = DateOnly.FromDateTime(now);
+        if (GetStatus(today) != GiftCardStatus.Valid || ValidUntil > today.AddDays(ExpirationReminderDays))
+            return false;
+
+        ExpirationReminderSentAt = now;
+        Version = Guid.NewGuid();
+        return true;
+    }
 
     internal void Redeem(Guid buyerId, Guid purchaseId, DateOnly today)
     {

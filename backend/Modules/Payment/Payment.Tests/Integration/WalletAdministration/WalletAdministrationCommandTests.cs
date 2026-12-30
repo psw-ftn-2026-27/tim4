@@ -5,6 +5,7 @@ using Identity.Contracts;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Payment.Application.WalletAdministration;
+using Payment.Domain.Wallets;
 using Payment.Infrastructure.Persistence;
 using Payment.Tests.Integration.Seeds;
 using Shared.Tests;
@@ -132,6 +133,89 @@ public sealed class WalletAdministrationCommandTests : BaseIntegrationTest
 
         var response = await client.PostAsJsonAsync(
             $"/api/payment/wallet/users/{WellKnownUsers.Explorer}/payments", new CreditWalletDto(50));
+
+        response.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
+    }
+
+    [Fact]
+    public async Task An_administrator_reverses_a_recent_payment_and_the_wallet_balance_drops_by_its_amount()
+    {
+        var client = Factory.CreateClientFor(WellKnownUsers.Administrator, "administrator");
+        var payment = WalletSeed.ExplorerWithPayments.Transactions[1];
+        var beforeBalance = WalletSeed.ExplorerWithPayments.Balance;
+        var beforeTime = DateTime.UtcNow;
+
+        var response = await client.PostAsync(
+            $"/api/payment/wallet/users/{WellKnownUsers.Explorer}/payments/{payment.Id}/reverse", null);
+
+        response.StatusCode.Should().Be(HttpStatusCode.NoContent);
+        using var context = Factory.CreateContext<PaymentDbContext>();
+        var wallet = await context.Wallets.Include(wallet => wallet.Transactions)
+            .SingleAsync(wallet => wallet.Id == WalletSeed.ExplorerWithPayments.Id);
+        wallet.Balance.Should().Be(beforeBalance - payment.Amount);
+        var reversed = wallet.Transactions.Single(transaction => transaction.Id == payment.Id);
+        reversed.GetStatus().Should().Be(TransactionStatus.Cancelled);
+        reversed.CancelledAt.Should().BeOnOrAfter(beforeTime).And.BeOnOrBefore(DateTime.UtcNow);
+        reversed.CancelledByAdministratorId.Should().Be(WellKnownUsers.Administrator);
+    }
+
+    [Fact]
+    public async Task A_payment_cannot_be_reversed_for_a_user_without_a_wallet()
+    {
+        var userId = Guid.Parse("00000000-0000-0000-0000-000000000099");
+        var client = Factory.CreateClientFor(WellKnownUsers.Administrator, "administrator");
+        int beforeCount;
+        using (var context = Factory.CreateContext<PaymentDbContext>())
+        {
+            beforeCount = await context.Wallets.CountAsync();
+        }
+
+        var response = await client.PostAsync(
+            $"/api/payment/wallet/users/{userId}/payments/{Guid.NewGuid()}/reverse", null);
+
+        response.StatusCode.Should().Be(HttpStatusCode.NotFound);
+        using var stored = Factory.CreateContext<PaymentDbContext>();
+        (await stored.Wallets.CountAsync()).Should().Be(beforeCount);
+    }
+
+    [Fact]
+    public async Task An_already_reversed_payment_cannot_be_reversed_again_and_the_balance_stays()
+    {
+        var client = Factory.CreateClientFor(WellKnownUsers.Administrator, "administrator");
+        var reversed = WalletSeed.ExplorerWithPayments.Transactions[2];
+
+        var response = await client.PostAsync(
+            $"/api/payment/wallet/users/{WellKnownUsers.Explorer}/payments/{reversed.Id}/reverse", null);
+
+        response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        using var context = Factory.CreateContext<PaymentDbContext>();
+        var wallet = await context.Wallets.Include(wallet => wallet.Transactions)
+            .SingleAsync(wallet => wallet.Id == WalletSeed.ExplorerWithPayments.Id);
+        wallet.Balance.Should().Be(WalletSeed.ExplorerWithPayments.Balance);
+        wallet.Transactions.Single(transaction => transaction.Id == reversed.Id).CancelledAt
+            .Should().Be(reversed.CancelledAt);
+    }
+
+    [Fact]
+    public async Task An_explorer_cannot_reverse_a_payment()
+    {
+        var client = Factory.CreateClientFor(WellKnownUsers.Explorer, "explorer");
+        var payment = WalletSeed.ExplorerWithPayments.Transactions[1];
+
+        var response = await client.PostAsync(
+            $"/api/payment/wallet/users/{WellKnownUsers.Explorer}/payments/{payment.Id}/reverse", null);
+
+        response.StatusCode.Should().Be(HttpStatusCode.Forbidden);
+    }
+
+    [Fact]
+    public async Task Reversing_a_payment_requires_signing_in()
+    {
+        var client = Factory.CreateClient();
+        var payment = WalletSeed.ExplorerWithPayments.Transactions[1];
+
+        var response = await client.PostAsync(
+            $"/api/payment/wallet/users/{WellKnownUsers.Explorer}/payments/{payment.Id}/reverse", null);
 
         response.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
     }

@@ -1,0 +1,83 @@
+:host {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.page-header,
+.meta,
+.notice,
+.state,
+h2,
+p {
+  margin: 0;
+}
+
+h2 {
+  font-size: var(--font-size-lg);
+}
+
+.alert,
+.top__info,
+.top__action {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+// The product on the left, what to do with it on the right, so the price field stays short.
+.top {
+  align-items: start;
+  display: grid;
+  gap: var(--space-5);
+  grid-template-columns: minmax(0, 1fr) minmax(0, 22rem);
+}
+
+@media (max-width: 48rem) {
+  .top {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.alerts {
+  display: grid;
+  gap: var(--space-4);
+  grid-template-columns: repeat(auto-fill, minmax(22rem, 1fr));
+  // Each card is as tall as its own content, so opening a form in one card leaves the others.
+  align-items: start;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+// In a narrow card the question takes its own line and the two buttons sit under it.
+.alert__confirm {
+  align-items: stretch;
+  flex-direction: column;
+  padding: var(--space-3);
+}
+
+.alert__confirm p {
+  flex: none;
+}
+
+.prices {
+  display: grid;
+  gap: var(--space-1) var(--space-4);
+  grid-template-columns: repeat(3, auto);
+  grid-auto-flow: column;
+  grid-template-rows: auto auto;
+  justify-content: start;
+  margin: 0;
+}
+
+.prices dt {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}
+
+.prices dd {
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+  margin: 0;
+}

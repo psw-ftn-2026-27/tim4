@@ -13,6 +13,9 @@ namespace Exploration.Tests.Integration.TourBrowsing;
 
 public class TourBrowsingQueryTests : BaseIntegrationTest
 {
+    // An offset the server is unlikely to run in, so a search in the server's time zone would be noticed.
+    private static readonly DateTimeOffset Now = DateTimeOffset.UtcNow.ToOffset(TimeSpan.FromHours(9));
+
     public TourBrowsingQueryTests(ExplorationApiFactory factory) : base(factory) { }
 
     [Fact]
@@ -287,6 +290,70 @@ public class TourBrowsingQueryTests : BaseIntegrationTest
 
         tours!.Items.Should().ContainSingle(tour => tour.Tour.Id == TourSeed.PublishedFortressWithHiddenFirstKeyPoint.Id)
             .Which.PinLocation.Should().Be(new LocationDto(firstOpenKeyPoint.Latitude, firstOpenKeyPoint.Longitude));
+    }
+
+    [Fact]
+    public async Task Search_with_a_departure_rates_the_story_of_each_tour_and_leaves_out_tours_that_cannot_be_toured()
+    {
+        var client = Factory.CreateClientFor(WellKnownUsers.Explorer, "explorer");
+        var walkingTours = TourSeed.All.Where(tour => tour.Status == TourStatus.Published
+            && tour.TransportTimes.Any(time => time.Transport == TransportMode.Walking));
+
+        var tours = await client.GetFromJsonAsync<PageResult<PublishedTourDto>>($"/api/exploration/tours/published?{WalkingAt(Now.AddDays(30))}&pageSize=100", JsonOptions);
+
+        tours!.Items.Should().Contain(tour => tour.Tour.Id == TourSeed.PublishedWineAndHeritageWalk.Id && tour.StoryRating == StoryRating.Complete);
+        tours.Items.Should().Contain(tour => tour.Tour.Id == TourSeed.PublishedZrenjaninWithClosedSecondaryKeyPoint.Id && tour.StoryRating == StoryRating.Shortened);
+        tours.Items.Should().Contain(tour => tour.Tour.Id == TourSeed.PublishedZrenjaninWithClosedEssentialKeyPoint.Id && tour.StoryRating == StoryRating.Incomplete);
+        tours.Items.Select(tour => (int)tour.StoryRating!).Should().BeInAscendingOrder();
+        tours.Items.Should().NotContain(tour => tour.Tour.Id == TourSeed.PublishedZrenjaninWithOneOpenKeyPoint.Id);
+        tours.TotalCount.Should().Be(walkingTours.Count(tour => tour.Id != TourSeed.PublishedZrenjaninWithOneOpenKeyPoint.Id));
+    }
+
+    [Fact]
+    public async Task Visitor_sees_only_how_many_missing_key_points_are_hidden_until_the_purchase()
+    {
+        var client = Factory.CreateClientFor(WellKnownUsers.Explorer, "explorer");
+        var tour = TourSeed.PublishedZrenjaninWithClosedEssentialKeyPoint;
+
+        var tours = await client.GetFromJsonAsync<PageResult<PublishedTourDto>>($"/api/exploration/tours/published?{WalkingAt(Now.AddDays(30))}&pageSize=100", JsonOptions);
+
+        tours!.Items.Single(item => item.Tour.Id == tour.Id).MissingKeyPoints
+            .Should().BeEquivalentTo(new MissingKeyPointsDto([tour.KeyPoints[1].Name], 1));
+    }
+
+    [Fact]
+    public async Task Author_sees_the_names_of_all_missing_key_points()
+    {
+        var client = Factory.CreateClientFor(WellKnownUsers.SecondExplorer, "explorer");
+        var tour = TourSeed.PublishedZrenjaninWithClosedEssentialKeyPoint;
+
+        var tours = await client.GetFromJsonAsync<PageResult<PublishedTourDto>>($"/api/exploration/tours/published?{WalkingAt(Now.AddDays(30))}&pageSize=100", JsonOptions);
+
+        tours!.Items.Single(item => item.Tour.Id == tour.Id).MissingKeyPoints
+            .Should().BeEquivalentTo(new MissingKeyPointsDto([tour.KeyPoints[1].Name, tour.KeyPoints[3].Name], 0));
+    }
+
+    [Fact]
+    public async Task Search_with_a_departure_and_a_circle_finds_only_tours_meeting_both()
+    {
+        var client = Factory.CreateClientFor(WellKnownUsers.Explorer, "explorer");
+        var center = TourSeed.PublishedZrenjaninWithClosedSecondaryKeyPoint.KeyPoints[0].Location;
+
+        var tours = await client.GetFromJsonAsync<PageResult<PublishedTourDto>>(FormattableString.Invariant($"/api/exploration/tours/published?{WalkingAt(Now.AddDays(30))}&latitude={center.Latitude}&longitude={center.Longitude}&radiusInKm=1&pageSize=100"), JsonOptions);
+
+        tours!.Items.Should().Contain(tour => tour.Tour.Id == TourSeed.PublishedZrenjaninWithClosedSecondaryKeyPoint.Id);
+        tours.Items.Should().NotContain(tour => tour.Tour.Id == TourSeed.PublishedZrenjaninWithOneOpenKeyPoint.Id);
+        tours.Items.Should().NotContain(tour => tour.Tour.Id == TourSeed.PublishedWineAndHeritageWalk.Id);
+    }
+
+    [Fact]
+    public async Task Past_departure_is_rejected_even_when_no_tour_meets_the_other_criteria()
+    {
+        var client = Factory.CreateClientFor(WellKnownUsers.Explorer, "explorer");
+
+        var response = await client.GetAsync($"/api/exploration/tours/published?{WalkingAt(Now.AddHours(-1))}&name=nepostojeca");
+
+        response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
     }
 
     [Fact]
@@ -624,4 +691,7 @@ public class TourBrowsingQueryTests : BaseIntegrationTest
 
         response.StatusCode.Should().Be(HttpStatusCode.NotFound);
     }
+
+    private static string WalkingAt(DateTimeOffset departure) =>
+        $"departure={Uri.EscapeDataString(departure.ToString("O"))}&transport={TransportMode.Walking}";
 }

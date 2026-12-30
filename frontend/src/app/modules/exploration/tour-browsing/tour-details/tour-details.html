@@ -29,6 +29,55 @@
         }
       </header>
 
+      <!-- What the tour is like at the departure the tourist searched for: when, how complete, what is missing. -->
+      @if (plan.error()) {
+        <p class="error" role="alert">
+          ⚠ {{ serverMessage(plan.error(), 'Ocena priče za izabrani termin nije učitana.') }}
+        </p>
+      } @else if (plan.hasValue()) {
+        <section
+          class="card departure"
+          [class.departure--incomplete]="plan.value().rating === 'Incomplete'"
+          aria-labelledby="departure-title"
+        >
+          <div class="departure__head">
+            <div>
+              <span class="meta">Izabrani termin</span>
+              <h2 id="departure-title">{{ departureText() }}</h2>
+            </div>
+            <span [class]="ratingBadges[plan.value().rating]">{{
+              ratingLabels[plan.value().rating]
+            }}</span>
+          </div>
+          @switch (plan.value().rating) {
+            @case ('Complete') {
+              <p>Tada možete da doživite celu priču.</p>
+            }
+            @case ('Shortened') {
+              <p>Tada izostaju samo tačke koje su sporedne za priču.</p>
+            }
+            @case ('Incomplete') {
+              @if (missing().length > 0) {
+                <p>Tada ne možete da obiđete sve što je ključno za priču. Nedostaje:</p>
+                <ul class="departure__missing">
+                  @for (name of missing(); track $index) {
+                    <li>✕ {{ name }}</li>
+                  }
+                </ul>
+              } @else {
+                <p>Tada su dostupne manje od dve tačke, pa tura ne može da se obiđe.</p>
+              }
+              <p class="notice notice--muted">
+                Tačke su otvorene u različito vreme.
+                <a [routerLink]="['/exploration/tours', tour.id, 'plan']" [queryParams]="searched()"
+                  >Probajte drugi termin</a
+                >.
+              </p>
+            }
+          }
+        </section>
+      }
+
       @if (tour.keyPoints[0]; as first) {
         <img class="hero" [src]="first.imageAddress" alt="" />
       }
@@ -123,14 +172,24 @@
             <p class="notice notice--success">✓ Tura je dodata u korpu.</p>
             <a class="button button--primary panel__main" routerLink="/payment/cart">Idi u korpu</a>
           } @else {
-            <div>
-              @if (tour.discountPercent !== null) {
-                <app-price-before-discount
-                  [regularPrice]="tour.regularPrice"
-                  [discountPercent]="tour.discountPercent"
-                />
+            <div class="panel__price-row">
+              <div>
+                @if (tour.discountPercent !== null) {
+                  <app-price-before-discount
+                    [regularPrice]="tour.regularPrice"
+                    [discountPercent]="tour.discountPercent"
+                  />
+                }
+                <p class="panel__price">{{ priceText() }}</p>
+              </div>
+              @if (tour.price !== null && tour.price > 0) {
+                <a
+                  class="button panel__watch"
+                  routerLink="/payment/price-alerts"
+                  [queryParams]="{ entityId: tour.id }"
+                  >Prati cenu</a
+                >
               }
-              <p class="panel__price">{{ priceText() }}</p>
             </div>
             <button
               class="button button--primary panel__main"
@@ -150,6 +209,14 @@
           }
         } @else {
           <p class="meta">Pregled ture. Ture kupuju i prolaze turisti.</p>
+        }
+        @if (isExplorer()) {
+          <a
+            class="button panel__main"
+            [routerLink]="['/exploration/tours', tour.id, 'plan']"
+            [queryParams]="searched()"
+            >Isplaniraj obilazak</a
+          >
         }
       </section>
 

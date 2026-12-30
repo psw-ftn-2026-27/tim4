@@ -37,4 +37,11 @@ public sealed class WalletAdministrationController : ControllerBase
         await _service.CreditAsync(userId, User.GetUserId(), dto);
         return NoContent();
     }
+
+    [HttpPost("users/{userId:guid}/payments/{transactionId:guid}/reverse")]
+    public async Task<ActionResult> ReversePayment(Guid userId, Guid transactionId)
+    {
+        await _service.ReversePaymentAsync(userId, transactionId, User.GetUserId());
+        return NoContent();
+    }
 }

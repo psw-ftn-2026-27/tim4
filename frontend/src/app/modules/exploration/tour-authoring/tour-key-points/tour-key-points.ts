@@ -5,7 +5,12 @@ import { RouterLink } from '@angular/router';
 import { ImageUpload } from '../../../../shared/image-upload/image-upload';
 import { markLabel } from '../availability-row/availability-row';
 import { EditorSteps } from '../editor-steps/editor-steps';
-import { LocationMap, MapCoordinates, MapLocation } from '../../../../shared/map/location-map';
+import {
+  LocationMap,
+  MapArea,
+  MapCoordinates,
+  MapLocation,
+} from '../../../../shared/map/location-map';
 import { formatKm } from '../../../../shared/util/format';
 import { serverMessage } from '../../../../shared/util/server-message';
 import {
@@ -40,6 +45,23 @@ export class TourKeyPoints {
 
   // The tour ID from the route mine/:id/key-points.
   readonly id = input.required<string>();
+  // The center of the zone of searches a new tour was created from (search-analytics), as query
+  // parameters set by create-tour; absent otherwise.
+  readonly zoneLatitude = input<string>();
+  readonly zoneLongitude = input<string>();
+
+  // The zone is drawn as a circle around its center while the tour has no key point yet, so the
+  // author sees where tourists searched.
+  protected readonly zoneArea = computed<MapArea | null>(() => {
+    const latitude = Number(this.zoneLatitude());
+    const longitude = Number(this.zoneLongitude());
+    if (!Number.isFinite(latitude) || !Number.isFinite(longitude)) {
+      return null;
+    }
+    return (this.keyPoints.value() ?? []).length === 0
+      ? { latitude, longitude, radiusMeters: 500 }
+      : null;
+  });
 
   protected readonly tours = httpResource<TourDto[]>(() => '/api/exploration/tours/mine');
   protected readonly keyPoints = httpResource<KeyPointDto[]>(

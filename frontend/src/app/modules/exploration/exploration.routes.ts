@@ -9,6 +9,7 @@ import { NarrationCompare } from './tour-authoring/narration-compare/narration-c
 import { NarrationStudio } from './tour-authoring/narration-studio/narration-studio';
 import { NarrationTakes } from './tour-authoring/narration-takes/narration-takes';
 import { NarrationTrim } from './tour-authoring/narration-trim/narration-trim';
+import { SearchAnalytics } from './tour-authoring/search-analytics/search-analytics';
 import { TourAvailability } from './tour-authoring/tour-availability/tour-availability';
 import { TourEditor } from './tour-authoring/tour-editor/tour-editor';
 import { TourKeyPoints } from './tour-authoring/tour-key-points/tour-key-points';
@@ -20,6 +21,7 @@ import { ActiveTour } from './tour-executions/active-tour/active-tour';
 import { JourneyReview } from './tour-executions/journey-review/journey-review';
 import { MyDetails } from './tour-executions/my-details/my-details';
 import { MyJourneys } from './tour-executions/my-journeys/my-journeys';
+import { TourPlan } from './tour-planning/tour-plan/tour-plan';
 import { Preferences } from './tour-preferences/preferences/preferences';
 import { requireRole } from '../../core/auth/require-role';
 
@@ -76,6 +78,11 @@ export const explorationRoutes: Routes = [
     canActivate: [requireRole('explorer')],
   },
   { path: 'create', component: CreateTour, canActivate: [requireRole('explorer')] },
+  {
+    path: 'search-analytics',
+    component: SearchAnalytics,
+    canActivate: [requireRole('explorer')],
+  },
   { path: 'preferences', component: Preferences, canActivate: [requireRole('explorer')] },
   { path: 'journeys', component: MyJourneys, canActivate: [requireRole('explorer')] },
   {
@@ -86,4 +93,5 @@ export const explorationRoutes: Routes = [
   { path: 'my-details', component: MyDetails, canActivate: [requireRole('explorer')] },
   { path: 'active', component: ActiveTour, canActivate: [requireRole('explorer')] },
   { path: 'tours/:id', component: TourDetails, canActivate: [requireRole()] },
+  { path: 'tours/:id/plan', component: TourPlan, canActivate: [requireRole('explorer')] },
 ];

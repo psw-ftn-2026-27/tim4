@@ -1,0 +1,9 @@
+.target-price-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.target-price-form p {
+  margin: 0;
+}

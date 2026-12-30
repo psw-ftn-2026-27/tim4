@@ -21,9 +21,12 @@
             routerLink="/games"
             routerLinkActive
             #challengesLink="routerLinkActive"
-            [class.active]="challengesLink.isActive && !progressLink.isActive"
+            [class.active]="challengesLink.isActive && !progressLink.isActive && !districtsLink.isActive"
             >Izazovi</a
           >
+          <a routerLink="/games/districts" routerLinkActive="active" #districtsLink="routerLinkActive">
+            Kvartovi
+          </a>
           <a routerLink="/exploration/journeys" routerLinkActive="active">Moja putovanja</a>
           <a
             routerLink="/games/progress"

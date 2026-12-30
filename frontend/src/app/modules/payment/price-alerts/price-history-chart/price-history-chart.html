@@ -1,0 +1,62 @@
+<figure class="chart">
+  <svg
+    class="chart__svg"
+    role="img"
+    [attr.viewBox]="'0 0 ' + width + ' ' + height"
+    [attr.aria-label]="description()"
+  >
+    @for (band of discountBands(); track $index) {
+      <rect
+        class="chart__discount"
+        [attr.x]="band.x"
+        [attr.y]="top"
+        [attr.width]="band.width"
+        [attr.height]="bottom - top"
+      />
+    }
+    @for (label of axisLabels(); track $index) {
+      <line
+        class="chart__grid"
+        [attr.x1]="left"
+        [attr.x2]="right"
+        [attr.y1]="label.y"
+        [attr.y2]="label.y"
+      />
+      <text
+        class="chart__label"
+        text-anchor="end"
+        dominant-baseline="middle"
+        [attr.x]="left - 8"
+        [attr.y]="label.y"
+      >
+        {{ label.text }}
+      </text>
+    }
+    <line
+      class="chart__axis"
+      [attr.x1]="left"
+      [attr.x2]="right"
+      [attr.y1]="bottom"
+      [attr.y2]="bottom"
+    />
+    <line
+      class="chart__target"
+      [attr.x1]="left"
+      [attr.x2]="right"
+      [attr.y1]="targetY()"
+      [attr.y2]="targetY()"
+    />
+    <path class="chart__price" [attr.d]="pricePath()" />
+    <circle class="chart__today" r="4.5" [attr.cx]="right" [attr.cy]="todayY()" />
+    <text class="chart__label" [attr.x]="left" [attr.y]="height - 4">{{ startLabel }}</text>
+    <text class="chart__label" text-anchor="end" [attr.x]="right" [attr.y]="height - 4">Danas</text>
+  </svg>
+  <figcaption class="chart__legend">
+    <span class="chart__key chart__key--price">Cena</span>
+    <span class="chart__key chart__key--target">{{ targetLabel() }}</span>
+    @if (discountBands().length > 0) {
+      <span class="chart__key chart__key--discount">Popust</span>
+    }
+  </figcaption>
+  <p class="meta">{{ summary() }}</p>
+</figure>

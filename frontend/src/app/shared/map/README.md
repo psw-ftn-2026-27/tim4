@@ -245,6 +245,23 @@ protected readonly nextPoint = computed(() => {
 `target` bez pretvaranja. Sekcija "Ruta do sledeće tačke" na `/design-preview/map` pokazuje ceo
 tok, sa porukama ispod mape i stanjima stranice.
 
+## Upotreba: teritorije na mapi
+
+Za teritorije koristite `polygons`. Svaka stavka ima identifikator, niz koordinata uređenih po
+granici i boju po ulozi (`default`, `owned`, `other`, `atRisk`, `unowned`). Dve tačke
+prikazuju nacrt kao liniju, a tri ili više kao poligon. `activePolygon` ističe poligon čiji
+identifikator stranica prosledi. Klik vraća identifikator kroz `polygonClick`. Kada je uključen
+`selectable`, klik prolazi do mape da bi stranica mogla dodati tačku. Dugme za prikaz svih
+lokacija obuhvata i granice teritorija.
+
+Poligon može kroz `holes` da dobije unutrašnje prstenove koji se ne boje. Kada stranica
+prosledi `fitBounds`, početni pogled i svaka promena `fitKey` koriste te granice. Dugme
+„Prikaži sve na mapi” i dalje obuhvata sve učitane granice i pinove.
+Izlaz `zoomChange` vraća Leaflet nivo uvećanja posle promene, uključujući uvećanje
+koje je stranica zadala preko `fitBounds`. Stranica ga može koristiti za izbor sloja.
+`overlayAttribution` dodaje naziv i HTTPS link izvora prikazanog sloja u ugao mape.
+Za `null` ostaje samo postojeće navođenje izvora podloge.
+
 ## Upotreba: oblast na mapi
 
 Ulaz `area` crta krug oko centra, sa poluprečnikom u metrima (tip `MapArea` izvozi

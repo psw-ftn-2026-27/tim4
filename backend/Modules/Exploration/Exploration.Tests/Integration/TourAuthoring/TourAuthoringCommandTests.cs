@@ -2,6 +2,7 @@ using System.Net;
 using System.Net.Http.Json;
 using Exploration.Application.TourAuthoring;
 using Exploration.Application.Tours;
+using Exploration.Domain.LocationSearchRecords;
 using Exploration.Domain.Tours;
 using Exploration.Infrastructure.Persistence;
 using Exploration.Tests.Integration.Seeds;
@@ -37,6 +38,38 @@ public class TourAuthoringCommandTests : BaseIntegrationTest
         stored.Status.Should().Be(TourStatus.Draft);
         stored.TransportTimes.Should().BeEmpty();
         stored.RecommendedGroupSize.Should().Be(new RecommendedGroupSize(2, 6));
+    }
+
+    [Fact]
+    public async Task Explorer_creates_a_tour_from_a_zone_of_the_search_analytics_and_the_tour_keeps_the_zone()
+    {
+        var client = Factory.CreateClientFor(WellKnownUsers.Explorer, "explorer");
+        var zone = SearchZone.Containing(new Location(45.2950, 19.8150));
+        var request = new CreateTourDto("Tura po Klisi", "Opis nove ture.", TourDifficulty.Easy, ["istorija"], 1, 10,
+            zone.Row, zone.Column);
+
+        var response = await client.PostAsJsonAsync("/api/exploration/tours", request);
+
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+        var created = await response.Content.ReadFromJsonAsync<TourDto>(JsonOptions);
+        using var assertContext = Factory.CreateContext<ExplorationDbContext>();
+        assertContext.Tours.Single(tour => tour.Id == created!.Id).SourceZone.Should().Be(zone);
+    }
+
+    [Fact]
+    public async Task Explorer_cannot_create_a_tour_from_a_zone_outside_the_map()
+    {
+        var client = Factory.CreateClientFor(WellKnownUsers.Explorer, "explorer");
+        var request = new CreateTourDto("Tura van mape", "Opis nove ture.", TourDifficulty.Easy, ["istorija"], 1, 10,
+            int.MaxValue, 0);
+        using var arrangeContext = Factory.CreateContext<ExplorationDbContext>();
+        var tourCountBefore = arrangeContext.Tours.Count();
+
+        var response = await client.PostAsJsonAsync("/api/exploration/tours", request);
+
+        response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        using var assertContext = Factory.CreateContext<ExplorationDbContext>();
+        assertContext.Tours.Count().Should().Be(tourCountBefore);
     }
 
     [Fact]

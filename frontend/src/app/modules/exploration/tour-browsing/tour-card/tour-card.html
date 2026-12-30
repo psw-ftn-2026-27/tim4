@@ -1,18 +1,26 @@
 <article class="tour" [class.tour--active]="active()">
   <div class="tour__body">
     <h2 class="tour__name">
-      <a [routerLink]="['/exploration/tours', tour().id]">{{ tour().name }}</a>
+      <a [routerLink]="['/exploration/tours', tour().id]" [queryParams]="departure()">{{
+        tour().name
+      }}</a>
     </h2>
     <p class="tour__excerpt">{{ excerpt() }}</p>
     <p class="tour__facts">
       <span [class]="difficultyBadges[tour().difficulty]">{{
         difficultyLabels[tour().difficulty]
       }}</span>
+      @if (storyRating(); as rating) {
+        <span [class]="ratingBadges[rating]">{{ ratingLabels[rating] }}</span>
+      }
       <span>{{ length() }}</span>
       @for (time of times(); track time.transport) {
         <span>{{ time.text }}</span>
       }
     </p>
+    @if (missingText() !== '') {
+      <p class="tour__missing">U izabranom terminu nedostaje: {{ missingText() }}</p>
+    }
     <p class="tour__tags">
       @if (hasPin()) {
         <button class="tour__map-link" type="button" (click)="showOnMap.emit()">⌖ Na mapi</button>
@@ -29,10 +37,26 @@
       <a class="button button--primary" routerLink="/exploration/active">Nastavi</a>
     } @else if (isPurchased()) {
       <span class="badge badge--success">✓ Kupljena</span>
-      <a class="button" [routerLink]="['/exploration/tours', tour().id]">Pogledaj</a>
+      @if (departure(); as chosen) {
+        <a
+          class="button"
+          [routerLink]="['/exploration/tours', tour().id, 'plan']"
+          [queryParams]="chosen"
+          >Pogledaj plan</a
+        >
+      } @else {
+        <a
+          class="button"
+          [routerLink]="['/exploration/tours', tour().id]"
+          [queryParams]="departure()"
+          >Pogledaj</a
+        >
+      }
     } @else if (isOwn()) {
       <span class="badge badge--draft">✎ Vaša tura</span>
-      <a class="button" [routerLink]="['/exploration/tours', tour().id]">Pogledaj</a>
+      <a class="button" [routerLink]="['/exploration/tours', tour().id]" [queryParams]="departure()"
+        >Pogledaj</a
+      >
     } @else {
       <div class="tour__price">
         @if (discountPercent() !== null) {
@@ -49,7 +73,9 @@
           <span class="price">{{ price() }} EC</span>
         }
       </div>
-      <a class="button" [routerLink]="['/exploration/tours', tour().id]">Pogledaj</a>
+      <a class="button" [routerLink]="['/exploration/tours', tour().id]" [queryParams]="departure()"
+        >Pogledaj</a
+      >
     }
   </div>
 </article>

@@ -1,0 +1,122 @@
+:host {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+// In a flex column the link would stretch over the whole width.
+.back-link {
+  align-self: start;
+}
+
+h2,
+h3,
+p,
+ul {
+  margin: 0;
+}
+
+section > h2 {
+  margin-bottom: var(--space-3);
+}
+
+.heading {
+  display: grid;
+  gap: var(--space-2);
+  justify-items: center;
+  margin-top: var(--space-4);
+  text-align: center;
+}
+
+.heading h2 {
+  font-family: var(--font-display);
+  font-size: var(--font-size-xl);
+}
+
+.heading__facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  justify-content: center;
+}
+
+.figures {
+  display: grid;
+  gap: var(--space-4);
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+// One figure of the summary: its label, the new value and the original one.
+.figure {
+  align-content: start;
+  border-top: var(--space-1) solid var(--color-accent);
+  display: grid;
+  gap: var(--space-2);
+  justify-items: center;
+  text-align: center;
+}
+
+.figure__label {
+  color: var(--color-text-muted);
+  font-weight: 600;
+}
+
+.figure__value {
+  font-family: var(--font-display);
+  font-size: var(--font-size-xl);
+}
+
+// As tall as the numbers beside it, so the lines under all three figures line up.
+.figure__rating {
+  align-items: center;
+  display: flex;
+  min-height: calc(1.5 * var(--font-size-xl));
+}
+
+.warning,
+.rating {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.warning {
+  border-left: var(--space-1) solid var(--color-danger);
+}
+
+.warning h3 {
+  color: var(--color-danger);
+}
+
+.warning__names {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  list-style: none;
+  padding: 0;
+}
+
+.rating {
+  justify-items: center;
+  text-align: center;
+}
+
+.stops-note {
+  margin-bottom: var(--space-3);
+}
+
+.maps {
+  display: grid;
+  gap: var(--space-5);
+}
+
+// An adjusted plan shows its path beside the original one.
+.maps--compared {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+@media (max-width: 48rem) {
+  .figures,
+  .maps--compared {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
