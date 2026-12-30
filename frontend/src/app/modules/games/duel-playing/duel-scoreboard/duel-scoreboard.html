@@ -1,0 +1,19 @@
+<div class="scoreboard">
+  <p class="score">
+    <span>Ti</span>
+    <strong class="score__value">{{ playerScore() }} : {{ otherScore() }}</strong>
+    <span>{{ otherName() }}</span>
+  </p>
+
+  <div class="progress">
+    <span class="progress__bar" aria-hidden="true"
+      ><span class="progress__fill" [style.width.%]="(roundNumber() / roundCount()) * 100"></span
+    ></span>
+    <span>Runda {{ roundNumber() }} od {{ roundCount() }}</span>
+  </div>
+
+  @let seconds = secondsLeft();
+  @if (seconds !== null) {
+    <p class="countdown" [class.countdown--low]="seconds <= 3">{{ seconds }} s</p>
+  }
+</div>

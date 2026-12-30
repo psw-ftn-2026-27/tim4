@@ -13,3 +13,12 @@
     gap: var(--space-2);
   }
 }
+
+// The way to the explorer's rivals, above the tabs, because it is not one of them.
+.rivals {
+  margin-block-end: var(--space-4);
+}
+
+.rivals__icon {
+  font-size: var(--font-size-xl);
+}

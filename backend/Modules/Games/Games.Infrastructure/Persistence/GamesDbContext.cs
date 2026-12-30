@@ -2,6 +2,7 @@ using Games.Application;
 using Games.Domain.Badges;
 using Games.Domain.DistrictParticipants;
 using Games.Domain.Districts;
+using Games.Domain.Duels;
 using Games.Domain.Experience;
 using Games.Domain.PersonalGoals;
 using Games.Domain.LocationChallenges;
@@ -14,6 +15,7 @@ using Games.Domain.TreasureHunts;
 using Games.Infrastructure.Persistence.Badges;
 using Games.Infrastructure.Persistence.DistrictParticipants;
 using Games.Infrastructure.Persistence.Districts;
+using Games.Infrastructure.Persistence.Duels;
 using Games.Infrastructure.Persistence.Experience;
 using Games.Infrastructure.Persistence.PersonalGoals;
 using Games.Infrastructure.Persistence.QuizAttempts;
@@ -44,6 +46,7 @@ internal sealed class GamesDbContext : DbContext, IUnitOfWork
     public DbSet<Badge> Badges => Set<Badge>();
     public DbSet<District> Districts => Set<District>();
     public DbSet<DistrictParticipant> DistrictParticipants => Set<DistrictParticipant>();
+    public DbSet<Duel> Duels => Set<Duel>();
 
     protected override void OnModelCreating(ModelBuilder builder)
     {
@@ -61,5 +64,6 @@ internal sealed class GamesDbContext : DbContext, IUnitOfWork
         builder.ConfigureBadges();
         builder.ConfigureDistricts();
         builder.ConfigureDistrictParticipants();
+        builder.ConfigureDuels();
     }
 }

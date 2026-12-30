@@ -1,0 +1,33 @@
+<a class="back-link" routerLink="/games/progress">← Ciljevi i napredak</a>
+
+<div class="page-header">
+  <h1>Moji rivali</h1>
+</div>
+
+@if (rivals.error()) {
+  <div class="state state--error" role="alert">
+    <strong>Rivali nisu učitani.</strong>
+    <button class="button" type="button" (click)="rivals.reload()">Pokušaj ponovo</button>
+  </div>
+} @else if (!rivals.hasValue()) {
+  <p class="state" role="status">Učitavanje rivala…</p>
+} @else if (rivals.value().length === 0) {
+  <p class="state">Još niste odigrali nijedan duel.</p>
+} @else {
+  <ul class="grid rivals">
+    @for (rival of rivals.value(); track rival.opponentId) {
+      <li>
+        <a class="link-card rival" [routerLink]="['/games/rivals', rival.opponentId]">
+          <span class="link-card__body">
+            <strong>{{ rival.opponentEmail ?? 'Protivnik' }}</strong>
+            <span class="record">
+              <span>Pobede: {{ rival.wins }}</span>
+              <span>Porazi: {{ rival.losses }}</span>
+              <span>Nerešeno: {{ rival.draws }}</span>
+            </span>
+          </span>
+        </a>
+      </li>
+    }
+  </ul>
+}

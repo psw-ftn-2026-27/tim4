@@ -80,18 +80,68 @@
                       <li>Svaki pogrešno označen odgovor oduzima četvrtinu poena tog pitanja.</li>
                       <li>Kviz započinjete na mestu, a završiti ga možete bilo gde.</li>
                     </ul>
+                  }
+                  <!-- A duel can be opened also at a quiz the player has already solved alone. -->
+                  <div class="quiz-actions">
+                    @if (!c.solved) {
+                      <button
+                        class="button button--primary main"
+                        type="button"
+                        [disabled]="pending() || !hasPosition()"
+                        (click)="start(quiz)"
+                      >
+                        {{ c.started ? 'Nastavi kviz' : 'Započni kviz' }}
+                      </button>
+                    }
                     <button
-                      class="button button--primary main"
+                      class="button main"
                       type="button"
                       [disabled]="pending() || !hasPosition()"
-                      (click)="start(quiz)"
+                      (click)="openDuel(quiz)"
                     >
-                      {{ c.started ? 'Nastavi kviz' : 'Započni kviz' }}
+                      Otvori duel
                     </button>
-                    @if (startError(); as message) {
+                  </div>
+                  @if (startError(); as message) {
+                    <p class="error" role="alert">⚠ {{ message }}</p>
+                  }
+                  @if (openDuelError(); as message) {
+                    <p class="error" role="alert">⚠ {{ message }}</p>
+                  }
+
+                  <form class="join" novalidate (submit)="joinDuel($event)">
+                    <div class="field">
+                      <label for="duel-code">Kod duela</label>
+                      <input
+                        id="duel-code"
+                        type="text"
+                        inputmode="numeric"
+                        autocomplete="off"
+                        [formField]="joinForm.code"
+                        [attr.aria-invalid]="
+                          (joinForm.code().dirty() || joinForm.code().touched()) &&
+                          joinForm.code().invalid()
+                        "
+                      />
+                      @if (joinForm.code().dirty() || joinForm.code().touched()) {
+                        @for (message of joinForm.code().errors().slice(0, 1); track $index) {
+                          <p class="error">{{ message.message }}</p>
+                        }
+                      }
+                    </div>
+                    <div class="form-actions">
+                      <button
+                        class="button"
+                        type="submit"
+                        [disabled]="pending() || !hasPosition()"
+                      >
+                        Pridruži se
+                      </button>
+                    </div>
+                    @if (joinDuelError(); as message) {
                       <p class="error" role="alert">⚠ {{ message }}</p>
                     }
-                  }
+                  </form>
                 </section>
               }
             }

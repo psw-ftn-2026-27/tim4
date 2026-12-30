@@ -6,6 +6,9 @@ using Games.Application.DistrictBrowsing;
 using Games.Application.DistrictParticipants;
 using Games.Application.DistrictParticipation;
 using Games.Application.Districts;
+using Games.Application.DuelPlaying;
+using Games.Application.DuelRivalry;
+using Games.Application.Duels;
 using Games.Application.Experience;
 using Games.Application.Goals;
 using Games.Application.LocationChallengeAuthoring;
@@ -29,6 +32,7 @@ using Games.Application.TreasureHuntLifecycle;
 using Games.Application.TreasureHuntPlaying;
 using Games.Application.TreasureHunts;
 using Games.Contracts;
+using Games.Domain.Duels;
 using Games.Domain.SocialChallengeRuns;
 using Games.Domain.TreasureHuntAttempts;
 using Games.Domain.TreasureHunts;
@@ -36,6 +40,7 @@ using Games.Infrastructure.Persistence;
 using Games.Infrastructure.Persistence.Badges;
 using Games.Infrastructure.Persistence.Districts;
 using Games.Infrastructure.Persistence.DistrictParticipants;
+using Games.Infrastructure.Persistence.Duels;
 using Games.Infrastructure.Persistence.Experience;
 using Games.Infrastructure.Persistence.PersonalGoals;
 using Games.Infrastructure.Persistence.LocationChallenges;
@@ -140,6 +145,13 @@ public static class GamesModuleExtensions
         services.AddScoped<DistrictScoringService>();
         services.AddScoped<DistrictDefenseService>();
         services.AddScoped<IJobHandler, DistrictDefenseHandler>();
+
+        services.AddScoped<IDuelRepository, DuelRepository>();
+        services.AddScoped<DuelOpening>();
+        services.AddScoped<DuelPlayingService>();
+        services.AddScoped<DuelPlayingQueries>();
+        services.AddScoped<RivalryCalculator>();
+        services.AddScoped<DuelRivalryQueries>();
 
         return services;
     }

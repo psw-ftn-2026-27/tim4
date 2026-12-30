@@ -1,5 +1,6 @@
 import { httpResource } from '@angular/common/http';
 import { Component, computed, inject, input, signal } from '@angular/core';
+import { FormField, form, required } from '@angular/forms/signals';
 import { Router, RouterLink } from '@angular/router';
 import { Auth } from '../../../../core/auth/auth';
 import { CoordinatesDto } from '../../../../shared/api/coordinates-dto';
@@ -49,7 +50,7 @@ const LOCATION_ACTIVATION_METERS = 50;
 // The tourist's challenges: quizzes, social and location challenges on one map, the list
 // beside it ordered by distance. Choosing one opens its panel in place of the list.
 @Component({
-  imports: [LocationMap, RouterLink],
+  imports: [FormField, LocationMap, RouterLink],
   selector: 'app-quiz-map',
   templateUrl: './quiz-map.html',
   styleUrl: './quiz-map.scss',
@@ -262,6 +263,14 @@ export class QuizMap {
   protected readonly startError = signal<string | null>(null);
   protected readonly activateError = signal<string | null>(null);
   protected readonly reportError = signal<string | null>(null);
+  protected readonly openDuelError = signal<string | null>(null);
+  protected readonly joinDuelError = signal<string | null>(null);
+
+  // The code a friend reads out to join the duel opened at this quiz.
+  private readonly join = signal({ code: '' });
+  protected readonly joinForm = form(this.join, (path) => {
+    required(path.code, { message: 'Unesite kod duela.' });
+  });
 
   // The social challenge whose location is sent every 10 seconds; null when none is checked.
   private readonly checkedChallengeId = signal<string | null>(null);
@@ -366,6 +375,9 @@ export class QuizMap {
     this.droppedOut.set(false);
     this.activateError.set(null);
     this.reportError.set(null);
+    this.openDuelError.set(null);
+    this.joinDuelError.set(null);
+    this.joinForm().reset({ code: '' });
   }
 
   protected async setPosition(coordinates: MapCoordinates): Promise<void> {
@@ -395,6 +407,51 @@ export class QuizMap {
       await this.router.navigate(['/games/quizzes', quiz.id, 'solve']);
     } catch (failure) {
       this.startError.set(serverMessage(failure, 'Kviz nije moguće započeti.'));
+    } finally {
+      this.pending.set(false);
+    }
+  }
+
+  protected async openDuel(quiz: QuizMapItemDto): Promise<void> {
+    const coordinates = this.savedPosition();
+    if (coordinates === null || this.pending()) return;
+    this.pending.set(true);
+    this.openDuelError.set(null);
+    this.joinDuelError.set(null);
+    try {
+      const duelId = await this.quizSolving.openDuel({
+        quizId: quiz.id,
+        latitude: coordinates.latitude,
+        longitude: coordinates.longitude,
+      });
+      await this.router.navigate(['/games/duels', duelId]);
+    } catch (failure) {
+      this.openDuelError.set(serverMessage(failure, 'Duel nije moguće otvoriti.'));
+    } finally {
+      this.pending.set(false);
+    }
+  }
+
+  protected async joinDuel(event: Event): Promise<void> {
+    event.preventDefault();
+    if (this.joinForm().invalid()) {
+      this.joinForm().markAsTouched();
+      return;
+    }
+    const coordinates = this.savedPosition();
+    if (coordinates === null || this.pending()) return;
+    this.pending.set(true);
+    this.openDuelError.set(null);
+    this.joinDuelError.set(null);
+    try {
+      const duelId = await this.quizSolving.joinDuel({
+        code: this.joinForm.code().value().trim(),
+        latitude: coordinates.latitude,
+        longitude: coordinates.longitude,
+      });
+      await this.router.navigate(['/games/duels', duelId]);
+    } catch (failure) {
+      this.joinDuelError.set(serverMessage(failure, 'Pridruživanje duelu nije uspelo.'));
     } finally {
       this.pending.set(false);
     }

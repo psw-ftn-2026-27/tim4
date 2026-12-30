@@ -112,6 +112,67 @@ namespace Games.Infrastructure.Persistence.Migrations
                     b.ToTable("Districts", "games");
                 });
 
+            modelBuilder.Entity("Games.Domain.Duels.Duel", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Code")
+                        .IsRequired()
+                        .HasMaxLength(4)
+                        .HasColumnType("character varying(4)");
+
+                    b.Property<Guid>("CreatorId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("OpenedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("OpponentId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("QuizId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime?>("StartedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.Property<DateTime?>("SurrenderedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("SurrenderedBy")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Code");
+
+                    b.ToTable("Duels", "games");
+                });
+
+            modelBuilder.Entity("Games.Domain.Duels.DuelRound", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("DuelId")
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("Number")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("DuelId");
+
+                    b.ToTable("DuelRounds", "games");
+                });
+
             modelBuilder.Entity("Games.Domain.Experience.EarnedXp", b =>
                 {
                     b.Property<Guid>("Id")
@@ -529,6 +590,87 @@ namespace Games.Infrastructure.Persistence.Migrations
                     b.Navigation("OwnershipChanges");
                 });
 
+            modelBuilder.Entity("Games.Domain.Duels.DuelRound", b =>
+                {
+                    b.HasOne("Games.Domain.Duels.Duel", null)
+                        .WithMany("Rounds")
+                        .HasForeignKey("DuelId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.OwnsMany("Games.Domain.Duels.DuelAnswer", "Answers", b1 =>
+                        {
+                            b1.Property<Guid>("DuelRoundId")
+                                .HasColumnType("uuid");
+
+                            b1.Property<Guid>("PlayerId")
+                                .HasColumnType("uuid");
+
+                            b1.Property<DateTime>("AnsweredAt")
+                                .HasColumnType("timestamp with time zone");
+
+                            b1.Property<bool>("IsCorrect")
+                                .HasColumnType("boolean");
+
+                            b1.PrimitiveCollection<int[]>("Selected")
+                                .IsRequired()
+                                .HasColumnType("integer[]");
+
+                            b1.HasKey("DuelRoundId", "PlayerId");
+
+                            b1.ToTable("DuelAnswers", "games");
+
+                            b1.WithOwner()
+                                .HasForeignKey("DuelRoundId");
+                        });
+
+                    b.OwnsOne("Games.Domain.Duels.DuelQuestion", "Question", b1 =>
+                        {
+                            b1.Property<Guid>("DuelRoundId");
+
+                            b1.Property<string>("Text")
+                                .IsRequired();
+
+                            b1.HasKey("DuelRoundId");
+
+                            b1.ToTable("DuelRounds", "games");
+
+                            b1
+                                .ToJson("Question")
+                                .HasColumnType("jsonb");
+
+                            b1.WithOwner()
+                                .HasForeignKey("DuelRoundId");
+
+                            b1.OwnsMany("Games.Domain.Quizzes.AnswerOption", "Options", b2 =>
+                                {
+                                    b2.Property<Guid>("DuelQuestionDuelRoundId");
+
+                                    b2.Property<int>("__synthesizedOrdinal")
+                                        .ValueGeneratedOnAdd();
+
+                                    b2.Property<bool>("IsCorrect");
+
+                                    b2.Property<string>("Text")
+                                        .IsRequired();
+
+                                    b2.HasKey("DuelQuestionDuelRoundId", "__synthesizedOrdinal");
+
+                                    b2.ToTable("DuelRounds", "games");
+
+                                    b2.WithOwner()
+                                        .HasForeignKey("DuelQuestionDuelRoundId");
+                                });
+
+                            b1.Navigation("Options");
+                        });
+
+                    b.Navigation("Answers");
+
+                    b.Navigation("Question")
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("Games.Domain.LocationChallenges.LocationChallenge", b =>
                 {
                     b.OwnsMany("Games.Domain.LocationChallenges.HiddenLocation", "HiddenLocations", b1 =>
@@ -915,6 +1057,11 @@ namespace Games.Infrastructure.Persistence.Migrations
 
                     b.Navigation("Quiz")
                         .IsRequired();
+                });
+
+            modelBuilder.Entity("Games.Domain.Duels.Duel", b =>
+                {
+                    b.Navigation("Rounds");
                 });
 #pragma warning restore 612, 618
         }

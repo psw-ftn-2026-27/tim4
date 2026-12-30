@@ -1,0 +1,188 @@
+<div class="page--center duel">
+  <a class="back-link" routerLink="/games">← Izazovi</a>
+
+  @if (notFound()) {
+    <div class="state">
+      <strong>Duel nije pronađen.</strong>
+      <a class="button" routerLink="/games">Nazad na izazove</a>
+    </div>
+  } @else if (duel.error()) {
+    <div class="state state--error" role="alert">
+      <strong>Duel nije učitan.</strong>
+      <button class="button" type="button" (click)="duel.reload()">Pokušaj ponovo</button>
+    </div>
+  } @else if (!duel.hasValue()) {
+    <p class="state" role="status">Učitavanje duela…</p>
+  } @else {
+    @let data = duel.value();
+    <div class="page-header">
+      <h1>Duel: {{ data.quizName }}</h1>
+    </div>
+
+    @switch (data.state) {
+      @case ('Open') {
+        <section class="lobby" aria-labelledby="duel-code">
+          <h2 id="duel-code">Kod duela</h2>
+          <p class="code">{{ data.code }}</p>
+          <p class="wait" role="status">Čeka se protivnik…</p>
+
+          @if (confirmingCancel()) {
+            <div class="confirm" role="group" aria-label="Potvrda otkazivanja duela">
+              <p>Otkazati duel? Kod više neće važiti.</p>
+              <button
+                class="button button--danger"
+                type="button"
+                [disabled]="pending()"
+                (click)="cancel()"
+              >
+                Otkaži
+              </button>
+              <button
+                class="button"
+                type="button"
+                [disabled]="pending()"
+                (click)="confirmingCancel.set(false); cancelError.set(null)"
+              >
+                Odustani
+              </button>
+            </div>
+          } @else {
+            <div class="form-actions">
+              <button
+                class="button"
+                type="button"
+                [disabled]="pending()"
+                (click)="confirmingCancel.set(true)"
+              >
+                Otkaži duel
+              </button>
+            </div>
+          }
+          @if (cancelError(); as message) {
+            <p class="error" role="alert">⚠ {{ message }}</p>
+          }
+        </section>
+      }
+      @case ('InProgress') {
+        @if (round(); as round) {
+          <app-duel-scoreboard
+            [playerScore]="playerScore()"
+            [otherScore]="otherScore()"
+            [otherName]="otherName()"
+            [roundNumber]="round.number"
+            [roundCount]="data.roundCount"
+            [secondsLeft]="round.hasEnded ? null : secondsLeft()"
+          />
+
+          <app-duel-question
+            [question]="round.question"
+            [options]="round.options"
+            [selected]="shownSelection()"
+            [locked]="locked()"
+            [correctOptions]="round.correctOptions"
+            (optionToggle)="toggle($event)"
+          />
+
+          @if (round.hasEnded) {
+            <p class="round-result" role="status">{{ roundResult() }}</p>
+          } @else if (answered()) {
+            <div class="answer-status" role="status">
+              <p class="received">✓ Odgovor je primljen</p>
+              <p class="meta">
+                {{
+                  round.otherPlayerAnswered ? 'Protivnik je odgovorio' : 'Protivnik još razmišlja'
+                }}
+              </p>
+            </div>
+          } @else if (timeUp()) {
+            <p class="round-result" role="status">Vreme je isteklo</p>
+          } @else {
+            <div class="form-actions answer">
+              <button
+                class="button button--primary"
+                type="button"
+                [disabled]="locked() || selected().length === 0"
+                (click)="answer()"
+              >
+                Odgovori
+              </button>
+              @if (answerError(); as message) {
+                <p class="error" role="alert">⚠ {{ message }}</p>
+              } @else if (selected().length === 0) {
+                <span class="meta">Označite bar jedan odgovor.</span>
+              }
+            </div>
+          }
+
+          <div class="surrender">
+            @if (confirmingSurrender()) {
+              <div class="confirm" role="group" aria-label="Potvrda predaje">
+                <p>Predati se? Duel se odmah završava vašim porazom.</p>
+                <button
+                  class="button button--danger"
+                  type="button"
+                  [disabled]="pending()"
+                  (click)="surrender()"
+                >
+                  Predaj se
+                </button>
+                <button
+                  class="button"
+                  type="button"
+                  [disabled]="pending()"
+                  (click)="confirmingSurrender.set(false); surrenderError.set(null)"
+                >
+                  Odustani
+                </button>
+              </div>
+            } @else {
+              <div class="form-actions">
+                <button
+                  class="button"
+                  type="button"
+                  [disabled]="pending()"
+                  (click)="confirmingSurrender.set(true)"
+                >
+                  Predaj se
+                </button>
+              </div>
+            }
+            @if (surrenderError(); as message) {
+              <p class="error" role="alert">⚠ {{ message }}</p>
+            }
+          </div>
+        } @else {
+          <section class="lobby" role="status">
+            <h2 class="start">Duel počinje</h2>
+          </section>
+        }
+      }
+      @case ('Finished') {
+        <section class="lobby" role="status">
+          <h2 class="start">{{ outcomeTitle() }}</h2>
+          @if (outcomeNote(); as note) {
+            <p>{{ note }}</p>
+          }
+          <div class="form-actions">
+            <a class="button button--primary" routerLink="/games">Nazad na izazove</a>
+            @if (otherId(); as otherId) {
+              <a class="button" [routerLink]="['/games/rivals', otherId]">Skor sa protivnikom</a>
+            }
+          </div>
+        </section>
+      }
+      @case ('Cancelled') {
+        <div class="state" role="status">
+          <strong>Duel je otkazan.</strong>
+          <a class="button" routerLink="/games">Nazad na izazove</a>
+        </div>
+      }
+      @case ('Expired') {
+        <div class="state" role="status">
+          <strong>Duel je istekao.</strong>
+          <a class="button" routerLink="/games">Nazad na izazove</a>
+        </div>
+      }
+    }
+  }
+</div>

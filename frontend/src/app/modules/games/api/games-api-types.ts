@@ -455,3 +455,97 @@ export interface HuntPositionDto {
 export interface HuntQuestionAnswerDto {
   selectedOptions: number[] | null;
 }
+
+// Neither Expired nor Finished is stored on the server: Expired is an open duel whose join period
+// has passed, and Finished a duel in progress whose last round has ended or in which a player
+// surrendered.
+export type DuelState = 'Open' | 'InProgress' | 'Cancelled' | 'Expired' | 'Finished';
+
+export interface DuelDto {
+  id: string;
+  code: string;
+  state: DuelState;
+  quizName: string;
+  creatorId: string;
+  creatorEmail: string | null;
+  opponentId: string | null;
+  opponentEmail: string | null;
+  roundCount: number;
+  creatorScore: number;
+  opponentScore: number;
+  round: DuelRoundDto | null;
+  winnerId: string | null;
+  surrenderedBy: string | null;
+}
+
+export interface DuelRoundDto {
+  number: number;
+  question: string;
+  options: string[];
+  hasEnded: boolean;
+  deadline: string | null;
+  playerSelection: number[] | null;
+  otherPlayerAnswered: boolean;
+  otherPlayerSelection: number[] | null;
+  correctOptions: number[] | null;
+  winnerId: string | null;
+}
+
+export interface AnswerDuelDto {
+  selectedOptions: number[];
+}
+
+export interface OpenDuelDto {
+  quizId: string;
+  latitude: number;
+  longitude: number;
+}
+
+export interface JoinDuelDto {
+  code: string;
+  latitude: number;
+  longitude: number;
+}
+
+// Result and WonBy are from the side of the signed-in explorer.
+export type DuelResult = 'Win' | 'Loss' | 'Draw';
+
+export type RoundWonBy = 'Player' | 'Opponent' | 'Nobody';
+
+export interface RivalDto {
+  opponentId: string;
+  opponentEmail: string | null;
+  wins: number;
+  losses: number;
+  draws: number;
+}
+
+export interface RivalryDto {
+  opponentId: string;
+  opponentEmail: string | null;
+  player: RivalryScoreDto;
+  opponent: RivalryScoreDto;
+  recentDuels: RivalryDuelDto[];
+}
+
+export interface RivalryScoreDto {
+  wins: number;
+  losses: number;
+  draws: number;
+  correctAnswerPercentage: number | null;
+  averageAnswerSeconds: number | null;
+  longestStreak: number;
+}
+
+export interface RivalryDuelDto {
+  duelId: string;
+  playedAt: string;
+  quizName: string | null;
+  result: DuelResult;
+  rounds: RivalryRoundDto[];
+}
+
+export interface RivalryRoundDto {
+  wonBy: RoundWonBy;
+  winnerAnswerSeconds: number | null;
+}

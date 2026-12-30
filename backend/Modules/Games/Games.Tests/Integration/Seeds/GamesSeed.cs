@@ -8,6 +8,6 @@ internal static class GamesSeed
         .. SocialChallengeSeed.All, .. SocialChallengeRunSeed.All,
         .. LocationChallengeSeed.All, .. LocationChallengeAttemptSeed.All, .. EarnedXpSeed.All, .. PersonalGoalSeed.All,
         .. TreasureHuntSeed.All, .. TreasureHuntAttemptSeed.All, .. BadgeSeed.All, .. DistrictSeed.All,
-        .. DistrictParticipantSeed.All
+        .. DistrictParticipantSeed.All, .. DuelSeed.All
     ];
 }
