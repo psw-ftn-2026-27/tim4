@@ -10,4 +10,13 @@ export class WalletAdministrationService {
   async credit(userId: string, dto: CreditWalletDto): Promise<void> {
     await firstValueFrom(this.http.post<void>(`/api/payment/wallet/users/${userId}/payments`, dto));
   }
+
+  async reversePayment(userId: string, transactionId: string): Promise<void> {
+    await firstValueFrom(
+      this.http.post<void>(
+        `/api/payment/wallet/users/${userId}/payments/${transactionId}/reverse`,
+        null,
+      ),
+    );
+  }
 }

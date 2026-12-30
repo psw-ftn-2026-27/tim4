@@ -8,6 +8,7 @@ using Payment.Domain.Discounts;
 using Payment.Domain.PriceAlertLists;
 using Payment.Domain.PriceHistory;
 using Payment.Domain.Products;
+using Payment.Domain.ShoppingCarts;
 
 namespace Payment.Application.CartRepricing;
 
@@ -44,7 +45,21 @@ public sealed class CartRepricingService
         if (discount is null) return;
 
         var now = DateTime.UtcNow;
-        await RecalculateCartsAsync(discount, now);
+        // Each cart is saved and its owner notified before the next one, so a repeated job continues with the
+        // carts not saved yet; the cart whose notification failed is not notified again.
+        var carts = await _carts.GetByProductIdsAsync(discount.ProductIds);
+        var cartDiscounts = await GetDiscountsInCartsAsync(carts);
+        foreach (var cart in carts)
+        {
+            var cheaperItems = cart.UpdateDiscounts(cartDiscounts, now);
+            await _unitOfWork.SaveChangesAsync();
+            foreach (var item in cheaperItems)
+            {
+                await _notifications.SendAsync(cart.UserId, NotificationType.Payment, "Proizvod u korpi je na popustu",
+                    $"Proizvod „{item.Name}“ iz vaše korpe sada košta {item.Price} EC.", "/payment/cart");
+            }
+        }
+
         var prices = await RecordPricesAsync(discount, PriceChangeReason.DiscountStarted, now);
         var lists = await _priceAlertLists.GetForPriceDropAsync(discount.ProductIds);
         foreach (var (product, price) in prices)
@@ -76,18 +91,18 @@ public sealed class CartRepricingService
         if (discount is null) return;
 
         var now = DateTime.UtcNow;
-        await RecalculateCartsAsync(discount, now);
+        var carts = await _carts.GetByProductIdsAsync(discount.ProductIds);
+        var cartDiscounts = await GetDiscountsInCartsAsync(carts);
+        foreach (var cart in carts) cart.UpdateDiscounts(cartDiscounts, now);
         await RecordPricesAsync(discount, PriceChangeReason.DiscountEnded, now);
         await _unitOfWork.SaveChangesAsync();
     }
 
-    private async Task RecalculateCartsAsync(Discount discount, DateTime now)
+    // The discounts of every product in these carts, so recalculating one discount keeps the others.
+    private async Task<List<Discount>> GetDiscountsInCartsAsync(List<ShoppingCart> carts)
     {
-        var carts = await _carts.GetByProductIdsAsync(discount.ProductIds);
-        // The discounts of every product in these carts, so recalculating one discount keeps the others.
         var productIds = carts.SelectMany(cart => cart.Items).Select(item => item.ProductId).Distinct().ToList();
-        var discounts = await _discounts.GetByProductIdsAsync(productIds);
-        foreach (var cart in carts) cart.UpdateDiscounts(discounts, now);
+        return await _discounts.GetByProductIdsAsync(productIds);
     }
 
     // Returns the current price of every product of the discount, and records it unless an earlier attempt

@@ -180,6 +180,34 @@ public sealed class ShoppingCartTests
     }
 
     [Fact]
+    public void A_discount_on_one_item_reports_only_that_item_and_not_the_item_whose_price_stayed()
+    {
+        var discounted = Product(100);
+        var other = Product(50);
+        var cart = new ShoppingCart(Guid.NewGuid());
+        cart.Add(discounted, [], Now);
+        cart.Add(other, [], Now);
+
+        var cheaperItems = cart.UpdateDiscounts([DiscountToday(discounted, 20)], Now);
+
+        cheaperItems.Should().ContainSingle().Which.ProductId.Should().Be(discounted.Id);
+    }
+
+    [Fact]
+    public void Recalculating_with_the_same_active_discount_reports_no_item_so_a_repeated_job_sends_no_duplicate()
+    {
+        var product = Product(100);
+        var discount = DiscountToday(product, 20);
+        var cart = new ShoppingCart(Guid.NewGuid());
+        cart.Add(product, [], Now);
+        cart.UpdateDiscounts([discount], Now);
+
+        var cheaperItems = cart.UpdateDiscounts([discount], Now);
+
+        cheaperItems.Should().BeEmpty();
+    }
+
+    [Fact]
     public void The_coupon_and_the_prepared_checkout_stay_when_the_price_changes_and_the_coupon_follows_the_new_price()
     {
         var product = Product(100);
