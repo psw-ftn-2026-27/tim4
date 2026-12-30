@@ -1,4 +1,5 @@
 import { Routes } from '@angular/router';
+import { DuelPlay } from './duel-playing/duel-play/duel-play';
 import { MyProgress } from './goals/my-progress/my-progress';
 import { LocationChallengeCreate } from './location-challenges/location-challenge-create/location-challenge-create';
 import { LocationChallengeDetails } from './location-challenges/location-challenge-details/location-challenge-details';
@@ -93,4 +94,5 @@ export const gamesRoutes: Routes = [
     component: TreasureHuntPlay,
     canActivate: [requireRole('explorer')],
   },
+  { path: 'duels/:id', component: DuelPlay, canActivate: [requireRole('explorer')] },
 ];
