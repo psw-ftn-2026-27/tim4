@@ -138,6 +138,76 @@ public class PathPlanningTests
     }
 
     [Fact]
+    public void Place_whose_change_by_the_author_was_declined_stays_through_every_later_change_of_the_plan()
+    {
+        var tour = CreateTour();
+        var execution = StartWithPlan(tour);
+        DeclineAuthorsClosing(tour, execution, tour.KeyPoints[3].Id, tour.KeyPoints[3].Id);
+
+        Report(tour, execution, tour.KeyPoints[0].Id, Start.AddMinutes(1));
+        var firstChange = execution.Plan!;
+        Report(tour, execution, tour.KeyPoints[1].Id, Start.AddMinutes(2));
+
+        firstChange.Stops[3].Outcome.Should().Be(PlannedStopOutcome.Kept);
+        execution.Plan!.Stops[3].Outcome.Should().Be(PlannedStopOutcome.Kept);
+        Planning.FindWarnings(tour, execution, [], Start.AddMinutes(3)).Should().BeEmpty();
+    }
+
+    // The key point itself is open again, but the tourist chose to go on to its alternative.
+    [Fact]
+    public void Alternative_whose_change_by_the_author_was_declined_stays_in_the_changed_plan()
+    {
+        var tour = CreateTour();
+        tour.CloseTemporarily(tour.KeyPoints[1].Id);
+        var execution = StartWithPlan(tour);
+        var alternativeId = tour.KeyPoints[1].Alternatives[0].Id;
+        DeclineAuthorsClosing(tour, execution, tour.KeyPoints[1].Id, alternativeId);
+        tour.ChangeAvailability(tour.KeyPoints[1].Id, new Availability([], [], false));
+
+        Report(tour, execution, tour.KeyPoints[0].Id, Start.AddMinutes(1));
+
+        execution.Plan!.Stops[1].PlaceId.Should().Be(alternativeId);
+        execution.Plan.Stops[1].Outcome.Should().Be(PlannedStopOutcome.Replaced);
+    }
+
+    [Fact]
+    public void Place_whose_change_by_the_author_was_declined_leaves_the_plan_when_the_tourist_reports_it()
+    {
+        var tour = CreateTour();
+        var execution = StartWithPlan(tour);
+        var placeId = tour.KeyPoints[0].Id;
+        DeclineAuthorsClosing(tour, execution, placeId, placeId);
+
+        Report(tour, execution, placeId, Start.AddMinutes(1));
+
+        execution.Plan!.Stops[0].Outcome.Should().Be(PlannedStopOutcome.Dropped);
+        execution.Plan.Stops[0].Reason.Should().Be(UnavailabilityReason.ReportedClosed);
+    }
+
+    [Fact]
+    public void Place_that_does_not_belong_to_the_tour_cannot_be_left_out_of_its_plan()
+    {
+        var tour = CreateTour();
+        var departure = new Departure(Start.DateTime, TransportMode.Walking, Start.DateTime);
+
+        var plan = () => Planning.PlanFor(tour, departure, [Guid.NewGuid()]);
+
+        plan.Should().Throw<DomainException>();
+    }
+
+    [Fact]
+    public void Key_point_that_is_not_next_in_the_plan_cannot_be_reached()
+    {
+        var tour = CreateTour();
+        var execution = StartWithPlan(tour);
+
+        var reach = () => execution.ReachKeyPoint(tour.KeyPoints[1].Id, null, false, Start.UtcDateTime);
+
+        reach.Should().Throw<DomainException>();
+        execution.ReachedKeyPoints.Should().BeEmpty();
+    }
+
+    [Fact]
     public void Tourist_is_not_warned_about_their_own_report()
     {
         var tour = CreateTour();
@@ -170,6 +240,12 @@ public class PathPlanningTests
 
     private static void Report(Tour tour, TourExecution execution, Guid placeId, DateTimeOffset now) =>
         execution.ReportClosed(placeId, Planning.PlanRest(tour, execution, [placeId], now), now);
+
+    private static void DeclineAuthorsClosing(Tour tour, TourExecution execution, Guid keyPointId, Guid placeId)
+    {
+        tour.CloseTemporarily(placeId);
+        execution.KeepPlan([new PlanWarning(keyPointId, placeId, PlanChangeCause.AuthorChange, UnavailabilityReason.TemporarilyClosed, null)], Start);
+    }
 
     private static TourExecution StartWithPlan(Tour tour)
     {

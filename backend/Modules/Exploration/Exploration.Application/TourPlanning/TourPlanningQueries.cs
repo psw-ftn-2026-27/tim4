@@ -51,9 +51,7 @@ public sealed class TourPlanningQueries
         var recentReports = await _executionReadRepository.GetPlaceReportsAsync([tour.Id], DateTime.UtcNow.AddDays(-1));
         var reports = plan.Stops
             .SelectMany(stop => recentReports
-                .Where(report => report.PlaceId == stop.VisitedPlaceId
-                    && report.TouristId != touristId
-                    && report.IsFromDayOf(departure))
+                .Where(report => report.PlaceId == stop.VisitedPlaceId && report.Warns(touristId, departure))
                 .OrderByDescending(report => report.ReportedAt)
                 .Take(1))
             .Select(report => new PlaceReportDto(report.PlaceId, tour.NameOf(report.PlaceId), report.ReportedAt))

@@ -8,10 +8,9 @@ namespace Exploration.Domain.TourExecutions;
 public sealed class TourStarting
 {
     // Returns the session the tourist is now in: the continued one, or a new one the caller adds. A continued
-    // session keeps its own plan, so the given one is needed only for a new session. closedPlaceIds are the
-    // places the tourist left out of that plan. now has the tourist's offset.
-    public TourExecution Start(Tour tour, Guid touristId, bool isPurchased, TourExecution? inProgress, Location location,
-        TourPlan? plan, IReadOnlyCollection<Guid> closedPlaceIds, DateTimeOffset now)
+    // session keeps its own plan, so sessionStart is used only for a new session. now has the tourist's offset.
+    public TourExecution Start(Tour tour, Guid touristId, bool isPurchased, TourExecution? inProgress,
+        SessionStart sessionStart, DateTimeOffset now)
     {
         // Archiving takes a tour out of the offer, but its buyers keep it. Each allowed status is named,
         // so a new status never becomes startable by accident.
@@ -26,11 +25,12 @@ public sealed class TourStarting
 
         if (inProgress is null)
         {
+            var plan = sessionStart.Plan;
             if (plan is null || !plan.CanBeToured)
             {
                 throw new DomainException("Turu ne možete da pokrenete, jer su sada dostupne manje od dve njene tačke.");
             }
-            return new TourExecution(tour.Id, touristId, location, ExecutionPlan.Of(plan), closedPlaceIds, now);
+            return new TourExecution(tour.Id, touristId, sessionStart.Location, ExecutionPlan.Of(plan), sessionStart.ClosedPlaceIds, now);
         }
         if (inProgress.TourId != tour.Id)
         {

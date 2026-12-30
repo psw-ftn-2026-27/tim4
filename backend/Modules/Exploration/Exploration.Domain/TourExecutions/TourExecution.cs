@@ -213,7 +213,8 @@ public sealed class TourExecution : AggregateRoot
     private bool IsLastInPlan(Guid keyPointId) =>
         Plan?.Stops.LastOrDefault(stop => stop.IsVisited)?.KeyPointId == keyPointId;
 
-    // A report is valid for one day, so declining it is too: a report made on a later day is a new one.
+    // A report is valid for one day, so declining it is too: a report made on a later day is a new one. A
+    // declined change by the author stays declined for the whole session, also when the plan changes.
     public bool HasDeclined(Guid placeId, PlanChangeCause cause, DateTimeOffset now) =>
         DeclinedChanges.Any(declined => declined.PlaceId == placeId && declined.Cause == cause
             && (cause == PlanChangeCause.AuthorChange || declined.DeclinedAt.ToOffset(now.Offset).Date == now.Date));
@@ -414,8 +415,6 @@ public sealed class TourExecution : AggregateRoot
     private void ChangePlan(ExecutionPlan newPlan, DateTimeOffset now)
     {
         Plan = newPlan;
-        // The new plan follows the author's latest conditions, so any later change of them is a new one.
-        _declinedChanges?.RemoveAll(declined => declined.Cause == PlanChangeCause.AuthorChange);
         if (RemainingStops().Count == 0)
         {
             Finish(now.UtcDateTime);

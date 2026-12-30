@@ -73,6 +73,40 @@ public class TourExecutionsCommandTests : BaseIntegrationTest
         stored.DeclinedChanges.Should().ContainSingle().Which.PlaceId.Should().Be(reportedPlaceId);
     }
 
+    // Only the first monastery is reported today.
+    [Fact]
+    public async Task Omitted_place_that_nobody_reported_stays_in_the_plan()
+    {
+        var client = Factory.CreateClientFor(WellKnownUsers.SecondExplorer, "explorer");
+        var tour = TourSeed.PublishedMonasteries;
+
+        var response = await client.PostAsJsonAsync("/api/exploration/tour-executions",
+            StartOf(tour.Id, 45.12, 19.94) with { OmittedPlaceIds = [tour.KeyPoints[1].Id] });
+
+        response.StatusCode.Should().Be(HttpStatusCode.NoContent);
+        using var assertContext = Factory.CreateContext<ExplorationDbContext>();
+        var stored = assertContext.TourExecutions.Single(execution => execution.TouristId == WellKnownUsers.SecondExplorer
+            && execution.Status == TourExecutionStatus.InProgress);
+        stored.Plan!.Stops[1].Outcome.Should().Be(PlannedStopOutcome.Kept);
+        stored.ClosedPlaces.Should().BeEmpty();
+    }
+
+    // The tour has two monasteries, so without the reported one there is no path left.
+    [Fact]
+    public async Task Tour_left_with_one_place_after_a_reported_one_is_omitted_cannot_be_started_and_no_session_is_stored()
+    {
+        var client = Factory.CreateClientFor(WellKnownUsers.SecondExplorer, "explorer");
+        var tour = TourSeed.PublishedMonasteries;
+
+        var response = await client.PostAsJsonAsync("/api/exploration/tour-executions",
+            StartOf(tour.Id, 45.12, 19.94) with { OmittedPlaceIds = [tour.KeyPoints[0].Id] });
+
+        response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        using var assertContext = Factory.CreateContext<ExplorationDbContext>();
+        assertContext.TourExecutions.Any(execution => execution.TouristId == WellKnownUsers.SecondExplorer
+            && execution.Status == TourExecutionStatus.InProgress).Should().BeFalse();
+    }
+
     [Fact]
     public async Task Tourist_who_has_not_bought_a_tour_cannot_start_it_and_no_session_is_stored()
     {

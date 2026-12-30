@@ -52,20 +52,25 @@ public sealed class TourExecutionsService
 
         // The server can run in another time zone, so now is moved to the tourist's offset.
         var now = DateTimeOffset.UtcNow.ToOffset(dto.Moment.Offset);
-        var omittedPlaceIds = (dto.OmittedPlaceIds ?? []).Distinct().ToList();
+        // One local day is never longer than the last 24 hours; the domain picks the reports of that day.
+        var reports = await _executionReadRepository.GetPlaceReportsAsync([tour.Id], now.UtcDateTime.AddDays(-1));
+        // A place no other tourist reported today stays in the plan, whatever the client sends.
+        var omittedPlaceIds = (dto.OmittedPlaceIds ?? [])
+            .Distinct()
+            .Where(placeId => reports.Any(report => report.PlaceId == placeId && report.Warns(touristId, now)))
+            .ToList();
         // A session in progress goes on by its own plan, so the tour is planned only for a new one.
         var plan = inProgress is null
             ? _pathPlanning.PlanFor(tour, new Departure(now.DateTime, dto.Transport, now.DateTime), omittedPlaceIds)
             : null;
 
-        var execution = _tourStarting.Start(tour, touristId, isPurchased, inProgress, location, plan, omittedPlaceIds, now);
+        var execution = _tourStarting.Start(tour, touristId, isPurchased, inProgress,
+            new SessionStart(location, plan, omittedPlaceIds), now);
         // A continued session is already stored; only a new one is added.
         if (execution != inProgress)
         {
             // The tourist has already answered these reports, so the session does not warn about them again.
             var keptPlaceIds = dto.KeptPlaceIds ?? [];
-            // One local day is never longer than the last 24 hours; the domain picks the reports of that day.
-            var reports = await _executionReadRepository.GetPlaceReportsAsync([tour.Id], now.UtcDateTime.AddDays(-1));
             var kept = _pathPlanning.FindWarnings(tour, execution, reports, now)
                 .Where(warning => warning.Cause == PlanChangeCause.TouristReport && keptPlaceIds.Contains(warning.PlaceId))
                 .ToList();

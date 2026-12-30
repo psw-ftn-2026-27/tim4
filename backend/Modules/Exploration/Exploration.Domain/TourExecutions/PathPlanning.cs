@@ -24,13 +24,14 @@ public sealed class PathPlanning
             throw new DomainException("Mesto koje izostavljate ne pripada ovoj turi.");
         }
 
-        var stops = PlanStops(tour.KeyPoints, null, departure.Moment, MinutesPerKm(tour, departure.Transport), closedPlaceIds);
+        var stops = PlanStops(tour.KeyPoints, null, departure.Moment, MinutesPerKm(tour, departure.Transport), closedPlaceIds, []);
         return new TourPlan(departure.Moment, departure.Transport, stops);
     }
 
     // The plan of a session changed from now on: the stops up to the last reached one stay, and the rest of
     // the tour is planned again from the tourist's last recorded position, by the latest conditions and
-    // without any place closed for the session. now has the tourist's offset.
+    // without any place closed for the session. A place for which the tourist declined the author's change stays
+    // whatever its conditions, unless it is closed for the session. now has the tourist's offset.
     public ExecutionPlan PlanRest(Tour tour, TourExecution execution, IReadOnlyCollection<Guid> newlyClosedPlaceIds,
         DateTimeOffset now)
     {
@@ -39,12 +40,16 @@ public sealed class PathPlanning
             .Select((stop, index) => execution.HasReached(stop.KeyPointId) ? index + 1 : 0)
             .Max();
         var closedPlaceIds = execution.ClosedPlaces.Select(closed => closed.PlaceId).Concat(newlyClosedPlaceIds).ToList();
+        var keptStops = execution.RemainingStops()
+            .Where(stop => execution.HasDeclined(stop.PlaceId, PlanChangeCause.AuthorChange, now)
+                && !closedPlaceIds.Contains(stop.PlaceId))
+            .ToList();
         var position = execution.WalkedPositions.LastOrDefault()?.Location ?? execution.StartLocation;
 
         var passed = plan.Stops.Take(passedCount).Select(stop => Passed(stop, execution, now.Offset));
         var rest = PlanStops(
             plan.Stops.Skip(passedCount).Select(stop => tour.GetKeyPoint(stop.KeyPointId)),
-            position, now.DateTime, MinutesPerKm(tour, plan.Transport), closedPlaceIds);
+            position, now.DateTime, MinutesPerKm(tour, plan.Transport), closedPlaceIds, keptStops);
         return new ExecutionPlan(plan.Transport, now.DateTime, passed.Concat(rest.Select(ExecutionStop.Of)).ToList());
     }
 
@@ -64,9 +69,7 @@ public sealed class PathPlanning
             }
 
             var lastReport = reports
-                .Where(report => report.PlaceId == stop.PlaceId
-                    && report.TouristId != execution.TouristId
-                    && report.IsFromDayOf(now))
+                .Where(report => report.PlaceId == stop.PlaceId && report.Warns(execution.TouristId, now))
                 .MaxBy(report => report.ReportedAt);
             if (lastReport is not null && !execution.HasDeclined(stop.PlaceId, PlanChangeCause.TouristReport, now))
             {
@@ -109,13 +112,17 @@ public sealed class PathPlanning
     }
 
     // The tourist is at the position at the given moment; without a position they are at the first place.
+    // keptStops are the stops of the current plan that stay as they are, only with a new arrival.
     private static List<PlannedStop> PlanStops(IEnumerable<KeyPoint> keyPoints, Location? position, DateTime moment,
-        double minutesPerKm, IReadOnlyCollection<Guid> closedPlaceIds)
+        double minutesPerKm, IReadOnlyCollection<Guid> closedPlaceIds, IReadOnlyCollection<ExecutionStop> keptStops)
     {
         var stops = new List<PlannedStop>();
         foreach (var keyPoint in keyPoints)
         {
-            var stop = PlanStop(keyPoint, position, moment, minutesPerKm, closedPlaceIds);
+            var keptStop = keptStops.SingleOrDefault(kept => kept.KeyPointId == keyPoint.Id);
+            var stop = keptStop is null
+                ? PlanStop(keyPoint, position, moment, minutesPerKm, closedPlaceIds)
+                : KeepStop(keyPoint, keptStop, position, moment, minutesPerKm);
             stops.Add(stop);
             if (stop.IsVisited)
             {
@@ -149,6 +156,17 @@ public sealed class PathPlanning
         }
 
         return new PlannedStop(keyPoint, arrival, arrival, PlannedStopOutcome.Dropped, null, reason);
+    }
+
+    private static PlannedStop KeepStop(KeyPoint keyPoint, ExecutionStop keptStop, Location? position, DateTime moment,
+        double minutesPerKm)
+    {
+        var alternative = keyPoint.Alternatives.SingleOrDefault(alternative => alternative.Id == keptStop.AlternativeId);
+        var keyPointArrival = ArrivalAt(keyPoint.Location, position, moment, minutesPerKm);
+        var arrival = alternative is null
+            ? keyPointArrival
+            : ArrivalAt(alternative.Location, position, moment, minutesPerKm);
+        return new PlannedStop(keyPoint, arrival, keyPointArrival, keptStop.Outcome, alternative, keptStop.Reason);
     }
 
     private static DateTime ArrivalAt(Location place, Location? position, DateTime moment, double minutesPerKm) =>
