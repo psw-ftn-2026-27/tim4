@@ -191,8 +191,14 @@ export interface TourPlanRequestDto {
   transport: TransportMode;
 }
 
+export interface MissingKeyPointsDto {
+  names: string[];
+  hiddenCount: number;
+}
+
 export interface TourPlanDto {
   rating: StoryRating;
+  missingKeyPoints: MissingKeyPointsDto;
   details: TourPlanDetailsDto | null;
 }
 
@@ -200,7 +206,6 @@ export interface TourPlanDetailsDto {
   departure: string;
   transport: TransportMode;
   durationInMinutes: number;
-  missingKeyPointNames: string[];
   stops: PlannedStopDto[];
 }
 
@@ -263,6 +268,7 @@ export interface PublishedTourSearchDto {
   latitude: number | null;
   longitude: number | null;
   radiusInKm: number | null;
+  departure: string | null;
 }
 
 export interface LocationDto {
@@ -278,6 +284,8 @@ export interface PublishedTourDto {
   pinLocation: LocationDto | null;
   isInProgress: boolean;
   isPurchased: boolean;
+  storyRating: StoryRating | null;
+  missingKeyPoints: MissingKeyPointsDto | null;
 }
 
 export interface PurchasedTourDto {
@@ -299,6 +307,7 @@ export interface RecordLocationSearchDto {
   priceTo: number | null;
   lengthFrom: number | null;
   lengthTo: number | null;
+  departure: string | null;
 }
 
 export interface StartTourDto {

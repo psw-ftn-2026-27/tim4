@@ -10,13 +10,15 @@ namespace Exploration.Application.TourBrowsing;
 public sealed class TourBrowsingQueries
 {
     private readonly ITourReadRepository _tourReadRepository;
+    private readonly ITourRepository _tourRepository;
     private readonly ITourExecutionReadRepository _executionReadRepository;
     private readonly IPaymentApi _paymentApi;
 
-    public TourBrowsingQueries(ITourReadRepository tourReadRepository,
+    public TourBrowsingQueries(ITourReadRepository tourReadRepository, ITourRepository tourRepository,
         ITourExecutionReadRepository executionReadRepository, IPaymentApi paymentApi)
     {
         _tourReadRepository = tourReadRepository;
+        _tourRepository = tourRepository;
         _executionReadRepository = executionReadRepository;
         _paymentApi = paymentApi;
     }
@@ -26,11 +28,14 @@ public sealed class TourBrowsingQueries
     {
         page = Math.Max(page, 1);
         pageSize = Math.Clamp(pageSize, 1, 100);
+        // Built before any tour is read, so an invalid departure is rejected even when no tour matches.
+        var departure = DepartureOf(search);
 
         // Prices and discounts live in Payment, and key points are stored as JSON, so the database cannot
-        // filter or sort by price or discount or filter by the circle. Without such a criterion the
-        // database pages the tours and only the shown tours get their prices and pins.
-        if (!UsesCircle(search) && !UsesPriceOrDiscount(search))
+        // filter or sort by price or discount or filter by the circle. The rating of the story is derived
+        // by the tour itself. Without such a criterion the database pages the tours and only the shown
+        // tours get their prices and pins.
+        if (departure is null && !UsesCircle(search) && !UsesPriceOrDiscount(search))
         {
             var tourPage = await _tourReadRepository.GetPublishedAsync(search, page, pageSize);
             var pageLocations = await _tourReadRepository.GetVisibleKeyPointLocationsAsync(tourPage.Items.Select(tour => tour.Id).ToList());
@@ -38,12 +43,23 @@ public sealed class TourBrowsingQueries
             return new PageResult<PublishedTourDto>(pageItems, tourPage.TotalCount);
         }
 
-        var matching = await FindAllMatchingAsync(search, viewerId);
+        var matching = await FindAllMatchingAsync(search, departure, viewerId);
         var items = matching
             .Skip((page - 1) * pageSize)
             .Take(pageSize)
             .ToList();
         return new PageResult<PublishedTourDto>(items, matching.Count);
+    }
+
+    private static Departure? DepartureOf(PublishedTourSearchDto search)
+    {
+        if (search.Departure is null)
+        {
+            return null;
+        }
+        // The server can run in another time zone, so now is moved to the tourist's offset.
+        var now = DateTimeOffset.UtcNow.ToOffset(search.Departure.Value.Offset).DateTime;
+        return new Departure(search.Departure.Value.DateTime, search.Transport, now);
     }
 
     private static bool UsesCircle(PublishedTourSearchDto search) =>
@@ -54,8 +70,9 @@ public sealed class TourBrowsingQueries
         || search.Sort is TourSort.PriceAscending or TourSort.PriceDescending or TourSort.HighestDiscount;
 
     // Loads every tour meeting the criteria the database knows, and applies here the circle, the
-    // discount filter, the price range, and the sort by price or discount.
-    private async Task<List<PublishedTourDto>> FindAllMatchingAsync(PublishedTourSearchDto search, Guid viewerId)
+    // discount filter, the price range, the departure, and the sort by price, discount, or rating.
+    private async Task<List<PublishedTourDto>> FindAllMatchingAsync(PublishedTourSearchDto search,
+        Departure? departure, Guid viewerId)
     {
         var allTours = await _tourReadRepository.GetAllPublishedAsync(search);
         var locations = await _tourReadRepository.GetVisibleKeyPointLocationsAsync(allTours.Select(tour => tour.Id).ToList());
@@ -66,7 +83,30 @@ public sealed class TourBrowsingQueries
         var offered = search.OnlyDiscounted
             ? tours.Where(tour => tour.DiscountPercent is not null).ToList()
             : tours;
-        return SortByPriceOrDiscount(WithinPriceRange(offered, search.PriceFrom, search.PriceTo), search.Sort);
+        var matching = WithinPriceRange(offered, search.PriceFrom, search.PriceTo);
+        // Last of the filters, because it plans every tour it gets.
+        if (departure is not null)
+        {
+            matching = await WithStoryRatingsAsync(matching, departure, viewerId);
+        }
+        return SortByPriceDiscountOrRating(matching, search.Sort);
+    }
+
+    // The tour rates its story exactly as in its plan, so the aggregates are loaded; nothing is saved.
+    // Tours that cannot be toured at that departure are left out.
+    private async Task<List<PublishedTourDto>> WithStoryRatingsAsync(List<PublishedTourDto> tours,
+        Departure departure, Guid viewerId)
+    {
+        var aggregates = await _tourRepository.GetByIdsAsync(tours.Select(tour => tour.Tour.Id).ToList());
+        var plans = aggregates.ToDictionary(tour => tour.Id, tour => tour.PlanFor(departure));
+        return tours
+            .Where(tour => plans[tour.Tour.Id].CanBeToured)
+            .Select(tour => tour with
+            {
+                StoryRating = plans[tour.Tour.Id].Rating,
+                MissingKeyPoints = MissingKeyPointsDto.Of(plans[tour.Tour.Id], tour.IsPurchased || tour.Tour.AuthorId == viewerId)
+            })
+            .ToList();
     }
 
     // The pin is the first key point open without purchase, so the map never reveals a location
@@ -83,7 +123,8 @@ public sealed class TourBrowsingQueries
             {
                 var price = PriceForViewer(prices[tour.Id], tour.AuthorId, viewerId);
                 return new PublishedTourDto(tour, price?.Price, price?.RegularPrice, price?.DiscountPercent,
-                    locations[tour.Id].FirstOrDefault(), tour.Id == inProgressTourId, purchasedIds.Contains(tour.Id));
+                    locations[tour.Id].FirstOrDefault(), tour.Id == inProgressTourId, purchasedIds.Contains(tour.Id), StoryRating: null,
+                    MissingKeyPoints: null);
             })
             .ToList();
     }
@@ -129,7 +170,7 @@ public sealed class TourBrowsingQueries
             .ToList();
     }
 
-    private static List<PublishedTourDto> SortByPriceOrDiscount(List<PublishedTourDto> tours, TourSort? sort)
+    private static List<PublishedTourDto> SortByPriceDiscountOrRating(List<PublishedTourDto> tours, TourSort? sort)
     {
         // Tours without a price go last in both directions, and so do tours without a discount. The sort
         // is stable, so tours with the same price or discount keep the newest-first order they came in.
@@ -146,6 +187,11 @@ public sealed class TourBrowsingQueries
             TourSort.HighestDiscount => tours
                 .OrderBy(tour => tour.DiscountPercent is null)
                 .ThenByDescending(tour => tour.DiscountPercent)
+                .ToList(),
+            // Without a chosen sort, a search with a departure puts complete stories first and incomplete
+            // ones last; without a departure no tour has a rating, so the newest-first order stays.
+            null => tours
+                .OrderBy(tour => tour.StoryRating)
                 .ToList(),
             _ => tours
         };

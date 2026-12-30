@@ -7,9 +7,10 @@
       }
     </div>
 
-    <!-- The two text fields apply on Enter; the chips and the sort apply at once. -->
-    <form class="search" (submit)="applyText($event)">
-      <div class="search__text">
+    <!-- The two text fields apply on Enter; the chips and the sort apply at once.
+         The departure has its own form among the chips, so the chips are outside this one. -->
+    <div class="search">
+      <form class="search__text" (submit)="applyText($event)">
         <div class="field">
           <input
             id="tour-name"
@@ -29,7 +30,7 @@
           />
         </div>
         <button class="button" type="submit">Traži</button>
-      </div>
+      </form>
 
       <div class="chips" role="group" aria-label="Filteri">
         @if (savedPreference(); as preference) {
@@ -44,6 +45,30 @@
             ★ Prema mojim preferencama
           </button>
         }
+
+        <details
+          class="chip-menu"
+          [open]="departureOpen() || departureError() !== null"
+          (toggle)="rememberDepartureOpen($event)"
+        >
+          <summary class="chip" [class.chip--on]="departure() !== null">
+            {{ departureChip() }}
+          </summary>
+          <div class="chip-menu__panel chip-menu__panel--departure">
+            <app-plan-form
+              submitLabel="Primeni"
+              [transportTimes]="departureTransports"
+              [initial]="departure()"
+              [error]="departureError()"
+              (planRequested)="applyDeparture($event)"
+            />
+            @if (departure() !== null) {
+              <button class="button" type="button" (click)="departure.set(null)">
+                Ukloni termin
+              </button>
+            }
+          </div>
+        </details>
 
         @if (!usingPreference()) {
           <details class="chip-menu">
@@ -63,22 +88,24 @@
             </div>
           </details>
 
-          <details class="chip-menu">
-            <summary class="chip" [class.chip--on]="filters.transport().value() !== ''">
-              {{ transportChip() }}
-            </summary>
-            <div class="chip-menu__panel">
-              <div class="field">
-                <label for="tour-transport">Kako idete</label>
-                <select id="tour-transport" [formField]="filters.transport">
-                  <option value="">Svejedno</option>
-                  <option value="Walking">Peške</option>
-                  <option value="Bicycle">Biciklom</option>
-                  <option value="Car">Automobilom</option>
-                </select>
+          @if (departure() === null) {
+            <details class="chip-menu">
+              <summary class="chip" [class.chip--on]="filters.transport().value() !== ''">
+                {{ transportChip() }}
+              </summary>
+              <div class="chip-menu__panel">
+                <div class="field">
+                  <label for="tour-transport">Kako idete</label>
+                  <select id="tour-transport" [formField]="filters.transport">
+                    <option value="">Svejedno</option>
+                    <option value="Walking">Peške</option>
+                    <option value="Bicycle">Biciklom</option>
+                    <option value="Car">Automobilom</option>
+                  </select>
+                </div>
               </div>
-            </div>
-          </details>
+            </details>
+          }
         }
 
         <details class="chip-menu">
@@ -122,7 +149,9 @@
         <!-- No visible label: the options say what they sort by, and a label makes the row taller. -->
         <div class="field sort">
           <select id="tour-sort" aria-label="Redosled" [formField]="filters.sort">
-            <option value="">Najnovije prvo</option>
+            <option value="">
+              {{ departure() === null ? 'Najnovije prvo' : 'Celovite prvo' }}
+            </option>
             <option value="DifficultyAscending">Težina, od najlakše</option>
             <option value="DifficultyDescending">Težina, od najteže</option>
             <option value="PriceAscending">Cena, od najniže</option>
@@ -132,7 +161,7 @@
         </div>
       </div>
 
-      @if (usingPreference()) {
+      @if (usingPreference() && preferenceText() !== '') {
         <p class="notice notice--muted">
           ★ Prikazane su ture prema vašim preferencama: {{ preferenceText() }}.
           <a routerLink="/exploration/preferences">Izmeni preference</a>
@@ -144,10 +173,12 @@
           <button class="link-button" type="button" (click)="clearArea()">Prikaži sve</button>
         </p>
       }
-    </form>
+    </div>
 
     <div class="split__list">
-      @if (tours.error()) {
+      @if (departureError() !== null) {
+        <p class="state">Izaberite drugi termin ili ga uklonite.</p>
+      } @else if (tours.error()) {
         <div class="state state--error" role="alert">
           <strong>Ture nisu učitane.</strong>
           <button class="button" type="button" (click)="tours.reload()">Pokušaj ponovo</button>
@@ -156,7 +187,11 @@
         <p class="state" role="status">Učitavanje tura…</p>
       } @else if (items().length === 0) {
         <div class="state">
-          <strong>Nijedna tura ne odgovara filterima.</strong>
+          <strong>{{
+            departure() !== null
+              ? 'Za ovaj termin nema tura.'
+              : 'Nijedna tura ne odgovara filterima.'
+          }}</strong>
           @if (anyFilter()) {
             <button class="button" type="button" (click)="clear()">Obriši filtere</button>
           }
@@ -173,6 +208,9 @@
                 [isInProgress]="item.isInProgress"
                 [isPurchased]="item.isPurchased"
                 [isOwn]="isOwn(item)"
+                [storyRating]="item.storyRating"
+                [missingKeyPoints]="item.missingKeyPoints"
+                [departure]="departure()"
                 [active]="activeId() === item.tour.id"
                 [hasPin]="item.pinLocation !== null"
                 (showOnMap)="chosen.set(item.tour.id)"
@@ -242,9 +280,21 @@
                 {{ priceText(item) }}
               }
             </span>
-            <a class="button button--primary" [routerLink]="['/exploration/tours', item.tour.id]"
-              >Pogledaj</a
-            >
+            @if (departure() !== null && item.isPurchased && !item.isInProgress) {
+              <a
+                class="button button--primary"
+                [routerLink]="['/exploration/tours', item.tour.id, 'plan']"
+                [queryParams]="departure()"
+                >Pogledaj plan</a
+              >
+            } @else {
+              <a
+                class="button button--primary"
+                [routerLink]="['/exploration/tours', item.tour.id]"
+                [queryParams]="departure()"
+                >Pogledaj</a
+              >
+            }
           </span>
         </div>
         <button

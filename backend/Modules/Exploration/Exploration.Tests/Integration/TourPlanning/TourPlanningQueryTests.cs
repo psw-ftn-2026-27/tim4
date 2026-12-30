@@ -1,6 +1,7 @@
 using System.Net;
 using System.Net.Http.Json;
 using Exploration.Application.TourPlanning;
+using Exploration.Application.Tours;
 using Exploration.Domain.Tours;
 using Exploration.Tests.Integration.Seeds;
 using FluentAssertions;
@@ -32,13 +33,14 @@ public class TourPlanningQueryTests : BaseIntegrationTest
     }
 
     [Fact]
-    public async Task Tourist_who_did_not_buy_the_tour_gets_only_the_rating_of_the_story()
+    public async Task Tourist_who_did_not_buy_the_tour_sees_only_the_rating_and_the_missing_essential_key_points()
     {
         var client = Factory.CreateClientFor(Guid.NewGuid(), "explorer");
 
-        var plan = await client.GetFromJsonAsync<TourPlanDto>(PlanUrl(TourSeed.PublishedVineyardsByBicycleEasy), JsonOptions);
+        var plan = await client.GetFromJsonAsync<TourPlanDto>(PlanUrl(TourSeed.PublishedZrenjaninWithClosedEssentialKeyPoint), JsonOptions);
 
-        plan!.Rating.Should().Be(StoryRating.Complete);
+        plan!.Rating.Should().Be(StoryRating.Incomplete);
+        plan.MissingKeyPoints.Should().BeEquivalentTo(new MissingKeyPointsDto([TourSeed.PublishedZrenjaninWithClosedEssentialKeyPoint.KeyPoints[1].Name], 1));
         plan.Details.Should().BeNull();
     }
 

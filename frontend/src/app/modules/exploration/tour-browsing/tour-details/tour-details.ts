@@ -6,11 +6,23 @@ import { CoordinatesDto } from '../../../../shared/api/coordinates-dto';
 import { LocationMap, MapCoordinates, MapLocation } from '../../../../shared/map/location-map';
 import { PositionSimulation } from '../../../../shared/position/position-simulation';
 import { serverMessage } from '../../../../shared/util/server-message';
-import { formatKm, formatMinutes } from '../../../../shared/util/format';
-import { TourDetailsDto } from '../../api/exploration-api-types';
+import { formatDateTime, formatKm, formatMinutes } from '../../../../shared/util/format';
+import { TourDetailsDto, TourPlanDto } from '../../api/exploration-api-types';
+import {
+  WEEKDAY_NAMES,
+  departureFromAddress,
+  withOffset,
+} from '../../tour-planning/plan-form/plan-form';
 import { PriceBeforeDiscount } from '../price-before-discount/price-before-discount';
 import { TourBrowsing } from '../tour-browsing';
-import { difficultyBadges, difficultyLabels, transportLabels } from '../tour-card/tour-card';
+import {
+  difficultyBadges,
+  difficultyLabels,
+  missingLabels,
+  ratingBadges,
+  ratingLabels,
+  transportLabels,
+} from '../tour-card/tour-card';
 
 @Component({
   imports: [LocationMap, PriceBeforeDiscount, RouterLink],
@@ -26,6 +38,9 @@ export class TourDetails {
 
   // The tour ID from the route tours/:id.
   readonly id = input.required<string>();
+  // The departure from the search, in the address: ?departure=2027-01-02T17:00&transport=Walking.
+  readonly departure = input<string>();
+  readonly transport = input<string>();
 
   // The server sends only what this visitor may see: the author gets the whole tour, a buyer
   // every key point without secrets, anyone else the key points open without purchase and no
@@ -97,6 +112,37 @@ export class TourDetails {
   protected readonly isExplorer = computed(
     () => this.auth.user()?.roles.includes('explorer') ?? false,
   );
+
+  // How complete the story is at the searched departure. The plan is open only to explorers, so it
+  // is asked for only for one, and only when the tourist came with a departure.
+  protected readonly searched = computed(() =>
+    departureFromAddress(this.departure(), this.transport()),
+  );
+  protected readonly plan = httpResource<TourPlanDto>(() => {
+    const searched = this.searched();
+    if (searched === null || !this.isExplorer()) {
+      return undefined;
+    }
+    const departure = encodeURIComponent(withOffset(searched.departure));
+    return `/api/exploration/tours/${this.id()}/plan?departure=${departure}&transport=${searched.transport}`;
+  });
+  // "sreda, 29.12.2027. 10:00, peške"
+  protected readonly departureText = computed(() => {
+    const searched = this.searched();
+    if (searched === null) {
+      return '';
+    }
+    const weekday = WEEKDAY_NAMES[new Date(searched.departure).getDay()];
+    const transport = transportLabels[searched.transport].toLowerCase();
+    return `${weekday}, ${formatDateTime(searched.departure)}, ${transport}`;
+  });
+  protected readonly missing = computed(() =>
+    this.plan.hasValue() ? missingLabels(this.plan.value().missingKeyPoints) : [],
+  );
+
+  protected readonly ratingBadges = ratingBadges;
+  protected readonly ratingLabels = ratingLabels;
+  protected readonly serverMessage = serverMessage;
 
   // The server answers 204 No Content when the tourist has no position, so the value is null.
   protected readonly position = httpResource<CoordinatesDto | null>(() =>
