@@ -61,6 +61,24 @@ public class ChallengeAnalyticsTests
     }
 
     [Fact]
+    public void Session_whose_plan_ends_at_a_key_point_is_left_out_of_the_funnel_of_its_challenge()
+    {
+        var tour = CreateTour();
+        var now = new DateTimeOffset(Start);
+        var stops = tour.KeyPoints.Take(1)
+            .Select(keyPoint => new ExecutionStop(keyPoint.Id, null, PlannedStopOutcome.Kept, null, now.DateTime))
+            .ToList();
+        var endsAtKeyPoint = new TourExecution(tour.Id, Guid.NewGuid(), new Location(45.25, 19.85),
+            new ExecutionPlan(TransportMode.Walking, now.DateTime, stops), [], now);
+        endsAtKeyPoint.ReachKeyPoint(tour.KeyPoints[0].Id, false, false, Start.AddMinutes(10));
+
+        var funnel = new ChallengeAnalytics().Analyze(tour, [endsAtKeyPoint]);
+
+        funnel.Steps[0].ReachedCount.Should().Be(0);
+        funnel.Steps[0].UnlockRate.Should().BeNull();
+    }
+
+    [Fact]
     public void Average_time_to_unlock_runs_from_reaching_to_unlocking_without_sessions_unlocked_without_solving_or_solved_before_reaching()
     {
         var tour = CreateTour();

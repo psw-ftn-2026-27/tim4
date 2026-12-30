@@ -58,12 +58,15 @@
                   <p class="error" role="alert">⚠ {{ failure.message }}</p>
                 }
               }
-              <app-detail-picture
-                [imageAddress]="keyPoint.imageAddress"
-                [details]="keyPoint.details"
-                [pending]="pending()"
-                (found)="findDetail(keyPoint.id, $event)"
-              />
+              <!-- A key point visited at its alternative has no image. -->
+              @if (keyPoint.imageAddress; as imageAddress) {
+                <app-detail-picture
+                  [imageAddress]="imageAddress"
+                  [details]="keyPoint.details"
+                  [pending]="pending()"
+                  (found)="findDetail(keyPoint.id, $event)"
+                />
+              }
             }
           </li>
         }

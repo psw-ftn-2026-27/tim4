@@ -10,9 +10,11 @@ namespace Exploration.Application.TourExecutions;
 public sealed class TourExecutionsService
 {
     private readonly ITourExecutionRepository _executionRepository;
+    private readonly ITourExecutionReadRepository _executionReadRepository;
     private readonly ITourRepository _tourRepository;
     private readonly IPaymentApi _paymentApi;
     private readonly IGamesApi _gamesApi;
+    private readonly PathPlanning _pathPlanning;
     private readonly TourStarting _tourStarting;
     private readonly TourResuming _tourResuming;
     private readonly TourWalking _tourWalking;
@@ -20,14 +22,18 @@ public sealed class TourExecutionsService
     private readonly StoryUnlocking _storyUnlocking;
     private readonly IUnitOfWork _unitOfWork;
 
-    public TourExecutionsService(ITourExecutionRepository executionRepository, ITourRepository tourRepository,
-        IPaymentApi paymentApi, IGamesApi gamesApi, TourStarting tourStarting, TourResuming tourResuming,
-        TourWalking tourWalking, DetailFinding detailFinding, StoryUnlocking storyUnlocking, IUnitOfWork unitOfWork)
+    public TourExecutionsService(ITourExecutionRepository executionRepository,
+        ITourExecutionReadRepository executionReadRepository, ITourRepository tourRepository,
+        IPaymentApi paymentApi, IGamesApi gamesApi, PathPlanning pathPlanning, TourStarting tourStarting,
+        TourResuming tourResuming, TourWalking tourWalking, DetailFinding detailFinding, StoryUnlocking storyUnlocking,
+        IUnitOfWork unitOfWork)
     {
         _executionRepository = executionRepository;
+        _executionReadRepository = executionReadRepository;
         _tourRepository = tourRepository;
         _paymentApi = paymentApi;
         _gamesApi = gamesApi;
+        _pathPlanning = pathPlanning;
         _tourStarting = tourStarting;
         _tourResuming = tourResuming;
         _tourWalking = tourWalking;
@@ -44,10 +50,26 @@ public sealed class TourExecutionsService
         var inProgress = await _executionRepository.GetInProgressByTouristAsync(touristId);
         var location = new Location(dto.Latitude, dto.Longitude);
 
-        var execution = _tourStarting.Start(tour, touristId, isPurchased, inProgress, location, DateTime.UtcNow);
+        // The server can run in another time zone, so now is moved to the tourist's offset.
+        var now = DateTimeOffset.UtcNow.ToOffset(dto.Moment.Offset);
+        var omittedPlaceIds = (dto.OmittedPlaceIds ?? []).Distinct().ToList();
+        // A session in progress goes on by its own plan, so the tour is planned only for a new one.
+        var plan = inProgress is null
+            ? _pathPlanning.PlanFor(tour, new Departure(now.DateTime, dto.Transport, now.DateTime), omittedPlaceIds)
+            : null;
+
+        var execution = _tourStarting.Start(tour, touristId, isPurchased, inProgress, location, plan, omittedPlaceIds, now);
         // A continued session is already stored; only a new one is added.
         if (execution != inProgress)
         {
+            // The tourist has already answered these reports, so the session does not warn about them again.
+            var keptPlaceIds = dto.KeptPlaceIds ?? [];
+            // One local day is never longer than the last 24 hours; the domain picks the reports of that day.
+            var reports = await _executionReadRepository.GetPlaceReportsAsync([tour.Id], now.UtcDateTime.AddDays(-1));
+            var kept = _pathPlanning.FindWarnings(tour, execution, reports, now)
+                .Where(warning => warning.Cause == PlanChangeCause.TouristReport && keptPlaceIds.Contains(warning.PlaceId))
+                .ToList();
+            execution.KeepPlan(kept, now);
             _executionRepository.Add(execution);
         }
         await _unitOfWork.SaveChangesAsync();

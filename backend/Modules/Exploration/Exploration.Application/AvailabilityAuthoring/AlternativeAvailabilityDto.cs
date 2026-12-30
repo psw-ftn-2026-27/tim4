@@ -1,3 +1,9 @@
 namespace Exploration.Application.AvailabilityAuthoring;
 
-public sealed record AlternativeAvailabilityDto(Guid Id, string Name, AvailabilityDto Availability);
+// The reports are as in KeyPointAvailabilityDto.
+public sealed record AlternativeAvailabilityDto(
+    Guid Id,
+    string Name,
+    AvailabilityDto Availability,
+    int ReportCount,
+    DateTimeOffset? LastReportedAt);

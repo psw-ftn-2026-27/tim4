@@ -215,8 +215,13 @@ internal sealed class TourReadRepository : ITourReadRepository
                     .Select(alternative => new AlternativeAvailabilityDto(
                         alternative.Id,
                         alternative.Name,
-                        ToDto(alternative.Availability)))
-                    .ToList()))
+                        ToDto(alternative.Availability),
+                        // Reports live in the sessions, so the queries class fills them in.
+                        0,
+                        null))
+                    .ToList(),
+                0,
+                null))
             .ToList();
     }
 

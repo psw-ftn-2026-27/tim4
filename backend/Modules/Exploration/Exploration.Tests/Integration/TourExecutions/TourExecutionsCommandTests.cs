@@ -13,6 +13,9 @@ namespace Exploration.Tests.Integration.TourExecutions;
 
 public class TourExecutionsCommandTests : BaseIntegrationTest
 {
+    // An offset the server is unlikely to run in, so a plan in the server's time zone would be noticed.
+    private static readonly TimeSpan LocalOffset = TimeSpan.FromHours(9);
+
     public TourExecutionsCommandTests(ExplorationApiFactory factory) : base(factory) { }
 
     [Fact]
@@ -22,7 +25,7 @@ public class TourExecutionsCommandTests : BaseIntegrationTest
         var tour = TourSeed.PublishedMonasteries;
         var startedAfter = DateTime.UtcNow;
 
-        var response = await client.PostAsJsonAsync("/api/exploration/tour-executions", new StartTourDto(tour.Id, 45.12, 19.94));
+        var response = await client.PostAsJsonAsync("/api/exploration/tour-executions", StartOf(tour.Id, 45.12, 19.94));
 
         response.StatusCode.Should().Be(HttpStatusCode.NoContent);
         using var assertContext = Factory.CreateContext<ExplorationDbContext>();
@@ -35,13 +38,49 @@ public class TourExecutionsCommandTests : BaseIntegrationTest
     }
 
     [Fact]
+    public async Task Confirmed_plan_is_stored_with_the_new_session()
+    {
+        var client = Factory.CreateClientFor(WellKnownUsers.SecondExplorer, "explorer");
+        var tour = TourSeed.PublishedMonasteries;
+        var plannedAfter = DateTime.UtcNow + LocalOffset;
+
+        var response = await client.PostAsJsonAsync("/api/exploration/tour-executions", StartOf(tour.Id, 45.12, 19.94));
+
+        response.StatusCode.Should().Be(HttpStatusCode.NoContent);
+        using var assertContext = Factory.CreateContext<ExplorationDbContext>();
+        var stored = assertContext.TourExecutions.Single(execution => execution.TouristId == WellKnownUsers.SecondExplorer
+            && execution.Status == TourExecutionStatus.InProgress);
+        stored.Plan!.Transport.Should().Be(TransportMode.Car);
+        stored.Plan.PlannedAt.Should().BeCloseTo(plannedAfter, TimeSpan.FromMinutes(1));
+        stored.Plan.Stops.Select(stop => stop.KeyPointId).Should().Equal(tour.KeyPoints.Select(keyPoint => keyPoint.Id));
+        stored.Plan.Stops[1].Arrival.Should().BeCloseTo(stored.Plan.PlannedAt.AddMinutes(45), TimeSpan.FromSeconds(1));
+    }
+
+    [Fact]
+    public async Task Report_the_tourist_decided_to_ignore_before_setting_out_is_remembered_as_declined()
+    {
+        var client = Factory.CreateClientFor(WellKnownUsers.SecondExplorer, "explorer");
+        var tour = TourSeed.PublishedMonasteries;
+        var reportedPlaceId = tour.KeyPoints[0].Id;
+
+        var response = await client.PostAsJsonAsync("/api/exploration/tour-executions",
+            StartOf(tour.Id, 45.12, 19.94) with { KeptPlaceIds = [reportedPlaceId] });
+
+        response.StatusCode.Should().Be(HttpStatusCode.NoContent);
+        using var assertContext = Factory.CreateContext<ExplorationDbContext>();
+        var stored = assertContext.TourExecutions.Single(execution => execution.TouristId == WellKnownUsers.SecondExplorer
+            && execution.Status == TourExecutionStatus.InProgress);
+        stored.DeclinedChanges.Should().ContainSingle().Which.PlaceId.Should().Be(reportedPlaceId);
+    }
+
+    [Fact]
     public async Task Tourist_who_has_not_bought_a_tour_cannot_start_it_and_no_session_is_stored()
     {
         var client = Factory.CreateClientFor(WellKnownUsers.SecondExplorer, "explorer");
         using var arrangeContext = Factory.CreateContext<ExplorationDbContext>();
         var executionCountBefore = arrangeContext.TourExecutions.Count();
 
-        var response = await client.PostAsJsonAsync("/api/exploration/tour-executions", new StartTourDto(TourSeed.PublishedVineyards.Id, 45.2, 19.93));
+        var response = await client.PostAsJsonAsync("/api/exploration/tour-executions", StartOf(TourSeed.PublishedVineyards.Id, 45.2, 19.93));
 
         response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
         using var assertContext = Factory.CreateContext<ExplorationDbContext>();
@@ -56,7 +95,7 @@ public class TourExecutionsCommandTests : BaseIntegrationTest
         using var arrangeContext = Factory.CreateContext<ExplorationDbContext>();
         var executionCountBefore = arrangeContext.TourExecutions.Count();
 
-        var response = await client.PostAsJsonAsync("/api/exploration/tour-executions", new StartTourDto(completed.TourId, 45.12, 19.94));
+        var response = await client.PostAsJsonAsync("/api/exploration/tour-executions", StartOf(completed.TourId, 45.12, 19.94));
 
         response.StatusCode.Should().Be(HttpStatusCode.NoContent);
         using var assertContext = Factory.CreateContext<ExplorationDbContext>();
@@ -78,7 +117,7 @@ public class TourExecutionsCommandTests : BaseIntegrationTest
         using var arrangeContext = Factory.CreateContext<ExplorationDbContext>();
         var executionCountBefore = arrangeContext.TourExecutions.Count();
 
-        var response = await client.PostAsJsonAsync("/api/exploration/tour-executions", new StartTourDto(inProgress.TourId, 45.21, 19.94));
+        var response = await client.PostAsJsonAsync("/api/exploration/tour-executions", StartOf(inProgress.TourId, 45.21, 19.94));
 
         response.StatusCode.Should().Be(HttpStatusCode.NoContent);
         using var assertContext = Factory.CreateContext<ExplorationDbContext>();
@@ -95,7 +134,7 @@ public class TourExecutionsCommandTests : BaseIntegrationTest
         using var arrangeContext = Factory.CreateContext<ExplorationDbContext>();
         var executionCountBefore = arrangeContext.TourExecutions.Count();
 
-        var response = await client.PostAsJsonAsync("/api/exploration/tour-executions", new StartTourDto(Guid.NewGuid(), 45.12, 19.94));
+        var response = await client.PostAsJsonAsync("/api/exploration/tour-executions", StartOf(Guid.NewGuid(), 45.12, 19.94));
 
         response.StatusCode.Should().Be(HttpStatusCode.NotFound);
         using var assertContext = Factory.CreateContext<ExplorationDbContext>();
@@ -107,7 +146,7 @@ public class TourExecutionsCommandTests : BaseIntegrationTest
     {
         var client = Factory.CreateClient();
 
-        var response = await client.PostAsJsonAsync("/api/exploration/tour-executions", new StartTourDto(TourSeed.PublishedMonasteries.Id, 45.12, 19.94));
+        var response = await client.PostAsJsonAsync("/api/exploration/tour-executions", StartOf(TourSeed.PublishedMonasteries.Id, 45.12, 19.94));
 
         response.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
     }
@@ -117,7 +156,7 @@ public class TourExecutionsCommandTests : BaseIntegrationTest
     {
         var client = Factory.CreateClientFor(WellKnownUsers.Administrator, "administrator");
 
-        var response = await client.PostAsJsonAsync("/api/exploration/tour-executions", new StartTourDto(TourSeed.PublishedMonasteries.Id, 45.12, 19.94));
+        var response = await client.PostAsJsonAsync("/api/exploration/tour-executions", StartOf(TourSeed.PublishedMonasteries.Id, 45.12, 19.94));
 
         response.StatusCode.Should().Be(HttpStatusCode.Forbidden);
     }
@@ -540,4 +579,8 @@ public class TourExecutionsCommandTests : BaseIntegrationTest
 
         response.StatusCode.Should().Be(HttpStatusCode.Forbidden);
     }
+
+    // Only the monasteries, which have a time by car, are started in a new session here.
+    private static StartTourDto StartOf(Guid tourId, double latitude, double longitude) =>
+        new(tourId, latitude, longitude, TransportMode.Car, DateTimeOffset.UtcNow.ToOffset(LocalOffset), null, null);
 }

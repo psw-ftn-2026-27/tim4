@@ -142,19 +142,21 @@
             </li>
             <li>
               <strong>Pokrenite turu</strong>
-              <span class="meta">Tura vas vodi od tačke do tačke.</span>
+              <span class="meta">Izaberite način kretanja i pogledajte plan pre polaska.</span>
             </li>
           </ol>
-          <button
-            class="button button--primary panel__main"
-            type="button"
-            [disabled]="pending() || savedPosition() === null"
-            (click)="startTour(tour.id)"
-          >
-            Pokreni turu
-          </button>
-          @if (startError(); as message) {
-            <p class="error" role="alert">⚠ {{ message }}</p>
+          <!-- The tour starts on the plan page, which sends the position saved here. -->
+          @if (pending() || savedPosition() === null) {
+            <button class="button button--primary panel__main" type="button" disabled>
+              Pokreni turu
+            </button>
+          } @else {
+            <a
+              class="button button--primary panel__main"
+              [routerLink]="['/exploration/tours', tour.id, 'plan']"
+              [queryParams]="{ leaveNow: true }"
+              >Pokreni turu</a
+            >
           }
           @if (positionError(); as message) {
             <p class="error" role="alert">⚠ {{ message }}</p>

@@ -89,9 +89,13 @@ public sealed record Availability
     private bool IsInSeason(DateOnly date) =>
         _seasons.Count == 0 || _seasons.Any(season => season.Includes(date));
 
-    internal Availability Copy() =>
+    internal Availability Copy() => Copy(IsTemporarilyClosed);
+
+    internal Availability CloseTemporarily() => Copy(true);
+
+    private Availability Copy(bool isTemporarilyClosed) =>
         new(
             _seasons.Select(season => season with { }).ToList(),
             _openingHours.Select(hours => hours with { }).ToList(),
-            IsTemporarilyClosed);
+            isTemporarilyClosed);
 }

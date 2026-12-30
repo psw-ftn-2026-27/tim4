@@ -2,16 +2,10 @@ import { HttpClient } from '@angular/common/http';
 import { Injectable, inject, signal } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import { BarRefresh } from '../../../shared/bar/bar-refresh';
-import {
-  RecordLocationSearchDto,
-  StartTourDto,
-  TourSort,
-  TransportMode,
-} from '../api/exploration-api-types';
+import { RecordLocationSearchDto, TourSort, TransportMode } from '../api/exploration-api-types';
 import { ChosenDeparture } from '../tour-planning/plan-form/plan-form';
 
 const BASE_URL = '/api/exploration/location-searches';
-const TOUR_EXECUTIONS_URL = '/api/exploration/tour-executions';
 
 export const EMPTY_FILTERS = {
   name: '',
@@ -77,11 +71,5 @@ export class TourBrowsing {
     await firstValueFrom(this.http.post<void>(`/api/exploration/tours/${tourId}/cart`, {}));
     // The cart count in the bar changes while the tourist stays on the tour's page.
     this.barRefresh.refresh();
-  }
-
-  // The tour details page starts the tour, so the command lives in this group's service even
-  // though the server serves it from the TourExecutions group.
-  async startTour(dto: StartTourDto): Promise<void> {
-    await firstValueFrom(this.http.post<void>(TOUR_EXECUTIONS_URL, dto));
   }
 }

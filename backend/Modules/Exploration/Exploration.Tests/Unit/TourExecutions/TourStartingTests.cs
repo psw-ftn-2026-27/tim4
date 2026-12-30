@@ -16,7 +16,7 @@ public class TourStartingTests
     {
         var draft = CreateDraftTour();
 
-        var start = () => new TourStarting().Start(draft, Tourist, true, null, Position, DateTime.UtcNow);
+        var start = () => new TourStarting().Start(draft, Tourist, true, null, Position, null, [], DateTime.UtcNow);
 
         start.Should().Throw<DomainException>();
     }
@@ -27,7 +27,7 @@ public class TourStartingTests
         var archived = CreatePublishedTour();
         archived.Archive();
 
-        var execution = new TourStarting().Start(archived, Tourist, true, null, Position, DateTime.UtcNow);
+        var execution = new TourStarting().Start(archived, Tourist, true, null, Position, PlanNow(archived), [], DateTime.UtcNow);
 
         execution.TourId.Should().Be(archived.Id);
     }
@@ -37,7 +37,7 @@ public class TourStartingTests
     {
         var tour = CreatePublishedTour();
 
-        var start = () => new TourStarting().Start(tour, Tourist, false, null, Position, DateTime.UtcNow);
+        var start = () => new TourStarting().Start(tour, Tourist, false, null, Position, PlanNow(tour), [], DateTime.UtcNow);
 
         start.Should().Throw<DomainException>();
     }
@@ -48,7 +48,7 @@ public class TourStartingTests
         var archived = CreatePublishedTour();
         archived.Archive();
 
-        var start = () => new TourStarting().Start(archived, Tourist, false, null, Position, DateTime.UtcNow);
+        var start = () => new TourStarting().Start(archived, Tourist, false, null, Position, PlanNow(archived), [], DateTime.UtcNow);
 
         start.Should().Throw<DomainException>();
     }
@@ -60,7 +60,7 @@ public class TourStartingTests
         var inProgress = new TourExecution(tour.Id, Tourist, Position, DateTime.UtcNow.AddHours(-1));
         var now = DateTime.UtcNow;
 
-        var execution = new TourStarting().Start(tour, Tourist, true, inProgress, Position, now);
+        var execution = new TourStarting().Start(tour, Tourist, true, inProgress, Position, null, [], now);
 
         execution.Should().BeSameAs(inProgress);
         execution.LastActivityAt.Should().Be(now);
@@ -73,9 +73,27 @@ public class TourStartingTests
         var otherTour = CreatePublishedTour();
         var inProgress = new TourExecution(otherTour.Id, Tourist, Position, DateTime.UtcNow);
 
-        var start = () => new TourStarting().Start(tour, Tourist, true, inProgress, Position, DateTime.UtcNow);
+        var start = () => new TourStarting().Start(tour, Tourist, true, inProgress, Position, null, [], DateTime.UtcNow);
 
         start.Should().Throw<DomainException>();
+    }
+
+    [Fact]
+    public void Tour_whose_plan_has_fewer_than_two_places_cannot_be_started()
+    {
+        var tour = CreatePublishedTour();
+        tour.CloseTemporarily(tour.KeyPoints[0].Id);
+        var plan = PlanNow(tour);
+
+        var start = () => new TourStarting().Start(tour, Tourist, true, null, Position, plan, [], DateTime.UtcNow);
+
+        start.Should().Throw<DomainException>();
+    }
+
+    private static TourPlan PlanNow(Tour tour)
+    {
+        var now = DateTime.UtcNow;
+        return new PathPlanning().PlanFor(tour, new Departure(now, TransportMode.Walking, now), []);
     }
 
     private static Tour CreateDraftTour()

@@ -40,18 +40,53 @@ p {
   z-index: 1000;
 }
 
+// ---- The left column: the next point on top, the story of the tour at the bottom ----
+
+// Between the two panels a click still reaches the map.
+.left {
+  bottom: var(--space-4);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  justify-content: space-between;
+  left: var(--space-4);
+  pointer-events: none;
+  position: absolute;
+  top: var(--space-4);
+  // Wide enough for a key point's image with the names of its details, but never wider than the map.
+  width: min(40rem, calc(100% - 2 * var(--space-4)));
+  z-index: 1000;
+}
+
+.left > * {
+  pointer-events: auto;
+}
+
 // ---- Next point ----
 
+// Shrinks to what the drawer leaves it, and then its content scrolls.
 .next {
   @extend %float;
+  align-self: start;
+  display: flex;
+  flex-direction: column;
+  max-width: 26rem;
+  min-height: 0;
+  overflow: hidden;
+  position: relative;
+}
+
+.next__body {
   display: flex;
   flex-direction: column;
   gap: var(--space-1);
-  left: var(--space-4);
-  max-width: 26rem;
-  overflow: hidden;
+  overflow-y: auto;
   padding: var(--space-4) var(--space-5) var(--space-5);
-  top: var(--space-4);
+}
+
+// The parts of a scrolling card keep their height.
+.next__body > * {
+  flex-shrink: 0;
 }
 
 .next__tour {
@@ -159,13 +194,11 @@ p {
 
 .drawer {
   @extend %float;
-  bottom: var(--space-4);
-  left: var(--space-4);
+  flex: none;
   // The panel with the next key point stays at the top, so the drawer leaves it room.
   max-height: 60%;
   overflow-y: auto;
-  // Wide enough for a key point's image with the names of its details, but never wider than the map.
-  width: min(40rem, calc(100% - 2 * var(--space-4)));
+  position: static;
 }
 
 .drawer__handle {
@@ -371,6 +404,11 @@ p {
   border: 1px solid var(--color-border);
   border-radius: var(--radius);
   padding: var(--space-3) var(--space-4);
+  width: 100%;
+}
+
+// The key points the plan left out, on the summary of an ended tour.
+.left-out {
   width: 100%;
 }
 

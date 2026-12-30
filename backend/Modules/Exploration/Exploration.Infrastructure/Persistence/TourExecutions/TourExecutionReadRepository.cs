@@ -16,8 +16,8 @@ internal sealed class TourExecutionReadRepository : ITourExecutionReadRepository
 
     public async Task<ExecutedTourDto?> GetExecutedTourAsync(Guid tourId)
     {
-        // The details are read as the whole JSON array of each key point and mapped here, after loading,
-        // because a detail's number is its place in that array. Reading owned JSON entities without their
+        // The details and the alternatives are read as the whole JSON array of each key point and mapped here, after loading,
+        // because their order is their place in that array. Reading owned JSON entities without their
         // tour requires a query without tracking.
         var tour = await _dbContext.Tours
             .AsNoTracking()
@@ -36,6 +36,7 @@ internal sealed class TourExecutionReadRepository : ITourExecutionReadRepository
                         keyPoint.Secret,
                         keyPoint.ImageAddress,
                         keyPoint.Details,
+                        keyPoint.Alternatives,
                         // Games fills in the name and availability in the queries class.
                         Challenge = keyPoint.Challenge == null
                             ? null
@@ -72,7 +73,16 @@ internal sealed class TourExecutionReadRepository : ITourExecutionReadRepository
                             detail.Frame.Width,
                             detail.Frame.Height))
                         .ToList(),
-                    keyPoint.Challenge))
+                    keyPoint.Challenge,
+                    // Null for a key point stored before alternatives existed.
+                    (keyPoint.Alternatives ?? [])
+                        .Select(alternative => new ExecutedAlternativeDto(
+                            alternative.Id,
+                            alternative.Name,
+                            alternative.Location.Latitude,
+                            alternative.Location.Longitude,
+                            alternative.Story))
+                        .ToList()))
                 .ToList());
     }
 
@@ -95,6 +105,23 @@ internal sealed class TourExecutionReadRepository : ITourExecutionReadRepository
     {
         return _dbContext.TourExecutions
             .AnyAsync(execution => execution.TouristId == touristId && execution.TourId == tourId);
+    }
+
+    public async Task<List<PlaceReport>> GetPlaceReportsAsync(List<Guid> tourIds, DateTime since)
+    {
+        // A report is an activity of its session, so an older last activity means no report since then.
+        var executions = await _dbContext.TourExecutions
+            .AsNoTracking()
+            .Where(execution => tourIds.Contains(execution.TourId) && execution.LastActivityAt >= since)
+            .Select(execution => new { execution.TourId, execution.TouristId, execution.ClosedPlaces })
+            .ToListAsync();
+
+        // Null for a session stored before plans existed.
+        return executions
+            .SelectMany(execution => (execution.ClosedPlaces ?? [])
+                .Where(closed => closed.IsReportedByTourist && closed.RecordedAt.UtcDateTime >= since)
+                .Select(closed => new PlaceReport(execution.TourId, closed.PlaceId, execution.TouristId, closed.RecordedAt)))
+            .ToList();
     }
 
     public Task<Guid?> GetInProgressTourIdAsync(Guid touristId)

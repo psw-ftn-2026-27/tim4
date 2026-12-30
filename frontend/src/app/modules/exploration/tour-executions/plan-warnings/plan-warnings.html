@@ -1,0 +1,22 @@
+<h2>⚠ Neka mesta iz plana su možda zatvorena</h2>
+<ul>
+  @for (warning of warnings(); track warning.cause + warning.placeId) {
+    <li>
+      <strong>{{ warning.placeName }}</strong
+      >:
+      @if (warning.cause === 'AuthorChange') {
+        autor je promenio dostupnost, {{ reasonLabels[warning.reason] }}.
+      } @else if (warning.reportedAt; as reportedAt) {
+        drugi turista je prijavio da je zatvoreno, {{ formatDateTime(reportedAt) }}.
+      }
+    </li>
+  }
+</ul>
+<div class="form-actions">
+  <button class="button" type="button" [disabled]="pending()" (click)="accepted.emit()">
+    Prihvati izmenu plana
+  </button>
+  <button class="button" type="button" [disabled]="pending()" (click)="declined.emit()">
+    Nastavi po starom
+  </button>
+</div>

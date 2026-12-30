@@ -1,10 +1,16 @@
 import { httpResource } from '@angular/common/http';
-import { Component, computed, input, signal } from '@angular/core';
-import { RouterLink } from '@angular/router';
+import { Component, computed, inject, input, signal } from '@angular/core';
+import { Router, RouterLink } from '@angular/router';
+import { CoordinatesDto } from '../../../../shared/api/coordinates-dto';
 import { LocationMap, MapLocation } from '../../../../shared/map/location-map';
 import { formatDateTime, formatKm, formatMinutes } from '../../../../shared/util/format';
 import { serverMessage } from '../../../../shared/util/server-message';
-import { StoryRating, TourDetailsDto, TourPlanDto } from '../../api/exploration-api-types';
+import {
+  PlaceReportDto,
+  StoryRating,
+  TourDetailsDto,
+  TourPlanDto,
+} from '../../api/exploration-api-types';
 import {
   missingLabels,
   ratingBadges,
@@ -16,9 +22,11 @@ import {
   PlanForm,
   WEEKDAY_NAMES,
   departureFromAddress,
+  localNow,
   withOffset,
 } from '../plan-form/plan-form';
 import { StopList } from '../stop-list/stop-list';
+import { TourPlanning } from '../tour-planning';
 
 export const ratingMeanings: Record<StoryRating, string> = {
   Complete: 'U ovom terminu ne izostaje nijedna tačka ture.',
@@ -28,7 +36,8 @@ export const ratingMeanings: Record<StoryRating, string> = {
 };
 
 // How the tour would go for a chosen departure: a buyer sees the whole adjusted path beside the
-// original one, anyone else only the rating of the story. Nothing is saved.
+// original one, anyone else only the rating of the story. "Pokreni turu" on the tour's page opens
+// it with ?leaveNow=true: the plan is then for this moment, and the tourist confirms it to start.
 @Component({
   imports: [LocationMap, PlanForm, RouterLink, StopList],
   selector: 'app-tour-plan',
@@ -36,18 +45,24 @@ export const ratingMeanings: Record<StoryRating, string> = {
   templateUrl: './tour-plan.html',
 })
 export class TourPlan {
+  private readonly router = inject(Router);
+  private readonly tourPlanning = inject(TourPlanning);
+
   // The tour ID from the route tours/:id/plan.
   readonly id = input.required<string>();
   // The departure from the search, in the address: ?departure=2027-01-02T17:00&transport=Walking.
   readonly departure = input<string>();
   readonly transport = input<string>();
+  // ?leaveNow=true in the address. The tour can be started only then, never for a later departure.
+  readonly leaveNow = input<string>();
+  protected readonly isLeavingNow = computed(() => this.leaveNow() === 'true');
 
   protected readonly tour = httpResource<TourDetailsDto>(
     () => `/api/exploration/tours/${this.id()}`,
   );
 
   protected readonly searched = computed(() =>
-    departureFromAddress(this.departure(), this.transport()),
+    this.isLeavingNow() ? null : departureFromAddress(this.departure(), this.transport()),
   );
 
   // What the last submitted form asked for. Every submit sets a new object, so the plan is asked
@@ -55,14 +70,32 @@ export class TourPlan {
   private readonly submitted = signal<ChosenDeparture | null>(null);
   protected readonly chosen = computed(() => this.submitted() ?? this.searched());
 
+  // The places other tourists reported as closed that the tourist left out of the plan.
+  private readonly omittedPlaceIds = signal<string[]>([]);
+
   protected readonly plan = httpResource<TourPlanDto>(() => {
     const chosen = this.chosen();
     if (chosen === null) {
       return undefined;
     }
     const departure = encodeURIComponent(withOffset(chosen.departure));
-    return `/api/exploration/tours/${this.id()}/plan?departure=${departure}&transport=${chosen.transport}`;
+    const omitted = this.omittedPlaceIds().map((placeId) => `&omittedPlaceIds=${placeId}`);
+    return `/api/exploration/tours/${this.id()}/plan?departure=${departure}&transport=${chosen.transport}${omitted.join('')}`;
   });
+
+  // True once the tourist chose "Nastavi po starom" for the shown plan.
+  private readonly reportsDismissed = signal(false);
+  protected readonly reports = computed(() =>
+    this.reportsDismissed() ? [] : (this.details()?.reports ?? []),
+  );
+
+  // The server answers 204 No Content when the tourist has no position, so the value is null.
+  protected readonly position = httpResource<CoordinatesDto | null>(() =>
+    this.isLeavingNow() ? '/api/positions/mine' : undefined,
+  );
+
+  protected readonly pending = signal(false);
+  protected readonly startError = signal<string | null>(null);
 
   // The server answers 400 when it rejects the departure; any other failure can be tried again.
   protected readonly isRejected = computed(() => this.plan.statusCode() === 400);
@@ -144,12 +177,70 @@ export class TourPlan {
   protected readonly ratingLabels = ratingLabels;
   protected readonly ratingMeanings = ratingMeanings;
 
+  protected readonly formatDateTime = formatDateTime;
   protected readonly formatKm = formatKm;
   protected readonly formatMinutes = formatMinutes;
   protected readonly serverMessage = serverMessage;
 
   protected showPlan(chosen: ChosenDeparture): void {
+    this.omittedPlaceIds.set([]);
+    this.requestPlan(chosen);
+  }
+
+  // "Prihvati izmenu plana": the same plan without the reported places.
+  protected acceptReports(reports: PlaceReportDto[]): void {
+    const reported = reports.map((report) => report.placeId);
+    this.omittedPlaceIds.update((omitted) => [...omitted, ...reported]);
+    this.requestAgain();
+  }
+
+  // "Nastavi po starom": the notice goes away and the plan stays.
+  protected keepPlan(): void {
+    this.reportsDismissed.set(true);
+  }
+
+  // The server rejects a departure in the past, so leaving now takes the time again.
+  protected requestAgain(): void {
+    const chosen = this.chosen();
+    if (chosen !== null) {
+      this.requestPlan(this.isLeavingNow() ? { ...chosen, departure: localNow() } : chosen);
+    }
+  }
+
+  private requestPlan(chosen: ChosenDeparture): void {
     this.newLength.set(null);
-    this.submitted.set(chosen);
+    this.reportsDismissed.set(false);
+    this.startError.set(null);
+    // A new object, so the plan is asked for again even when nothing in it changed.
+    this.submitted.set({ ...chosen });
+  }
+
+  // The server makes the plan once more for the moment of the start and saves it with the session.
+  protected async startTour(position: CoordinatesDto): Promise<void> {
+    const chosen = this.chosen();
+    if (chosen === null || this.pending()) {
+      return;
+    }
+    this.pending.set(true);
+    this.startError.set(null);
+    try {
+      await this.tourPlanning.startTour({
+        tourId: this.id(),
+        latitude: position.latitude,
+        longitude: position.longitude,
+        transport: chosen.transport,
+        moment: withOffset(localNow()),
+        omittedPlaceIds: this.omittedPlaceIds(),
+        // The reports the tourist answered with "Nastavi po starom", so they are not asked again.
+        keptPlaceIds: this.reportsDismissed()
+          ? (this.details()?.reports ?? []).map((report) => report.placeId)
+          : [],
+      });
+      await this.router.navigate(['/exploration/active']);
+    } catch (failure) {
+      this.startError.set(serverMessage(failure, 'Turu nije moguće pokrenuti.'));
+    } finally {
+      this.pending.set(false);
+    }
   }
 }

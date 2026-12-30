@@ -10,20 +10,35 @@ public sealed class TourAuthoringQueries
     private readonly ITourReadRepository _tourReadRepository;
     private readonly ITourRepository _tourRepository;
     private readonly ITourExecutionRepository _executionRepository;
+    private readonly ITourExecutionReadRepository _executionReadRepository;
     private readonly ChallengeAnalytics _challengeAnalytics;
 
     public TourAuthoringQueries(ITourReadRepository tourReadRepository, ITourRepository tourRepository,
-        ITourExecutionRepository executionRepository, ChallengeAnalytics challengeAnalytics)
+        ITourExecutionRepository executionRepository, ITourExecutionReadRepository executionReadRepository,
+        ChallengeAnalytics challengeAnalytics)
     {
         _tourReadRepository = tourReadRepository;
         _tourRepository = tourRepository;
         _executionRepository = executionRepository;
+        _executionReadRepository = executionReadRepository;
         _challengeAnalytics = challengeAnalytics;
     }
 
-    public Task<List<TourDto>> GetByAuthorAsync(Guid authorId)
+    // Whether a reported place is still open is known by the tour, so the tours with reports, which are few,
+    // are loaded as aggregates; nothing is saved.
+    public async Task<List<AuthoredTourDto>> GetByAuthorAsync(Guid authorId)
     {
-        return _tourReadRepository.GetByAuthorAsync(authorId);
+        var tours = await _tourReadRepository.GetByAuthorAsync(authorId);
+        var reports = await _executionReadRepository.GetPlaceReportsAsync(
+            tours.Select(tour => tour.Id).ToList(), PlaceReport.ShownToAuthorSince(DateTime.UtcNow));
+        var reportedTours = await _tourRepository.GetByIdsAsync(reports.Select(report => report.TourId).Distinct().ToList());
+
+        var withOpenReports = reportedTours
+            .Where(tour => reports.Any(report => report.TourId == tour.Id
+                && !tour.AvailabilityOf(report.PlaceId).IsTemporarilyClosed))
+            .Select(tour => tour.Id)
+            .ToHashSet();
+        return tours.Select(tour => new AuthoredTourDto(tour, withOpenReports.Contains(tour.Id))).ToList();
     }
 
     // The funnel is derived from the tour and all its sessions by a domain service, so both are loaded

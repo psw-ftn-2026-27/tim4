@@ -29,9 +29,9 @@ public sealed class TourExecutionsController : ControllerBase
     }
 
     [HttpGet("active")]
-    public async Task<ActionResult<ActiveTourDto>> GetActive()
+    public async Task<ActionResult<ActiveTourDto>> GetActive([FromQuery] DateTimeOffset? moment)
     {
-        var active = await _executionsQueries.GetActiveAsync(User.GetUserId());
+        var active = await _executionsQueries.GetActiveAsync(User.GetUserId(), moment);
         if (active is null)
         {
             return NoContent();

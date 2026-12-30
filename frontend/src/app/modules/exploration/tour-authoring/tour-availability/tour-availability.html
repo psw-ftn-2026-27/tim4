@@ -55,8 +55,10 @@
               [todayPosition]="todayPosition"
               [disabled]="pending() || editedRow() !== null"
               [canChangeMark]="tour.status === 'Draft' && row.alternativeId === null"
+              [closeError]="closeError()?.rowId === row.id ? (closeError()?.message ?? null) : null"
               (edit)="startEdit(row)"
               (changeMark)="changeMark(row)"
+              (closeTemporarily)="closeTemporarily(row)"
             />
             @if (editedRow()?.id === row.id) {
               <app-availability-form

@@ -14,6 +14,9 @@ public sealed record PlannedStop(
 {
     public bool IsVisited => Outcome != PlannedStopOutcome.Dropped;
 
+    // The ID of the key point or the alternative really visited, so null for a dropped key point.
+    public Guid? VisitedPlaceId => IsVisited ? Alternative?.Id ?? KeyPoint.Id : null;
+
     // The place really visited, so null for a dropped key point.
     public Location? VisitedLocation => IsVisited ? Alternative?.Location ?? KeyPoint.Location : null;
 }

@@ -106,6 +106,69 @@ public class AvailabilityAuthoringCommandTests : BaseIntegrationTest
     }
 
     [Fact]
+    public async Task Author_closes_a_place_of_their_published_tour_until_further_notice()
+    {
+        var client = Factory.CreateClientFor(WellKnownUsers.SecondExplorer, "explorer");
+        var tour = TourSeed.PublishedKarlovciWithAlternative;
+
+        var response = await client.PostAsync(CloseUrl(tour, tour.KeyPoints[1].Id), null);
+
+        response.StatusCode.Should().Be(HttpStatusCode.NoContent);
+        using var assertContext = Factory.CreateContext<ExplorationDbContext>();
+        var stored = assertContext.Tours.Single(t => t.Id == tour.Id).KeyPoints[1];
+        stored.Availability.IsTemporarilyClosed.Should().BeTrue();
+        stored.Availability.Seasons.Should().Equal(tour.KeyPoints[1].Availability.Seasons);
+    }
+
+    [Fact]
+    public async Task Explorer_cannot_close_a_place_of_another_authors_tour()
+    {
+        var client = Factory.CreateClientFor(WellKnownUsers.Explorer, "explorer");
+        var tour = TourSeed.PublishedKarlovciWithAlternative;
+
+        var response = await client.PostAsync(CloseUrl(tour, tour.KeyPoints[1].Id), null);
+
+        response.StatusCode.Should().Be(HttpStatusCode.NotFound);
+        using var assertContext = Factory.CreateContext<ExplorationDbContext>();
+        assertContext.Tours.Single(t => t.Id == tour.Id).KeyPoints[1].Availability.IsTemporarilyClosed.Should().BeFalse();
+    }
+
+    [Fact]
+    public async Task Place_that_is_not_in_the_tour_cannot_be_closed()
+    {
+        var client = Factory.CreateClientFor(WellKnownUsers.SecondExplorer, "explorer");
+        var tour = TourSeed.PublishedKarlovciWithAlternative;
+
+        var response = await client.PostAsync(CloseUrl(tour, Guid.NewGuid()), null);
+
+        response.StatusCode.Should().Be(HttpStatusCode.NotFound);
+        using var assertContext = Factory.CreateContext<ExplorationDbContext>();
+        assertContext.Tours.Single(t => t.Id == tour.Id).KeyPoints.Should().OnlyContain(keyPoint => !keyPoint.Availability.IsTemporarilyClosed);
+    }
+
+    [Fact]
+    public async Task Anonymous_user_cannot_close_a_place()
+    {
+        var client = Factory.CreateClient();
+        var tour = TourSeed.PublishedKarlovciWithAlternative;
+
+        var response = await client.PostAsync(CloseUrl(tour, tour.KeyPoints[1].Id), null);
+
+        response.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
+    }
+
+    [Fact]
+    public async Task Administrator_cannot_close_a_place()
+    {
+        var client = Factory.CreateClientFor(WellKnownUsers.Administrator, "administrator");
+        var tour = TourSeed.PublishedKarlovciWithAlternative;
+
+        var response = await client.PostAsync(CloseUrl(tour, tour.KeyPoints[1].Id), null);
+
+        response.StatusCode.Should().Be(HttpStatusCode.Forbidden);
+    }
+
+    [Fact]
     public async Task Author_marks_a_key_point_as_secondary()
     {
         var client = Factory.CreateClientFor(WellKnownUsers.Explorer, "explorer");
@@ -292,4 +355,7 @@ public class AvailabilityAuthoringCommandTests : BaseIntegrationTest
 
         response.StatusCode.Should().Be(HttpStatusCode.Forbidden);
     }
+
+    private static string CloseUrl(Tour tour, Guid placeId) =>
+        $"/api/exploration/tours/{tour.Id}/places/{placeId}/close-temporarily";
 }

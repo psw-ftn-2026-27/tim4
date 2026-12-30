@@ -54,6 +54,8 @@ export class PlanForm implements OnInit {
   readonly submitLabel = input('Prikaži plan');
   // The departure the form starts with; without one it starts as today.
   readonly initial = input<ChosenDeparture | null>(null);
+  // True when the tourist sets out right away and chooses only the way of travel.
+  readonly leavingNow = input(false);
   readonly pending = input(false);
   // Why the server rejected the departure, shown above the button.
   readonly error = input<string | null>(null);
@@ -82,7 +84,7 @@ export class PlanForm implements OnInit {
       min(path.year, THIS_YEAR, { message: `Godina je najmanje ${THIS_YEAR}.` });
       max(path.year, LAST_YEAR, { message: `Godina je najviše ${LAST_YEAR}.` });
       validate(path.year, ({ value }) => wholeNumber(value()));
-      required(path.time, { message: 'Izaberite vreme.' });
+      required(path.time, { message: 'Izaberite vreme.', when: () => !this.leavingNow() });
       required(path.transport, { message: 'Izaberite način kretanja.' });
     },
   );
@@ -117,7 +119,8 @@ export class PlanForm implements OnInit {
       this.form().markAsTouched();
       return;
     }
-    this.planRequested.emit({ departure: `${this.date()}T${time}`, transport });
+    const departure = this.leavingNow() ? localNow() : `${this.date()}T${time}`;
+    this.planRequested.emit({ departure, transport });
   }
 
   // "2027-07-12"
@@ -145,6 +148,14 @@ export function departureFromAddress(
   return isDeparture && Object.hasOwn(transportLabels, transport ?? '')
     ? { departure: departure!, transport: transport as TransportMode }
     : null;
+}
+
+// The local clock time right now, in whole minutes, such as "2027-01-02T17:00".
+export function localNow(): string {
+  const now = new Date();
+  const pad = (value: number) => String(value).padStart(2, '0');
+  const date = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
+  return `${date}T${pad(now.getHours())}:${pad(now.getMinutes())}`;
 }
 
 // "2027-01-02T17:00" becomes "2027-01-02T17:00:00+01:00", with the browser's offset on that date,

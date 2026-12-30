@@ -96,6 +96,22 @@ public class TourResumingTests
     }
 
     [Fact]
+    public void Session_abandoned_because_no_place_is_left_in_its_plan_cannot_be_resumed()
+    {
+        var keyPointId = Guid.NewGuid();
+        var plan = new ExecutionPlan(TransportMode.Walking, Now, [new ExecutionStop(keyPointId, null, PlannedStopOutcome.Kept, null, Now)]);
+        var emptyPlan = new ExecutionPlan(TransportMode.Walking, Now,
+            [new ExecutionStop(keyPointId, null, PlannedStopOutcome.Dropped, UnavailabilityReason.ReportedClosed, Now)]);
+        var execution = new TourExecution(Tour, Tourist, new Location(45.25, 19.85), plan, [], Now);
+        execution.ReportClosed(keyPointId, emptyPlan, Now);
+
+        var resume = () => new TourResuming().Resume(execution, [execution], true, Now);
+
+        resume.Should().Throw<DomainException>();
+        execution.Status.Should().Be(TourExecutionStatus.Abandoned);
+    }
+
+    [Fact]
     public void Completed_session_cannot_be_resumed()
     {
         var execution = StartedAt(Now.AddDays(-3));

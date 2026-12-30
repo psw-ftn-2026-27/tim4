@@ -35,6 +35,24 @@ public class TourAvailabilityTests
     }
 
     [Fact]
+    public void Closing_a_place_until_further_notice_keeps_its_season_and_opening_hours()
+    {
+        var tour = CreatePublishedTour();
+        var season = new Season(6, 1, 8, 31);
+        var hours = new OpeningHours(DayOfWeek.Monday, new TimeOnly(9, 0), new TimeOnly(17, 0));
+        tour.AddAlternative(tour.KeyPoints[0].Id, "Park", Place, "Priča o parku.");
+        var alternative = tour.KeyPoints[0].Alternatives[^1];
+        tour.ChangeAlternativeAvailability(tour.KeyPoints[0].Id, alternative.Id, new Availability([season], [hours], false));
+
+        tour.CloseTemporarily(alternative.Id);
+
+        alternative.Availability.IsTemporarilyClosed.Should().BeTrue();
+        alternative.Availability.Seasons.Should().Equal(season);
+        alternative.Availability.OpeningHours.Should().Equal(hours);
+        tour.KeyPoints[0].Availability.IsTemporarilyClosed.Should().BeFalse();
+    }
+
+    [Fact]
     public void Alternative_added_after_publishing_has_the_lowest_priority()
     {
         var tour = CreatePublishedTour();

@@ -3,7 +3,7 @@ import { Component, computed, inject, input, signal } from '@angular/core';
 import { form, validate } from '@angular/forms/signals';
 import { RouterLink } from '@angular/router';
 import { serverMessage } from '../../../../shared/util/server-message';
-import { KeyPointAvailabilityDto, TourDto } from '../../api/exploration-api-types';
+import { AuthoredTourDto, KeyPointAvailabilityDto } from '../../api/exploration-api-types';
 import {
   AvailabilityForm,
   AvailabilityFormValue,
@@ -35,12 +35,12 @@ export class TourAvailability {
   // The tour ID from the route mine/:id/availability.
   readonly id = input.required<string>();
 
-  protected readonly tours = httpResource<TourDto[]>(() => '/api/exploration/tours/mine');
+  protected readonly tours = httpResource<AuthoredTourDto[]>(() => '/api/exploration/tours/mine');
   protected readonly keyPoints = httpResource<KeyPointAvailabilityDto[]>(
     () => `/api/exploration/tours/mine/${this.id()}/availability`,
   );
   protected readonly tour = computed(
-    () => (this.tours.value() ?? []).find((tour) => tour.id === this.id()) ?? null,
+    () => (this.tours.value() ?? []).find((item) => item.tour.id === this.id())?.tour ?? null,
   );
 
   protected readonly months = twelveMonthsFrom(new Date());
@@ -61,6 +61,8 @@ export class TourAvailability {
         title: `${index + 1}. ${keyPoint.name}`,
         isSecondary: keyPoint.isSecondary,
         availability: keyPoint.availability,
+        reportCount: keyPoint.reportCount,
+        lastReportedAt: keyPoint.lastReportedAt,
       },
       ...keyPoint.alternatives.map((alternative, alternativeIndex) => ({
         id: alternative.id,
@@ -69,6 +71,8 @@ export class TourAvailability {
         title: `Alternativa ${alternativeIndex + 1}: ${alternative.name}`,
         isSecondary: keyPoint.isSecondary,
         availability: alternative.availability,
+        reportCount: alternative.reportCount,
+        lastReportedAt: alternative.lastReportedAt,
       })),
     ]),
   );
@@ -78,6 +82,8 @@ export class TourAvailability {
   protected readonly pending = signal(false);
   protected readonly error = signal<string | null>(null);
   protected readonly notice = signal<string | null>(null);
+  // A rejected "Zatvori do daljnjeg", shown next to the button of its row.
+  protected readonly closeError = signal<{ rowId: string; message: string } | null>(null);
 
   protected readonly form = form(signal<AvailabilityFormValue>(NO_CONDITIONS), (path) => {
     // The two lists carry only the first error; the form shows each one at its own field.
@@ -103,6 +109,7 @@ export class TourAvailability {
 
   protected startEdit(row: TimelineRow): void {
     this.error.set(null);
+    this.closeError.set(null);
     this.notice.set(null);
     this.form().reset(toFormValue(row.availability));
     this.editedRow.set(row);
@@ -113,10 +120,32 @@ export class TourAvailability {
     this.editedRow.set(null);
   }
 
+  // The author answers tourists' reports: the place is closed for everyone until the author opens
+  // it again in the form.
+  protected async closeTemporarily(row: TimelineRow): Promise<void> {
+    this.pending.set(true);
+    this.error.set(null);
+    this.closeError.set(null);
+    this.notice.set(null);
+    try {
+      await this.tourAuthoring.closeTemporarily(this.id(), row.id);
+      this.notice.set(`Mesto „${row.title}“ je zatvoreno do daljnjeg.`);
+      this.keyPoints.reload();
+    } catch (failure) {
+      this.closeError.set({
+        rowId: row.id,
+        message: serverMessage(failure, 'Mesto nije zatvoreno. Pokušajte ponovo.'),
+      });
+    } finally {
+      this.pending.set(false);
+    }
+  }
+
   // An essential key point becomes secondary, and a secondary one essential.
   protected async changeMark(row: TimelineRow): Promise<void> {
     this.pending.set(true);
     this.error.set(null);
+    this.closeError.set(null);
     this.notice.set(null);
     try {
       if (row.isSecondary) {

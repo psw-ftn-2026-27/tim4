@@ -35,8 +35,11 @@ public sealed class ChallengeAnalytics
 
     private static ChallengeFunnelStep Count(KeyPoint keyPoint, IReadOnlyList<TourExecution> executions)
     {
+        // A session whose plan does not ask for the challenge says nothing about how hard it is, unless the
+        // tourist unlocked the story before the plan changed.
         var reached = executions
-            .Where(execution => execution.HasReached(keyPoint.Id))
+            .Where(execution => execution.HasReached(keyPoint.Id)
+                && (execution.AsksForChallengeAt(keyPoint.Id) || execution.HasUnlocked(keyPoint.Id)))
             .ToList();
 
         // P4: a session unlocked without solving is left out of the rate and the average. Sessions still in

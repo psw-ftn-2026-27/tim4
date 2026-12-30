@@ -3,7 +3,7 @@ import { Component, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { formatDate, formatKm } from '../../../../shared/util/format';
 import { serverMessage } from '../../../../shared/util/server-message';
-import { TourDto, TourStatus } from '../../api/exploration-api-types';
+import { AuthoredTourDto, TourDto, TourStatus } from '../../api/exploration-api-types';
 import { difficultyBadges, difficultyLabels } from '../../tour-browsing/tour-card/tour-card';
 import { readiness } from '../editor-steps/editor-steps';
 import { TourAuthoring } from '../tour-authoring';
@@ -28,7 +28,7 @@ const STATUS: Record<TourStatus, { label: string; badge: string }> = {
 export class MyTours {
   private readonly tourAuthoring = inject(TourAuthoring);
 
-  protected readonly tours = httpResource<TourDto[]>(() => '/api/exploration/tours/mine');
+  protected readonly tours = httpResource<AuthoredTourDto[]>(() => '/api/exploration/tours/mine');
 
   protected readonly status = STATUS;
   protected readonly difficultyLabels = difficultyLabels;
@@ -42,8 +42,19 @@ export class MyTours {
   // The published tour whose archiving waits for the author's confirmation.
   protected readonly archiving = signal<string | null>(null);
 
+  private readonly allTours = computed(() => (this.tours.value() ?? []).map((item) => item.tour));
+  // The tours with a place that a tourist reported as closed and the author has not closed yet.
+  protected readonly reportedTourIds = computed(
+    () =>
+      new Set(
+        (this.tours.value() ?? [])
+          .filter((item) => item.hasReportedPlaces)
+          .map((item) => item.tour.id),
+      ),
+  );
+
   protected readonly tabs = computed(() => {
-    const tours = this.tours.value() ?? [];
+    const tours = this.allTours();
     const count = (status: TourStatus) => tours.filter((tour) => tour.status === status).length;
     return [
       { value: 'all' as Tab, label: 'Sve', count: tours.length },
@@ -56,7 +67,7 @@ export class MyTours {
   // Drafts first, as they are what the author is working on.
   protected readonly visible = computed(() => {
     const order: Record<TourStatus, number> = { Draft: 0, Published: 1, Archived: 2 };
-    return (this.tours.value() ?? [])
+    return this.allTours()
       .filter((tour) => this.tab() === 'all' || tour.status === this.tab())
       .sort((a, b) => order[a.status] - order[b.status]);
   });

@@ -51,6 +51,8 @@ function reasonText(stop: PlannedStopDto, departure: string): string | null {
       return `ne radi oko ${arrival}, kada biste stigli`;
     case 'ClosesBeforeStayEnds':
       return `stigli biste oko ${arrival}, a zatvara se ubrzo posle toga`;
+    case 'ReportedClosed':
+      return 'prijavljena je kao zatvorena';
     case null:
       return null;
   }

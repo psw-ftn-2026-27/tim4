@@ -1,6 +1,8 @@
 namespace Exploration.Application.TourExecutions;
 
-// The tourist's session in progress. ReachedKeyPointCount and KeyPoints.Count make the progress.
+// The tourist's session in progress. KeyPoints holds only the key points the tourist visits, without those the
+// plan dropped, so ReachedKeyPointCount and KeyPoints.Count make the progress. Plan is null for a session
+// started before plans existed. Warnings is empty when the tourist's moment was not given.
 public sealed record ActiveTourDto(
     Guid ExecutionId,
     Guid TourId,
@@ -8,4 +10,6 @@ public sealed record ActiveTourDto(
     List<ActiveKeyPointDto> KeyPoints,
     Guid NextKeyPointId,
     int ReachedKeyPointCount,
-    List<ReachedKeyPointDto> ReachedKeyPoints);
+    List<ReachedKeyPointDto> ReachedKeyPoints,
+    ActivePlanDto? Plan,
+    List<PlanWarningDto> Warnings);

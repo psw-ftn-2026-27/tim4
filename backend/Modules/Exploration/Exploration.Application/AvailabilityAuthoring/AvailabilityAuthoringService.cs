@@ -31,6 +31,15 @@ public sealed class AvailabilityAuthoringService
         await _unitOfWork.SaveChangesAsync();
     }
 
+    // The place is a key point or an alternative.
+    public async Task CloseTemporarilyAsync(Guid tourId, Guid placeId, Guid authorId)
+    {
+        var tour = await GetOwnedTourAsync(tourId, authorId);
+
+        tour.CloseTemporarily(placeId);
+        await _unitOfWork.SaveChangesAsync();
+    }
+
     public async Task MarkAsSecondaryAsync(Guid tourId, Guid keyPointId, Guid authorId)
     {
         var tour = await GetOwnedTourAsync(tourId, authorId);

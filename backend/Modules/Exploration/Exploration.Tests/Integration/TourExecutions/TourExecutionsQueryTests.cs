@@ -3,6 +3,7 @@ using System.Net.Http.Json;
 using Exploration.Application.TourExecutions;
 using Exploration.Application.Tours;
 using Exploration.Domain.TourExecutions;
+using Exploration.Domain.Tours;
 using Exploration.Tests.Integration.Seeds;
 using FluentAssertions;
 using Shared.Tests;
@@ -28,6 +29,67 @@ public class TourExecutionsQueryTests : BaseIntegrationTest
         active.KeyPoints.Select(keyPoint => keyPoint.Id).Should().Equal(tour.KeyPoints.Select(keyPoint => keyPoint.Id));
         active.NextKeyPointId.Should().Be(tour.KeyPoints[1].Id);
         active.ReachedKeyPointCount.Should().Be(execution.ReachedKeyPointCount);
+    }
+
+    [Fact]
+    public async Task Tourist_is_warned_about_a_place_another_tourist_reported_today()
+    {
+        var client = Factory.CreateClientFor(TourExecutionSeed.TouristPlanningKarlovci, "explorer");
+        var tour = TourSeed.PublishedKarlovciWithAlternative;
+        var moment = Uri.EscapeDataString(DateTimeOffset.UtcNow.ToString("O"));
+
+        var active = await client.GetFromJsonAsync<ActiveTourDto>($"/api/exploration/tour-executions/active?moment={moment}", JsonOptions);
+
+        var warning = active!.Warnings.Should().ContainSingle().Which;
+        warning.PlaceId.Should().Be(tour.KeyPoints[1].Id);
+        warning.PlaceName.Should().Be(tour.KeyPoints[1].Name);
+        warning.Cause.Should().Be(PlanChangeCause.TouristReport);
+        active.Plan!.Rating.Should().Be(StoryRating.Complete);
+        active.Plan.RemainingMinutes.Should().Be(tour.TransportTimes[0].Minutes);
+    }
+
+    [Fact]
+    public async Task Session_stored_before_plans_existed_goes_on_in_tour_order_without_a_plan_or_warnings()
+    {
+        var client = Factory.CreateClientFor(WellKnownUsers.Explorer, "explorer");
+        var tour = TourSeed.PublishedVineyardsByBicycleEasy;
+        var moment = Uri.EscapeDataString(DateTimeOffset.UtcNow.ToString("O"));
+        RemoveStoredPlanOfExecution(TourExecutionSeed.ExplorersVineyardsByBicycleWithFirstKeyPointReached.Id);
+
+        var active = await client.GetFromJsonAsync<ActiveTourDto>($"/api/exploration/tour-executions/active?moment={moment}", JsonOptions);
+
+        active!.NextKeyPointId.Should().Be(tour.KeyPoints[1].Id);
+        active.Plan.Should().BeNull();
+        active.Warnings.Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task Active_tour_shows_the_alternative_and_its_story_in_place_of_the_key_point_it_replaces()
+    {
+        var client = Factory.CreateClientFor(TourExecutionSeed.TouristWhoReachedAlternative, "explorer");
+        var keyPoint = TourSeed.PublishedKarlovciWithAlternative.KeyPoints[1];
+        var alternative = keyPoint.Alternatives[0];
+
+        var active = await client.GetFromJsonAsync<ActiveTourDto>("/api/exploration/tour-executions/active", JsonOptions);
+
+        active!.KeyPoints.Should().ContainSingle(shown => shown.PlaceId == alternative.Id).Which.Should().BeEquivalentTo(
+            new ActiveKeyPointDto(keyPoint.Id, alternative.Id, alternative.Name, alternative.Location.Latitude,
+                alternative.Location.Longitude, StoryState.NoChallenge, null));
+        active.ReachedKeyPoints.Should().ContainEquivalentOf(new ReachedKeyPointDto(keyPoint.Id, alternative.Name, alternative.Story, null, []));
+        active.Warnings.Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task Session_holds_the_key_points_its_plan_left_out()
+    {
+        var client = Factory.CreateClientFor(TourExecutionSeed.TouristWithoutLastKeyPoint, "explorer");
+        var execution = TourExecutionSeed.KarlovciCompletedWithoutLastKeyPoint;
+        var leftOut = TourSeed.PublishedKarlovciWithAlternative.KeyPoints[2];
+
+        var shown = await client.GetFromJsonAsync<TourExecutionDto>($"/api/exploration/tour-executions/{execution.Id}", JsonOptions);
+
+        shown!.Status.Should().Be(TourExecutionStatus.Completed);
+        shown.LeftOutKeyPoints.Should().Equal(new LeftOutKeyPointDto(leftOut.Id, leftOut.Name, UnavailabilityReason.TemporarilyClosed));
     }
 
     [Fact]

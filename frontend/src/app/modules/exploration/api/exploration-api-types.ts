@@ -25,6 +25,11 @@ export interface TourDto {
   lengthInKm: number;
 }
 
+export interface AuthoredTourDto {
+  tour: TourDto;
+  hasReportedPlaces: boolean;
+}
+
 export interface KeyPointDto {
   id: string;
   name: string;
@@ -65,6 +70,8 @@ export interface AlternativeAvailabilityDto {
   id: string;
   name: string;
   availability: AvailabilityDto;
+  reportCount: number;
+  lastReportedAt: string | null;
 }
 
 export interface KeyPointAvailabilityDto {
@@ -73,6 +80,8 @@ export interface KeyPointAvailabilityDto {
   isSecondary: boolean;
   availability: AvailabilityDto;
   alternatives: AlternativeAvailabilityDto[];
+  reportCount: number;
+  lastReportedAt: string | null;
 }
 
 export interface AlternativeDto {
@@ -184,11 +193,16 @@ export type StoryRating = 'Complete' | 'Shortened' | 'Incomplete';
 export type PlannedStopOutcome = 'Kept' | 'Replaced' | 'Dropped';
 
 export type UnavailabilityReason =
-  'TemporarilyClosed' | 'OutOfSeason' | 'OutsideOpeningHours' | 'ClosesBeforeStayEnds';
+  | 'TemporarilyClosed'
+  | 'OutOfSeason'
+  | 'OutsideOpeningHours'
+  | 'ClosesBeforeStayEnds'
+  | 'ReportedClosed';
 
 export interface TourPlanRequestDto {
   departure: string;
   transport: TransportMode;
+  omittedPlaceIds: string[] | null;
 }
 
 export interface MissingKeyPointsDto {
@@ -207,6 +221,13 @@ export interface TourPlanDetailsDto {
   transport: TransportMode;
   durationInMinutes: number;
   stops: PlannedStopDto[];
+  reports: PlaceReportDto[];
+}
+
+export interface PlaceReportDto {
+  placeId: string;
+  placeName: string;
+  reportedAt: string;
 }
 
 export interface PlannedStopDto {
@@ -314,12 +335,17 @@ export interface StartTourDto {
   tourId: string;
   latitude: number;
   longitude: number;
+  transport: TransportMode | null;
+  moment: string;
+  omittedPlaceIds: string[] | null;
+  keptPlaceIds: string[] | null;
 }
 
 export type StoryState = 'NotReached' | 'NoChallenge' | 'Locked' | 'Unlocked';
 
 export interface ActiveKeyPointDto {
   id: string;
+  placeId: string;
   name: string;
   latitude: number;
   longitude: number;
@@ -335,13 +361,56 @@ export interface ActiveTourDto {
   nextKeyPointId: string;
   reachedKeyPointCount: number;
   reachedKeyPoints: ReachedKeyPointDto[];
+  plan: ActivePlanDto | null;
+  warnings: PlanWarningDto[];
+}
+
+export interface ActivePlanDto {
+  rating: StoryRating;
+  remainingMinutes: number;
+  stops: ActiveStopDto[];
+}
+
+export interface ActiveStopDto {
+  keyPointId: string;
+  keyPointName: string;
+  isSecondary: boolean;
+  outcome: PlannedStopOutcome;
+  reason: UnavailabilityReason | null;
+  alternativeName: string | null;
+  arrival: string;
+  isReached: boolean;
+}
+
+export type PlanChangeCause = 'AuthorChange' | 'TouristReport';
+
+export interface PlanWarningDto {
+  placeId: string;
+  placeName: string;
+  cause: PlanChangeCause;
+  reason: UnavailabilityReason;
+  reportedAt: string | null;
+}
+
+export interface ReportClosedDto {
+  placeId: string;
+  moment: string;
+}
+
+export interface PlanChangeDto {
+  placeIds: string[];
+  moment: string;
+}
+
+export interface ReplanningResultDto {
+  status: TourExecutionStatus;
 }
 
 export interface ReachedKeyPointDto {
   id: string;
   name: string;
   secret: string | null;
-  imageAddress: string;
+  imageAddress: string | null;
   details: ReachedKeyPointDetailDto[];
 }
 
@@ -388,6 +457,13 @@ export interface TourExecutionDto {
   walkedKm: number;
   plannedKeyPoints: PlannedKeyPointDto[];
   walkedPath: LocationDto[][];
+  leftOutKeyPoints: LeftOutKeyPointDto[];
+}
+
+export interface LeftOutKeyPointDto {
+  id: string;
+  name: string;
+  reason: UnavailabilityReason;
 }
 
 export interface PlannedKeyPointDto {

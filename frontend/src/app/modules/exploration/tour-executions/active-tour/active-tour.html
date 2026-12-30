@@ -1,20 +1,29 @@
-@if (completedExecutionId() !== null) {
-  <!-- After the last key point the session is no longer in progress, so it is read by its ID. -->
+@if (endedExecutionId() !== null) {
+  <!-- The session is no longer in progress, so it is read by its ID. -->
   <div class="stage stage--done">
-    @if (completedExecution.error()) {
+    @if (endedExecution.error()) {
       <div class="state state--error" role="alert">
         ⚠ Završena tura nije učitana.
-        <button class="button" type="button" (click)="completedExecution.reload()">
+        <button class="button" type="button" (click)="endedExecution.reload()">
           Pokušaj ponovo
         </button>
       </div>
-    } @else if (completedExecution.value(); as completed) {
+    } @else if (endedExecution.value(); as ended) {
       <article class="reveal__card reveal__card--wide">
-        <span class="done-check" aria-hidden="true">✓</span>
-        <h1>Tura je završena!</h1>
-        <p>Prošli ste sve tačke ture „{{ completed.tourName }}“.</p>
+        @if (ended.status === 'Abandoned') {
+          <h1>Obilazak je prekinut</h1>
+          <p>Na turi „{{ ended.tourName }}“ više nema otvorenih mesta koja možete da obiđete.</p>
+        } @else {
+          <span class="done-check" aria-hidden="true">✓</span>
+          <h1>Tura je završena!</h1>
+          @if (ended.leftOutKeyPoints.length === 0) {
+            <p>Prošli ste sve tačke ture „{{ ended.tourName }}“.</p>
+          } @else {
+            <p>Prošli ste tačke ture „{{ ended.tourName }}“ koje su bile dostupne.</p>
+          }
+        }
         <ol class="secret-list">
-          @for (keyPoint of completed.reachedKeyPoints; track keyPoint.id; let index = $index) {
+          @for (keyPoint of ended.reachedKeyPoints; track keyPoint.id; let index = $index) {
             <li>
               <strong>{{ index + 1 }}. {{ keyPoint.name }}</strong>
               @if (keyPoint.secret) {
@@ -23,6 +32,19 @@
             </li>
           }
         </ol>
+        @if (ended.leftOutKeyPoints.length > 0) {
+          <section class="left-out" aria-labelledby="left-out-title">
+            <h2 id="left-out-title">Izostali deo priče</h2>
+            <ul>
+              @for (keyPoint of ended.leftOutKeyPoints; track keyPoint.id) {
+                <li>
+                  <strong>{{ keyPoint.name }}</strong
+                  >: {{ reasonLabels[keyPoint.reason] }}
+                </li>
+              }
+            </ul>
+          </section>
+        }
         @if (playing(); as current) {
           @if (current.story; as story) {
             <div class="done-player">
@@ -50,20 +72,21 @@
       <div class="state" role="status">Učitavanje završene ture…</div>
     }
   </div>
-} @else if (activeTour.error() || position.error()) {
+} @else if ((activeTour.error() && active() === null) || position.error()) {
   <div class="state state--error" role="alert">
     ⚠ Aktivna tura nije učitana.
     <button class="button" type="button" (click)="reload()">Pokušaj ponovo</button>
   </div>
-} @else if (activeTour.status() === 'loading' || position.status() === 'loading') {
+} @else if ((activeTour.status() === 'loading' && active() === null) || position.status() === 'loading') {
   <!-- Only the first load replaces the page; a reload after a click keeps the map in place. -->
   <div class="state" role="status">Učitavanje aktivne ture…</div>
-} @else if (activeTour.value(); as active) {
+} @else if (active(); as active) {
   <div class="stage">
     <app-location-map
       [locations]="mapLocations()"
       [fill]="true"
       [fitInsetLeft]="nextCardWidth"
+      [fitKey]="mapFitKey()"
       [selectable]="true"
       [position]="savedPosition()"
       [target]="nextKeyPoint()"
@@ -71,43 +94,181 @@
       (targetDistanceChange)="routeMeters.set($event)"
     />
 
-    <!-- ===== Top left: where to go next ===== -->
-    <section class="next" aria-live="polite">
-      <p class="next__tour">
-        <span class="badge badge--published">▶ U toku</span>
-        <span>{{ active.tourName }}</span>
-      </p>
-      @if (nextKeyPoint(); as next) {
-        <p class="next__label">
-          Sledeća tačka · {{ active.reachedKeyPointCount + 1 }} od {{ active.keyPoints.length }}
-        </p>
-        <h1>{{ next.name }}</h1>
-        @if (savedPosition() !== null && distanceText(); as away) {
-          <p class="next__way">
-            <strong>{{ away }}</strong>
-            @if (minutes(); as min) {
-              <span>· oko {{ min }} min peške</span>
+    <!-- The two panels share one column, so they never cover each other. -->
+    <div class="left">
+      <!-- ===== Top left: where to go next ===== -->
+      <section class="next" aria-live="polite">
+        <div class="next__body">
+          <p class="next__tour">
+            <span class="badge badge--published">▶ U toku</span>
+            <span>{{ active.tourName }}</span>
+          </p>
+          @if (nextKeyPoint(); as next) {
+            <p class="next__label">
+              Sledeća tačka · {{ active.reachedKeyPointCount + 1 }} od {{ active.keyPoints.length }}
+            </p>
+            <h1>{{ next.name }}</h1>
+            @if (savedPosition() !== null && distanceText(); as away) {
+              <p class="next__way">
+                <strong>{{ away }}</strong>
+                @if (minutes(); as min) {
+                  <span>· oko {{ min }} min peške</span>
+                }
+              </p>
+            }
+            @if (active.plan !== null) {
+              @if (active.warnings.length > 0) {
+                <app-plan-warnings
+                  [warnings]="active.warnings"
+                  [pending]="pending()"
+                  (accepted)="acceptPlanChange(active)"
+                  (declined)="keepPlan(active)"
+                />
+              }
+              @if (confirmingClosedId() === next.placeId) {
+                <div class="confirm">
+                  <p>
+                    Da li je „{{ next.name }}“ zatvoreno? To mesto se ne vraća u plan, a ostatak
+                    puta se pravi ponovo.
+                  </p>
+                  <button
+                    class="button button--danger"
+                    type="button"
+                    [disabled]="pending()"
+                    (click)="reportClosed(active, next)"
+                  >
+                    Prijavi zatvoreno
+                  </button>
+                  <button
+                    class="button"
+                    type="button"
+                    [disabled]="pending()"
+                    (click)="confirmingClosedId.set(null)"
+                  >
+                    Odustani
+                  </button>
+                </div>
+              } @else {
+                <div class="form-actions">
+                  <button
+                    class="button"
+                    type="button"
+                    [disabled]="pending()"
+                    (click)="askToReport(next.placeId)"
+                  >
+                    Prijavi da je zatvoreno
+                  </button>
+                </div>
+              }
+              @if (planError(); as message) {
+                <p class="error" role="alert">⚠ {{ message }}</p>
+              }
+              <!-- Shown once the reloaded tour brings the new plan. -->
+              @if (planBefore(); as before) {
+                @if (!hasSameContent(before, active.plan)) {
+                  <app-plan-changes
+                    [before]="before"
+                    [plan]="active.plan"
+                    [closedPlaces]="closedPlaces()"
+                    [remainingKm]="remainingKm()"
+                    (dismissed)="planBefore.set(null)"
+                  />
+                }
+              }
+            }
+          }
+          <p class="next__hint">
+            @if (savedPosition() === null) {
+              📍 Kliknite na mapu tamo gde se nalazite.
+            } @else {
+              📍 Poziciju pomerate klikom na mapu; tačka se otključava kada stignete do nje.
             }
           </p>
+          @if (positionError(); as message) {
+            <p class="error" role="alert">⚠ {{ message }}</p>
+          }
+          @if (checkError(); as message) {
+            <p class="error" role="alert">⚠ {{ message }}</p>
+          }
+        </div>
+        <span class="next__bar" aria-hidden="true"
+          ><span class="next__fill" [style.width]="progress()"></span
+        ></span>
+      </section>
+
+      <!-- ===== Bottom left: the story of the tour, chapter by chapter ===== -->
+      <section class="drawer">
+        <button class="drawer__handle" type="button" (click)="storyOpen.set(!storyOpen())">
+          📖 Priča ture ({{ active.reachedKeyPoints.length }} od {{ active.keyPoints.length }})
+          <span aria-hidden="true">{{ storyOpen() ? '▾' : '▴' }}</span>
+        </button>
+        @if (storyOpen()) {
+          @if (unlocked()) {
+            <p class="notice notice--success drawer__notice" role="status">
+              ✓ Priča je otključana.
+            </p>
+          }
+          <ol class="secret-list drawer__list">
+            @for (chapter of chapters(); track chapter.keyPoint.id; let index = $index) {
+              <li>
+                <p class="chapter__title">
+                  <strong>{{ index + 1 }}. {{ chapter.keyPoint.name }}</strong>
+                  <span [class]="storyStateBadges[chapter.keyPoint.storyState]">{{
+                    storyStateLabels[chapter.keyPoint.storyState]
+                  }}</span>
+                </p>
+                @if (chapter.keyPoint.storyState === 'Locked') {
+                  @if (chapter.keyPoint.challenge; as challenge) {
+                    @if (challenge.isAvailable) {
+                      <span>Izazov: {{ challenge.name ?? 'bez naziva' }}</span>
+                    } @else {
+                      <span class="meta">Izazov više nije aktivan</span>
+                    }
+                    <div class="chapter__actions">
+                      @if (challenge.isAvailable) {
+                        <a class="button" [routerLink]="challengeLink(challenge)">Reši izazov</a>
+                      }
+                      <button
+                        class="button button--primary"
+                        type="button"
+                        [disabled]="pending()"
+                        (click)="unlockStory(active.executionId, chapter.keyPoint.id)"
+                      >
+                        Otključaj
+                      </button>
+                    </div>
+                  }
+                  @if (unlockError(); as failure) {
+                    @if (failure.keyPointId === chapter.keyPoint.id) {
+                      <p class="error" role="alert">⚠ {{ failure.message }}</p>
+                    }
+                  }
+                }
+                @if (chapter.reached; as reached) {
+                  @if (reached.secret) {
+                    <span>{{ reached.secret }}</span>
+                  }
+                  @if (findError(); as failure) {
+                    @if (failure.keyPointId === reached.id) {
+                      <p class="error" role="alert">⚠ {{ failure.message }}</p>
+                    }
+                  }
+                  <!-- A key point visited at its alternative has no image. -->
+                  @if (reached.imageAddress; as imageAddress) {
+                    <app-detail-picture
+                      [imageAddress]="imageAddress"
+                      [details]="reached.details"
+                      [pending]="pending()"
+                      (found)="findDetail(active.executionId, reached.id, $event)"
+                    />
+                  }
+                }
+              </li>
+            }
+          </ol>
         }
-      }
-      <p class="next__hint">
-        @if (savedPosition() === null) {
-          📍 Kliknite na mapu tamo gde se nalazite.
-        } @else {
-          📍 Poziciju pomerate klikom na mapu; tačka se otključava kada stignete do nje.
-        }
-      </p>
-      @if (positionError(); as message) {
-        <p class="error" role="alert">⚠ {{ message }}</p>
-      }
-      @if (checkError(); as message) {
-        <p class="error" role="alert">⚠ {{ message }}</p>
-      }
-      <span class="next__bar" aria-hidden="true"
-        ><span class="next__fill" [style.width]="progress()"></span
-      ></span>
-    </section>
+      </section>
+    </div>
 
     <!-- ===== Top right: the tour's menu ===== -->
     <div class="menu">
@@ -151,76 +312,6 @@
         </div>
       }
     </div>
-
-    <!-- ===== Bottom left: the story of the tour, chapter by chapter ===== -->
-    <section class="drawer">
-      <button class="drawer__handle" type="button" (click)="storyOpen.set(!storyOpen())">
-        📖 Priča ture ({{ active.reachedKeyPoints.length }} od {{ active.keyPoints.length }})
-        <span aria-hidden="true">{{ storyOpen() ? '▾' : '▴' }}</span>
-      </button>
-      @if (storyOpen()) {
-        @if (unlocked()) {
-          <p class="notice notice--success drawer__notice" role="status">
-            ✓ Priča je otključana.
-          </p>
-        }
-        <ol class="secret-list drawer__list">
-          @for (chapter of chapters(); track chapter.keyPoint.id; let index = $index) {
-            <li>
-              <p class="chapter__title">
-                <strong>{{ index + 1 }}. {{ chapter.keyPoint.name }}</strong>
-                <span [class]="storyStateBadges[chapter.keyPoint.storyState]">{{
-                  storyStateLabels[chapter.keyPoint.storyState]
-                }}</span>
-              </p>
-              @if (chapter.keyPoint.storyState === 'Locked') {
-                @if (chapter.keyPoint.challenge; as challenge) {
-                  @if (challenge.isAvailable) {
-                    <span>Izazov: {{ challenge.name ?? 'bez naziva' }}</span>
-                  } @else {
-                    <span class="meta">Izazov više nije aktivan</span>
-                  }
-                  <div class="chapter__actions">
-                    @if (challenge.isAvailable) {
-                      <a class="button" [routerLink]="challengeLink(challenge)">Reši izazov</a>
-                    }
-                    <button
-                      class="button button--primary"
-                      type="button"
-                      [disabled]="pending()"
-                      (click)="unlockStory(active.executionId, chapter.keyPoint.id)"
-                    >
-                      Otključaj
-                    </button>
-                  </div>
-                }
-                @if (unlockError(); as failure) {
-                  @if (failure.keyPointId === chapter.keyPoint.id) {
-                    <p class="error" role="alert">⚠ {{ failure.message }}</p>
-                  }
-                }
-              }
-              @if (chapter.reached; as reached) {
-                @if (reached.secret) {
-                  <span>{{ reached.secret }}</span>
-                }
-                @if (findError(); as failure) {
-                  @if (failure.keyPointId === reached.id) {
-                    <p class="error" role="alert">⚠ {{ failure.message }}</p>
-                  }
-                }
-                <app-detail-picture
-                  [imageAddress]="reached.imageAddress"
-                  [details]="reached.details"
-                  [pending]="pending()"
-                  (found)="findDetail(active.executionId, reached.id, $event)"
-                />
-              }
-            </li>
-          }
-        </ol>
-      }
-    </section>
 
     <!-- ===== Bottom right: the stories of the key points and the mini-player ===== -->
     <div class="audio">

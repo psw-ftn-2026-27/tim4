@@ -15,13 +15,15 @@ public sealed class TourExecutionsQueries
     private readonly DetailFindingOverview _detailFindingOverview;
     private readonly ExecutionHistory _executionHistory;
     private readonly TourResuming _tourResuming;
+    private readonly StoryUnlocking _storyUnlocking;
+    private readonly PathPlanning _pathPlanning;
     private readonly IGamesApi _gamesApi;
     private readonly IPaymentApi _paymentApi;
 
     public TourExecutionsQueries(ITourExecutionRepository executionRepository,
         ITourExecutionReadRepository executionReadRepository, ITourRepository tourRepository,
         DetailFindingOverview detailFindingOverview, ExecutionHistory executionHistory, TourResuming tourResuming,
-        IGamesApi gamesApi, IPaymentApi paymentApi)
+        StoryUnlocking storyUnlocking, PathPlanning pathPlanning, IGamesApi gamesApi, IPaymentApi paymentApi)
     {
         _executionRepository = executionRepository;
         _executionReadRepository = executionReadRepository;
@@ -29,12 +31,16 @@ public sealed class TourExecutionsQueries
         _detailFindingOverview = detailFindingOverview;
         _executionHistory = executionHistory;
         _tourResuming = tourResuming;
+        _storyUnlocking = storyUnlocking;
+        _pathPlanning = pathPlanning;
         _gamesApi = gamesApi;
         _paymentApi = paymentApi;
     }
 
-    // Null when the tourist has no tour in progress.
-    public async Task<ActiveTourDto?> GetActiveAsync(Guid touristId)
+    // Null when the tourist has no tour in progress. The rating and the warnings are derived by a domain
+    // service, so the tour is also loaded as an aggregate; nothing is saved. moment is the tourist's local
+    // time with its offset; without it there are no warnings.
+    public async Task<ActiveTourDto?> GetActiveAsync(Guid touristId, DateTimeOffset? moment)
     {
         var execution = await _executionRepository.GetInProgressByTouristAsync(touristId);
         if (execution is null)
@@ -44,16 +50,21 @@ public sealed class TourExecutionsQueries
 
         var tour = await GetExecutedTourAsync(execution);
         var keyPoints = new List<ActiveKeyPointDto>();
-        foreach (var keyPoint in tour.KeyPoints)
+        foreach (var keyPoint in tour.KeyPoints.Where(keyPoint => !IsDropped(execution, keyPoint.Id)))
         {
             var state = StoryStateOf(execution, keyPoint);
             // Only a locked chapter shows its challenge, so only for it Games is asked for the name.
             var challenge = state == StoryState.Locked ? await DescribeAsync(keyPoint) : null;
-            keyPoints.Add(new ActiveKeyPointDto(keyPoint.Id, keyPoint.Name, keyPoint.Latitude, keyPoint.Longitude, state, challenge));
+            keyPoints.Add(new ActiveKeyPointDto(keyPoint.Id, execution.PlaceIdOf(keyPoint.Id), keyPoint.Name,
+                keyPoint.Latitude, keyPoint.Longitude, state, challenge));
         }
         var nextKeyPointId = execution.NextKeyPointId(keyPoints.Select(keyPoint => keyPoint.Id).ToList());
+        var aggregate = await _tourRepository.GetByIdAsync(execution.TourId)
+            ?? throw new NotFoundException($"Tour {execution.TourId} does not exist.");
         return new ActiveTourDto(execution.Id, tour.TourId, tour.TourName, keyPoints, nextKeyPointId,
-            execution.ReachedKeyPointCount, ReachedKeyPoints(execution, tour));
+            execution.ReachedKeyPointCount, ReachedKeyPoints(execution, tour),
+            execution.Plan is null ? null : ActivePlan(aggregate, execution, execution.Plan),
+            moment is null ? [] : await FindWarningsAsync(aggregate, execution, moment.Value));
     }
 
     public async Task<TourExecutionDto> GetExecutionAsync(Guid touristId, Guid executionId)
@@ -71,7 +82,8 @@ public sealed class TourExecutionsQueries
                 .Select(part => part
                     .Select(walked => new LocationDto(walked.Location.Latitude, walked.Location.Longitude))
                     .ToList())
-                .ToList());
+                .ToList(),
+            LeftOutKeyPoints(execution, tour));
     }
 
     // The history is derived from the sessions and their tours by a domain service, so both are loaded as
@@ -131,19 +143,86 @@ public sealed class TourExecutionsQueries
                 : new LastFindDto(summary.LastFind.DetailName, summary.LastFind.TourName, summary.LastFind.FoundAt));
     }
 
+    // The tour as this session visits it: an alternative stands in place of each key point it replaces.
     private async Task<ExecutedTourDto> GetExecutedTourAsync(TourExecution execution)
     {
-        return await _executionReadRepository.GetExecutedTourAsync(execution.TourId)
+        var tour = await _executionReadRepository.GetExecutedTourAsync(execution.TourId)
             ?? throw new NotFoundException($"Tour {execution.TourId} does not exist.");
+        return tour with { KeyPoints = tour.KeyPoints.Select(keyPoint => AsVisited(execution, keyPoint)).ToList() };
     }
 
-    private static StoryState StoryStateOf(TourExecution execution, ExecutedKeyPointDto keyPoint)
+    private static ExecutedKeyPointDto AsVisited(TourExecution execution, ExecutedKeyPointDto keyPoint)
+    {
+        var alternative = keyPoint.Alternatives.SingleOrDefault(alternative => alternative.Id == execution.PlaceIdOf(keyPoint.Id));
+        if (alternative is null)
+        {
+            return keyPoint;
+        }
+        return keyPoint with
+        {
+            Name = alternative.Name,
+            Latitude = alternative.Latitude,
+            Longitude = alternative.Longitude,
+            Secret = alternative.Story,
+            // The image and the details marked on it show the key point the tourist does not visit.
+            ImageAddress = null,
+            Details = []
+        };
+    }
+
+    private static bool IsDropped(TourExecution execution, Guid keyPointId) =>
+        execution.Plan is not null && execution.Plan.Stops.Any(stop => stop.KeyPointId == keyPointId && !stop.IsVisited);
+
+    private ActivePlanDto ActivePlan(Tour tour, TourExecution execution, ExecutionPlan plan)
+    {
+        return new ActivePlanDto(
+            _pathPlanning.RateStory(tour, plan),
+            (int)Math.Round(execution.RemainingDuration().TotalMinutes, MidpointRounding.AwayFromZero),
+            plan.Stops
+                .Select(stop => new ActiveStopDto(
+                    stop.KeyPointId,
+                    tour.NameOf(stop.KeyPointId),
+                    tour.GetKeyPoint(stop.KeyPointId).IsSecondary,
+                    stop.Outcome,
+                    stop.Reason,
+                    stop.AlternativeId is null ? null : tour.NameOf(stop.AlternativeId.Value),
+                    stop.Arrival,
+                    execution.HasReached(stop.KeyPointId)))
+                .ToList());
+    }
+
+    private async Task<List<PlanWarningDto>> FindWarningsAsync(Tour tour, TourExecution execution, DateTimeOffset moment)
+    {
+        // The server can run in another time zone, so now is moved to the tourist's offset.
+        var now = DateTimeOffset.UtcNow.ToOffset(moment.Offset);
+        // One local day is never longer than the last 24 hours; the domain picks the reports of that day.
+        var reports = await _executionReadRepository.GetPlaceReportsAsync([tour.Id], now.UtcDateTime.AddDays(-1));
+        return _pathPlanning.FindWarnings(tour, execution, reports, now)
+            .Select(warning => new PlanWarningDto(warning.PlaceId, tour.NameOf(warning.PlaceId), warning.Cause,
+                warning.Reason, warning.ReportedAt))
+            .ToList();
+    }
+
+    private static List<LeftOutKeyPointDto> LeftOutKeyPoints(TourExecution execution, ExecutedTourDto tour)
+    {
+        if (execution.Plan is null)
+        {
+            return [];
+        }
+        return execution.Plan.Stops
+            .Where(stop => !stop.IsVisited)
+            .Select(stop => new LeftOutKeyPointDto(stop.KeyPointId,
+                tour.KeyPoints.Single(keyPoint => keyPoint.Id == stop.KeyPointId).Name, stop.Reason!.Value))
+            .ToList();
+    }
+
+    private StoryState StoryStateOf(TourExecution execution, ExecutedKeyPointDto keyPoint)
     {
         if (!execution.HasReached(keyPoint.Id))
         {
             return StoryState.NotReached;
         }
-        if (keyPoint.Challenge is null)
+        if (!_storyUnlocking.NeedsUnlocking(execution, keyPoint.Id, keyPoint.Challenge is not null))
         {
             return StoryState.NoChallenge;
         }
@@ -173,7 +252,7 @@ public sealed class TourExecutionsQueries
     }
 
     // Key points are reached in tour order, so tour order is also the order they were reached in.
-    private static List<ReachedKeyPointDto> ReachedKeyPoints(TourExecution execution, ExecutedTourDto tour)
+    private List<ReachedKeyPointDto> ReachedKeyPoints(TourExecution execution, ExecutedTourDto tour)
     {
         return tour.KeyPoints
             .Where(keyPoint => execution.HasReached(keyPoint.Id))
