@@ -1,0 +1,45 @@
+.graph {
+  display: block;
+  margin-inline: auto;
+  max-width: 100%;
+  width: 45rem;
+}
+
+.graph__arrow {
+  stroke: var(--color-control-border);
+  stroke-width: 1.5;
+}
+
+.graph__arrow--on {
+  stroke: var(--color-accent);
+  stroke-width: 3;
+}
+
+.graph__head {
+  fill: var(--color-control-border);
+}
+
+.graph__head--on {
+  fill: var(--color-accent);
+}
+
+.graph__node {
+  cursor: pointer;
+
+  rect {
+    fill: var(--color-surface);
+    stroke: var(--color-control-border);
+  }
+
+  text {
+    dominant-baseline: central;
+    fill: var(--color-text);
+    text-anchor: middle;
+  }
+}
+
+.graph__node--on rect {
+  fill: var(--color-accent-soft);
+  stroke: var(--color-accent);
+  stroke-width: 2;
+}

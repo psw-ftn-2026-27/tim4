@@ -1,0 +1,85 @@
+<a class="back-link" routerLink="/code-map">← Zavisnosti</a>
+
+<div class="page-header">
+  <h1>Uticaj metode</h1>
+</div>
+
+<form class="card stack" novalidate (submit)="search($event)">
+  <div class="filters">
+    <div class="field">
+      <label for="method-text">Naziv klase ili metode</label>
+      <input id="method-text" type="search" [formField]="filterForm.text" />
+    </div>
+    <div class="field">
+      <label for="method-module">Modul</label>
+      <select id="method-module" [formField]="filterForm.module">
+        <option value="">Svi moduli</option>
+        @if (map.hasValue()) {
+          @for (module of map.value().modules; track module) {
+            <option [value]="module">{{ module }}</option>
+          }
+        }
+      </select>
+    </div>
+  </div>
+  <div class="form-actions">
+    <button class="button button--primary" type="submit">Pretraži</button>
+  </div>
+</form>
+
+@if (methods.error()) {
+  <div class="state state--error" role="alert">
+    <strong>Metode nisu učitane.</strong>
+    <button class="button" type="button" (click)="methods.reload()">Pokušaj ponovo</button>
+  </div>
+} @else if (!methods.hasValue()) {
+  <p class="state" role="status">Učitavanje metoda…</p>
+} @else if (methods.value().items.length === 0) {
+  <div class="state">Nijedna metoda ne odgovara pretrazi.</div>
+} @else {
+  <div class="table-wrap">
+    <table class="table">
+      <thead>
+        <tr>
+          <th>Metoda</th>
+          <th class="col-fit">Modul</th>
+          <th>Mesto u kodu</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (method of methods.value().items; track method.id) {
+          <tr>
+            <td>
+              <a routerLink="/code-map/impact/details" [queryParams]="{ method: method.id }">
+                {{ method.name }}
+              </a>
+            </td>
+            <td class="col-fit">{{ method.module }}</td>
+            <td>
+              @if (method.file) {
+                {{ method.file }}:{{ method.line }}
+              }
+            </td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+
+  @if (pageCount() > 1) {
+    <nav class="pagination" aria-label="Strane metoda">
+      <button class="button" type="button" [disabled]="page() === 1" (click)="changePage(-1)">
+        Prethodna
+      </button>
+      <span>Strana {{ page() }} od {{ pageCount() }}</span>
+      <button
+        class="button"
+        type="button"
+        [disabled]="page() >= pageCount()"
+        (click)="changePage(1)"
+      >
+        Sledeća
+      </button>
+    </nav>
+  }
+}

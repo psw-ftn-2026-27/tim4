@@ -315,6 +315,24 @@ the guide is `backend/Modules/Mail/README.md`.
 A module notifies a user through `INotificationsApi` in `Notifications.Contracts`, never with
 its own storage or display of notifications; the guide is `backend/Modules/Notifications/README.md`.
 
+## Change impact
+
+The platform module `CodeMap` reads the compiled assemblies of every module and reports which
+modules a change affects, in the pull request comment and on the administrator's `/code-map`
+pages. A module does nothing for it: no registration, no reference. It has no database, and its
+limits are in `backend/Modules/CodeMap/README.md`.
+
+Before changing the behaviour of a contract method, or of code behind one, see who calls it.
+From `backend/`:
+
+```
+dotnet build Host.Api
+dotnet run --project Modules/CodeMap/CodeMap.Cli -- map Host.Api/bin/Debug/net10.0
+```
+
+It lists each contract method with the modules and methods that call it. If another team's module
+calls it, say so before changing it.
+
 ## Live delivery (SignalR)
 
 The server pushes to the browser only through a SignalR hub, and today there is one:

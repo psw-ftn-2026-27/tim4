@@ -1,0 +1,54 @@
+<svg class="graph" viewBox="0 0 700 600" role="group" aria-label="Graf zavisnosti modula">
+  <defs>
+    <marker
+      id="arrow-head"
+      viewBox="0 0 10 10"
+      refX="9"
+      refY="5"
+      markerWidth="7"
+      markerHeight="7"
+      orient="auto"
+    >
+      <path class="graph__head" d="M0 0 L10 5 L0 10 z" />
+    </marker>
+    <marker
+      id="arrow-head-on"
+      viewBox="0 0 10 10"
+      refX="9"
+      refY="5"
+      markerWidth="5"
+      markerHeight="5"
+      orient="auto"
+    >
+      <path class="graph__head graph__head--on" d="M0 0 L10 5 L0 10 z" />
+    </marker>
+  </defs>
+
+  @for (arrow of arrows(); track arrow.from + arrow.to) {
+    @let on = arrow.from === selected() || arrow.to === selected();
+    <line
+      class="graph__arrow"
+      [class.graph__arrow--on]="on"
+      [attr.x1]="arrow.start.x"
+      [attr.y1]="arrow.start.y"
+      [attr.x2]="arrow.end.x"
+      [attr.y2]="arrow.end.y"
+      [attr.marker-end]="on ? 'url(#arrow-head-on)' : 'url(#arrow-head)'"
+    />
+  }
+
+  @for (node of nodes(); track node.name) {
+    <g
+      class="graph__node"
+      [class.graph__node--on]="node.name === selected()"
+      role="button"
+      tabindex="0"
+      [attr.aria-pressed]="node.name === selected()"
+      (click)="moduleClick.emit(node.name)"
+      (keydown.enter)="moduleClick.emit(node.name)"
+    >
+      <rect [attr.x]="node.x - 58" [attr.y]="node.y - 20" width="116" height="40" rx="8" />
+      <text [attr.x]="node.x" [attr.y]="node.y">{{ node.name }}</text>
+    </g>
+  }
+</svg>

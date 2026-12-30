@@ -34,7 +34,8 @@ frontend/src/
                              (style guide), jobs (the administrator's jobs page),
                              notifications (every signed-in user's notifications
                              page, read by the bell in the bar, and the live
-                             connection that tells both to read again),
+                             connection that tells both to read again), code-map (the
+                             administrator's module dependencies and change impact),
                              app.routes.ts                                    [platform]
     shared/
       util/                  serverMessage; format: dates, numbers, lengths     [platform]

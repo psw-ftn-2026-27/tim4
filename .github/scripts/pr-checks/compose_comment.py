@@ -73,10 +73,31 @@ elif bld["status"] == "tests":
 else:
     bld_txt = "⚠️ provera nije izvršena"
 
+impact = load("impact.json", None)
+impacts = impact["impacts"] if impact else []
+unchecked = impact["uncheckedFiles"] if impact else []
+if impact is None:
+    impact_txt = "⚠️ nije provereno, ne blokira"
+elif impacts:
+    affected = sorted({site["module"] for item in impacts for site in item["callSites"]})
+    impact_txt = ("⚠️ " + plural(len(impacts), "metoda kontrakta", "metode kontrakta", "metoda kontrakta")
+                  + ", moduli: " + ", ".join(affected))
+elif unchecked:
+    impact_txt = "⚠️ nije provereno u celini, ne blokira"
+else:
+    impact_txt = "✅ nema uticaja"
+
+def call_places(sites):
+    lines = {}
+    for site in sites:
+        lines.setdefault(site["file"] or site["method"], []).append(site["line"])
+    return " · ".join(f"{file}:{', '.join(str(n) for n in numbers)}" for file, numbers in lines.items())
+
 out += ["| Provera | Status |", "|---|---|",
         f"| Build i testovi | {bld_txt} |",
         f"| Pokrivenost novog koda | {cov_txt} |",
-        f"| Lakoća održavanja | {mnt_txt}{sonar_txt} |", ""]
+        f"| Lakoća održavanja | {mnt_txt}{sonar_txt} |",
+        f"| Uticaj na druge module | {impact_txt} |", ""]
 
 if bld["status"] in ("build", "tests"):
     naslov = ("### ❌ Projekat se ne prevodi, spajanje je blokirano"
@@ -188,6 +209,23 @@ if nm or nc:
             if isinstance(v, list) and len(v) == 2:
                 out.append(f"| {k.upper()} | {v[0]} | {v[1]} | {names.get(k,'')} |")
         out.append("")
+
+if impacts:
+    out += ["### ⚠️ Uticaj na druge module (savetodavno, ne blokira)", ""]
+    for item in impacts:
+        causes = ", ".join(f"`{cause}`" for cause in item["causes"])
+        out += [f"**`{item['contractMethod']}`** — izmenjeno: {causes}", "",
+                "| Modul | Mesto poziva |", "|---|---|"]
+        for module in sorted({site["module"] for site in item["callSites"]}):
+            out.append(f"| {module} | {call_places([s for s in item['callSites'] if s['module'] == module])} |")
+        out.append("")
+    out += ["> Pre spajanja proverite sa navedenim timovima da li im novo ponašanje odgovara.", ""]
+
+if unchecked:
+    out += ["### ⚠️ Uticaj: fajlovi koji nisu provereni", "",
+            "GitHub ne prikazuje izmene ovih fajlova jer su prevelike:", ""]
+    out += [f"- `{name}`" for name in unchecked]
+    out.append("")
 
 out += ["### 👀 Za recenzenta", "",
         "Revizija pokriva tri aspekta kvaliteta softvera, ovim redom:", "",

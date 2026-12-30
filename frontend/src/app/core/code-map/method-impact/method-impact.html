@@ -1,0 +1,65 @@
+<a class="back-link" routerLink="/code-map/impact">← Uticaj metode</a>
+
+@if (impact.error()) {
+  <div class="state state--error" role="alert">
+    <strong>Uticaj metode nije učitan.</strong>
+    Metoda možda više ne postoji u kodu.
+    <button class="button" type="button" (click)="impact.reload()">Pokušaj ponovo</button>
+  </div>
+} @else if (!impact.hasValue()) {
+  <p class="state" role="status">Učitavanje uticaja…</p>
+} @else {
+  @let found = impact.value().method;
+  <div class="page-header">
+    <h1>{{ found.name }}</h1>
+  </div>
+  <p class="meta">
+    Modul {{ found.module }}
+    @if (found.file) {
+      · {{ found.file }}:{{ found.line }}
+    }
+  </p>
+
+  @for (item of impact.value().impacts; track $index) {
+    <section class="card impact">
+      <h2>{{ item.contractMethod }}</h2>
+      <p class="meta">Kontrakt modula {{ item.module }}</p>
+      <div class="table-wrap">
+        <table class="table">
+          <thead>
+            <tr>
+              <th class="col-fit">Modul</th>
+              <th>Poziva je</th>
+              <th>Mesto poziva</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (site of item.callSites; track $index) {
+              <tr>
+                <td class="col-fit">{{ site.module }}</td>
+                <td>
+                  <a
+                    routerLink="/code-map/impact/details"
+                    [queryParams]="{ method: site.methodId }"
+                  >
+                    {{ site.method }}
+                  </a>
+                </td>
+                <td>
+                  @if (site.file) {
+                    {{ site.file }}:{{ site.line }}
+                  }
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </section>
+  } @empty {
+    <div class="state">
+      <strong>Nijedan drugi modul ne zavisi od ove metode.</strong>
+      Izmene u konfiguraciji baze, migracijama i registraciji zavisnosti ova provera ne vidi.
+    </div>
+  }
+}
