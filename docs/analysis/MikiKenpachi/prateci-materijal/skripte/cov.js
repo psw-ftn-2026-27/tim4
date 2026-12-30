@@ -1,0 +1,5 @@
+const fs=require('fs'),d=process.argv[2]+'/cov/';const x=fs.readFileSync(d+fs.readdirSync(d)[0]+'/coverage.cobertura.xml','utf8');
+const F={};for(const c of x.matchAll(/<class [^>]*filename="([^"]+)"[^>]*>([\s\S]*?)<\/class>/g)){const f=c[1].replace(/\\/g,'/');if(!/Domain\/TourExecutions\/|Application\/TourExecutions\/|Application\/TourReplanning\/|Persistence\/TourExecutions\//.test(f))continue;const o=F[f.split('/').slice(-3).join('/')]??={};
+for(const l of c[2].matchAll(/<line number="(\d+)" hits="(\d+)"[^>]*?(?:condition-coverage="[^(]*\((\d+)\/(\d+)\)")?\s*\/?>/g)){const p=o[l[1]]??=[0,0,0];p[0]=Math.max(p[0],+l[2]);p[1]=Math.max(p[1],+(l[3]||0));p[2]=Math.max(p[2],+(l[4]||0))}}
+let T=[0,0,0,0];for(const f in F){const v=Object.entries(F[f]);const a=[v.filter(e=>e[1][0]).length,v.length,v.reduce((s,e)=>s+e[1][1],0),v.reduce((s,e)=>s+e[1][2],0)];T=T.map((t,i)=>t+a[i]);if(a[0]<a[1]||a[2]<a[3])console.log(f,`linije ${a[0]}/${a[1]} grane ${a[2]}/${a[3]}`,'nepokrivene:',v.filter(e=>!e[1][0]).map(e=>e[0]).join(','))}
+console.log('UKUPNO linije',T[0],'/',T[1],(100*T[0]/T[1]).toFixed(1)+'%','grane',T[2],'/',T[3],(100*T[2]/T[3]).toFixed(1)+'%');

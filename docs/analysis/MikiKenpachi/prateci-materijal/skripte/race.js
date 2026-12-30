@@ -1,0 +1,4 @@
+const {spawn}=require('child_process'),fs=require('fs');const S=process.argv[2];const n=JSON.parse(fs.readFileSync(S+'/list.json')).find(x=>x.id==='V01').n;
+const dll=S+'/mut/backend/Modules/Exploration/Exploration.Tests/bin/Debug/net10.0/Exploration.Tests.dll';let q=[...Array(12).keys()],f=0,p=0,e=0;
+const one=i=>new Promise(ok=>{const t=S+'/tmp/race'+i;fs.mkdirSync(t,{recursive:true});const c=spawn('dotnet',['test',dll,'--filter','FullyQualifiedName~Two_simultaneous_unlocks'],{env:{...process.env,MUT:String(n),TEMP:t,TMP:t,EXPLORER_TEST_DATABASE:`Host=localhost;Port=5432;Database=mut-race${i};Username=postgres;Password=admin;Maximum Pool Size=12`}});let o='';c.stdout.on('data',d=>o+=d);c.on('close',()=>{/Failed!/.test(o)?f++:/Passed!/.test(o)?p++:e++;ok()})});
+Promise.all([0,1,2,3].map(async()=>{while(q.length)await one(q.shift())})).then(()=>console.log('V01 trka: uhvacen',f,'od',f+p,'gresaka',e));

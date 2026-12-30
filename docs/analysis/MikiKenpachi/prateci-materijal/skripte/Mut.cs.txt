@@ -1,0 +1,6 @@
+namespace Exploration.Domain;
+public static class Mut
+{
+    private static readonly HashSet<int> Active = (Environment.GetEnvironmentVariable("MUT") ?? "0").Split(',').Select(int.Parse).ToHashSet();
+    public static bool On(int id) => Active.Contains(id);
+}

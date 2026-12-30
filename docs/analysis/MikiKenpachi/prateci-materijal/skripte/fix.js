@@ -1,0 +1,3 @@
+const fs=require('fs');const r=(f,a,b)=>{let s=fs.readFileSync(f,'utf8');if(s.split(a).length!==2)throw Error('nije jedinstveno: '+a);fs.writeFileSync(f,s.replace(a,()=>b))};
+r('Integration/TourExecutions/TourExecutionsCommandTests.cs','StartOf(TourSeed.PublishedVineyards.Id, 45.2, 19.93)','StartOf(TourSeed.PublishedVineyards.Id, 45.2, 19.93) with { Transport = TransportMode.Bicycle }');
+r('Unit/TourExecutions/TourStartingTests.cs','Start(draft, Tourist, true, null, new SessionStart(Position, null, [])','Start(draft, Tourist, true, null, new SessionStart(Position, PlanNow(CreatePublishedTour()), [])');
