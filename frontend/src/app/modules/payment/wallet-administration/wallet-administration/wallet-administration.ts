@@ -5,7 +5,10 @@ import { RouterLink } from '@angular/router';
 import { PageResult } from '../../../../shared/api/page-result';
 import { serverMessage } from '../../../../shared/util/server-message';
 import { ExplorerWalletDto, WalletTransactionDto } from '../../api/payment-api-types';
-import { WalletTransactions } from '../../personal-wallet/wallet-transactions/wallet-transactions';
+import {
+  ReverseError,
+  WalletTransactions,
+} from '../../personal-wallet/wallet-transactions/wallet-transactions';
 import { WalletAdministrationService } from '../wallet-administration';
 
 // The server's largest page; the search, the "Bez EC" filter and the credit for all of them
@@ -35,6 +38,9 @@ export class WalletAdministration {
   protected readonly pending = signal(false);
   protected readonly error = signal<string | null>(null);
   protected readonly notice = signal<string | null>(null);
+  // The payment whose reversal waits for confirmation in its row, and a refusal shown there.
+  protected readonly confirmingReverseId = signal<string | null>(null);
+  protected readonly reverseError = signal<ReverseError | null>(null);
 
   protected readonly search = form(signal({ query: '' }));
   protected readonly paymentForm = form(signal({ amount: 100 as number | null }), (path) => {
@@ -80,6 +86,7 @@ export class WalletAdministration {
     this.selectedId.set(user.userId);
     this.historyPage.set(1);
     this.error.set(null);
+    this.cancelReverse();
   }
 
   protected setAmount(value: number): void {
@@ -98,6 +105,7 @@ export class WalletAdministration {
     const page = this.historyPage() + change;
     if (page >= 1 && page <= this.historyPageCount()) {
       this.historyPage.set(page);
+      this.cancelReverse();
     }
   }
 
@@ -123,6 +131,48 @@ export class WalletAdministration {
       this.transactions.reload();
     } catch (failure) {
       this.error.set(serverMessage(failure, 'Uplata nije evidentirana. Pokušajte ponovo.'));
+    } finally {
+      this.pending.set(false);
+    }
+  }
+
+  protected askToReverse(transactionId: string): void {
+    this.notice.set(null);
+    this.error.set(null);
+    this.reverseError.set(null);
+    this.confirmingReverseId.set(transactionId);
+  }
+
+  protected cancelReverse(): void {
+    this.confirmingReverseId.set(null);
+    this.reverseError.set(null);
+  }
+
+  // A refusal (older than 24 hours, already reversed, the balance would go negative) stays in
+  // the payment's row and changes nothing else.
+  protected async reverse(transactionId: string): Promise<void> {
+    const user = this.selected();
+    const payment = this.transactions.hasValue()
+      ? this.transactions.value().items.find((t) => t.id === transactionId)
+      : undefined;
+    if (user === null || payment === undefined || this.pending()) {
+      return;
+    }
+    this.pending.set(true);
+    this.reverseError.set(null);
+    this.notice.set(null);
+    try {
+      await this.commands.reversePayment(user.userId, transactionId);
+      this.confirmingReverseId.set(null);
+      this.notice.set(`Uplata od ${payment.amount} EC za ${user.email} je stornirana.`);
+      this.users.reload();
+      this.transactions.reload();
+    } catch (failure) {
+      this.confirmingReverseId.set(null);
+      this.reverseError.set({
+        transactionId,
+        message: serverMessage(failure, 'Uplata nije stornirana. Pokušajte ponovo.'),
+      });
     } finally {
       this.pending.set(false);
     }

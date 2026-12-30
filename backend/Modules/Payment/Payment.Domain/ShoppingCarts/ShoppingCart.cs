@@ -68,17 +68,20 @@ public sealed class ShoppingCart : AggregateRoot
     }
 
     // The prepared checkout stays: a buyer who saw the old price is stopped by EnsureTotalToPay.
-    public void UpdateDiscounts(IReadOnlyCollection<Discount> discounts, DateTime now)
+    // Returns the items whose price dropped in this call, so repeating it with the same discounts returns none.
+    public IReadOnlyList<OrderItem> UpdateDiscounts(IReadOnlyCollection<Discount> discounts, DateTime now)
     {
         var previousPrices = _items.Select(item => item.Price).ToList();
         foreach (var item in _items) item.UpdateDiscount(FindActiveDiscount(item.ProductId, discounts, now));
-        if (_items.Select(item => item.Price).SequenceEqual(previousPrices)) return;
+        var cheaperItems = _items.Where((item, index) => item.Price < previousPrices[index]).ToList();
+        if (_items.Select(item => item.Price).SequenceEqual(previousPrices)) return cheaperItems;
         if (AppliedCoupon is not null)
         {
             var couponItem = _items.Single(item => item.ProductId == AppliedCoupon.ProductId);
             AppliedCoupon = AppliedCoupon.RecalculateFor(couponItem.Price);
         }
         Version = Guid.NewGuid();
+        return cheaperItems;
     }
 
     internal void ApplyCoupon(Guid checkoutId, AppliedCoupon appliedCoupon)

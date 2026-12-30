@@ -70,6 +70,29 @@
   font-weight: 700;
 }
 
+// Under the whole payment, lined up with its name: room for the question and the refusal.
+.line__reverse {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-2);
+  grid-column: 1 / -1;
+  padding-left: calc(var(--space-6) + var(--space-3));
+}
+
+.line__reverse .confirm {
+  align-self: stretch;
+}
+
+// The row is narrow, so the question takes its own line and the two buttons stay together.
+.line__reverse .confirm p {
+  flex-basis: 100%;
+}
+
+.line__reverse .error {
+  margin: 0;
+}
+
 .line__refund {
   display: flex;
   flex-wrap: wrap;

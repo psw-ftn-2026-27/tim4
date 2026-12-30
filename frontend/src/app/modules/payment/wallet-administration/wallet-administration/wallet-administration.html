@@ -159,55 +159,58 @@
       }
     </section>
 
-    <aside class="panel" aria-label="Novčanik izabranog turiste">
+    <aside class="side" aria-label="Novčanik izabranog turiste">
       @if (selected(); as user) {
-        <div class="panel__head">
-          <p class="meta">Turista</p>
-          <h2>{{ user.email }}</h2>
-          <p class="panel__balance">{{ user.balance }} <small>EC</small></p>
+        <div class="panel">
+          <div class="panel__head">
+            <p class="meta">Turista</p>
+            <h2>{{ user.email }}</h2>
+            <p class="panel__balance">{{ user.balance }} <small>EC</small></p>
+          </div>
+
+          <form class="credit" (submit)="credit($event)">
+            <p class="credit__label">Uplati EC</p>
+            <div class="chips">
+              @for (value of quickAmounts; track value) {
+                <button
+                  class="chip"
+                  type="button"
+                  [class.chip--on]="amount() === value"
+                  (click)="setAmount(value)"
+                >
+                  {{ value }}
+                </button>
+              }
+            </div>
+            <div class="field">
+              <input
+                type="number"
+                step="1"
+                aria-label="Iznos u EC"
+                [formField]="paymentForm.amount"
+                [attr.aria-invalid]="
+                  (paymentForm.amount().dirty() || paymentForm.amount().touched()) &&
+                  paymentForm.amount().errors().length > 0
+                "
+              />
+              @if (paymentForm.amount().dirty() || paymentForm.amount().touched()) {
+                @for (message of paymentForm.amount().errors().slice(0, 1); track $index) {
+                  <p class="error">{{ message.message }}</p>
+                }
+              }
+            </div>
+            @if (error(); as message) {
+              <p class="error" role="alert">⚠ {{ message }}</p>
+            }
+            <button class="button button--primary" type="submit" [disabled]="pending()">
+              {{ pending() ? 'Uplata…' : 'Uplati ' + amount() + ' EC' }}
+            </button>
+            <p class="meta">Posle uplate: {{ user.balance + amount() }} EC.</p>
+          </form>
         </div>
 
-        <form class="credit" (submit)="credit($event)">
-          <p class="credit__label">Uplati EC</p>
-          <div class="chips">
-            @for (value of quickAmounts; track value) {
-              <button
-                class="chip"
-                type="button"
-                [class.chip--on]="amount() === value"
-                (click)="setAmount(value)"
-              >
-                {{ value }}
-              </button>
-            }
-          </div>
-          <div class="field">
-            <input
-              type="number"
-              step="1"
-              aria-label="Iznos u EC"
-              [formField]="paymentForm.amount"
-              [attr.aria-invalid]="
-                (paymentForm.amount().dirty() || paymentForm.amount().touched()) &&
-                paymentForm.amount().errors().length > 0
-              "
-            />
-            @if (paymentForm.amount().dirty() || paymentForm.amount().touched()) {
-              @for (message of paymentForm.amount().errors().slice(0, 1); track $index) {
-                <p class="error">{{ message.message }}</p>
-              }
-            }
-          </div>
-          @if (error(); as message) {
-            <p class="error" role="alert">⚠ {{ message }}</p>
-          }
-          <button class="button button--primary" type="submit" [disabled]="pending()">
-            {{ pending() ? 'Uplata…' : 'Uplati ' + amount() + ' EC' }}
-          </button>
-          <p class="meta">Posle uplate: {{ user.balance + amount() }} EC.</p>
-        </form>
-
-        <section class="history" aria-labelledby="history-title">
+        <!-- The history grows with every change, so it has its own card under the payment. -->
+        <section class="panel history" aria-labelledby="history-title">
           <h3 id="history-title">Promene stanja</h3>
           @if (transactions.error()) {
             <div class="state state--error" role="alert">
@@ -221,7 +224,16 @@
           } @else if (transactions.value().totalCount === 0) {
             <p class="meta">Još nije bilo promena.</p>
           } @else {
-            <app-wallet-transactions [transactions]="transactions.value().items" />
+            <app-wallet-transactions
+              [transactions]="transactions.value().items"
+              [allowReverse]="true"
+              [confirmingId]="confirmingReverseId()"
+              [pending]="pending()"
+              [reverseError]="reverseError()"
+              (reverseAsked)="askToReverse($event)"
+              (reverseConfirmed)="reverse($event)"
+              (reverseCancelled)="cancelReverse()"
+            />
             @if (historyPageCount() > 1) {
               <nav class="pagination" aria-label="Strane promena">
                 <button
@@ -246,7 +258,7 @@
           }
         </section>
       } @else {
-        <div class="state">
+        <div class="panel state">
           <strong>Izaberite turistu</strong>
           <span>Kliknite na mejl u tabeli da uplatite EC i vidite promene stanja.</span>
         </div>
