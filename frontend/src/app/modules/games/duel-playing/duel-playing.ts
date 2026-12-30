@@ -1,6 +1,7 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
+import { AnswerDuelDto } from '../api/games-api-types';
 
 const BASE_URL = '/api/games/duels';
 
@@ -12,5 +13,13 @@ export class DuelPlaying {
 
   async cancel(duelId: string): Promise<void> {
     await firstValueFrom(this.http.post<void>(`${BASE_URL}/${duelId}/cancel`, {}));
+  }
+
+  async answer(duelId: string, dto: AnswerDuelDto): Promise<void> {
+    await firstValueFrom(this.http.post<void>(`${BASE_URL}/${duelId}/answer`, dto));
+  }
+
+  async surrender(duelId: string): Promise<void> {
+    await firstValueFrom(this.http.post<void>(`${BASE_URL}/${duelId}/surrender`, {}));
   }
 }

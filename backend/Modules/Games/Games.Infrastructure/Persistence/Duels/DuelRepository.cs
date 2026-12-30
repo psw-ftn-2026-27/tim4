@@ -15,20 +15,26 @@ internal sealed class DuelRepository : IDuelRepository
 
     public Task<Duel?> GetByIdAsync(Guid id)
     {
-        return _context.Duels.SingleOrDefaultAsync(duel => duel.Id == id);
+        return DuelsWithRounds().SingleOrDefaultAsync(duel => duel.Id == id);
+    }
+
+    public Task<Duel?> GetForParticipantAsync(Guid duelId, Guid playerId)
+    {
+        return DuelsWithRounds().SingleOrDefaultAsync(duel =>
+            duel.Id == duelId && (duel.CreatorId == playerId || duel.OpponentId == playerId));
     }
 
     // An open duel has not expired while it was opened at most Duel.JoinPeriodInMinutes ago (see Duel.IsExpired).
     public Task<Duel?> GetOpenByCodeAsync(DuelCode code, DateTime now)
     {
         var openedAfter = now.AddMinutes(-Duel.JoinPeriodInMinutes);
-        return _context.Duels.FirstOrDefaultAsync(duel =>
+        return DuelsWithRounds().FirstOrDefaultAsync(duel =>
             duel.Code == code && duel.Status == DuelStatus.Open && duel.OpenedAt >= openedAfter);
     }
 
     public Task<List<Duel>> GetOpenOrInProgressByPlayerAsync(Guid playerId)
     {
-        return _context.Duels
+        return DuelsWithRounds()
             .Where(duel => (duel.CreatorId == playerId || duel.OpponentId == playerId)
                 && (duel.Status == DuelStatus.Open || duel.Status == DuelStatus.InProgress))
             .ToListAsync();
@@ -46,5 +52,11 @@ internal sealed class DuelRepository : IDuelRepository
     public void Add(Duel duel)
     {
         _context.Duels.Add(duel);
+    }
+
+    // The rounds are a separate table; their questions and answers are owned by them and come along.
+    private IQueryable<Duel> DuelsWithRounds()
+    {
+        return _context.Duels.Include(duel => duel.Rounds);
     }
 }

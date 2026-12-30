@@ -456,8 +456,10 @@ export interface HuntQuestionAnswerDto {
   selectedOptions: number[] | null;
 }
 
-// Expired is not stored on the server: it is an open duel whose join period has passed.
-export type DuelState = 'Open' | 'InProgress' | 'Cancelled' | 'Expired';
+// Neither Expired nor Finished is stored on the server: Expired is an open duel whose join period
+// has passed, and Finished a duel in progress whose last round has ended or in which a player
+// surrendered.
+export type DuelState = 'Open' | 'InProgress' | 'Cancelled' | 'Expired' | 'Finished';
 
 export interface DuelDto {
   id: string;
@@ -468,6 +470,29 @@ export interface DuelDto {
   creatorEmail: string | null;
   opponentId: string | null;
   opponentEmail: string | null;
+  roundCount: number;
+  creatorScore: number;
+  opponentScore: number;
+  round: DuelRoundDto | null;
+  winnerId: string | null;
+  surrenderedBy: string | null;
+}
+
+export interface DuelRoundDto {
+  number: number;
+  question: string;
+  options: string[];
+  hasEnded: boolean;
+  deadline: string | null;
+  playerSelection: number[] | null;
+  otherPlayerAnswered: boolean;
+  otherPlayerSelection: number[] | null;
+  correctOptions: number[] | null;
+  winnerId: string | null;
+}
+
+export interface AnswerDuelDto {
+  selectedOptions: number[];
 }
 
 export interface OpenDuelDto {

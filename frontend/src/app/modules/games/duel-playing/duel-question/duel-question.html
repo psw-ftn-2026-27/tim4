@@ -1,0 +1,31 @@
+<fieldset class="question" [disabled]="locked()">
+  <legend>
+    <span class="question__text">{{ question() }}</span>
+  </legend>
+
+  @if (!locked()) {
+    <p class="question__hint">Označite sve tačne odgovore. Može ih biti više od jednog.</p>
+  }
+
+  <div class="options">
+    @for (option of options(); track $index) {
+      @let correct = correctOptions()?.includes($index) ?? false;
+      <label
+        class="option"
+        [class.option--on]="selected().includes($index)"
+        [class.option--correct]="correct"
+        [class.option--locked]="locked()"
+      >
+        <input
+          type="checkbox"
+          [checked]="selected().includes($index)"
+          (change)="optionToggle.emit($index)"
+        />
+        <span class="option__text">{{ option }}</span>
+        @if (correct) {
+          <span class="option__mark">✓ Tačan odgovor</span>
+        }
+      </label>
+    }
+  </div>
+</fieldset>

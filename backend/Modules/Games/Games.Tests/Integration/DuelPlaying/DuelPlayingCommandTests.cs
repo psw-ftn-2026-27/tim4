@@ -5,6 +5,7 @@ using Games.Application.DuelPlaying;
 using Games.Domain.Duels;
 using Games.Infrastructure.Persistence;
 using Games.Tests.Integration.Seeds;
+using Microsoft.EntityFrameworkCore;
 using Shared.Tests;
 using Xunit;
 
@@ -100,9 +101,11 @@ public sealed class DuelPlayingCommandTests : BaseIntegrationTest
         var duelId = await response.Content.ReadFromJsonAsync<Guid>(JsonOptions);
         duelId.Should().Be(seeded.Id);
         using var assertContext = Factory.CreateContext<GamesDbContext>();
-        var duel = assertContext.Duels.Single(item => item.Id == seeded.Id);
+        var duel = assertContext.Duels.Include(item => item.Rounds).Single(item => item.Id == seeded.Id);
         duel.Status.Should().Be(DuelStatus.InProgress);
         duel.OpponentId.Should().Be(friendId);
+        duel.Rounds.Select(round => round.Question.Text).Should()
+            .Equal(QuizSeed.PublishedMonasteriesQuiz.Questions.Select(question => question.Text));
     }
 
     [Fact]
@@ -215,6 +218,138 @@ public sealed class DuelPlayingCommandTests : BaseIntegrationTest
 
         using var response = await client.PostAsync(
             $"/api/games/duels/{DuelSeed.ExplorerOpenMonasteriesDuel.Id}/cancel", null);
+
+        response.StatusCode.Should().Be(HttpStatusCode.Forbidden);
+    }
+
+    [Fact]
+    public async Task Player_answers_in_the_running_round_and_the_answer_is_stored()
+    {
+        using var arrangeContext = Factory.CreateContext<GamesDbContext>();
+        var duelId = arrangeContext.Duels.Single(duel => duel.CreatorId == DuelSeed.RunningDuelCreatorId).Id;
+        using var client = Factory.CreateClientFor(DuelSeed.RunningDuelCreatorId, "explorer");
+
+        using var response = await client.PostAsJsonAsync($"/api/games/duels/{duelId}/answer",
+            new AnswerDuelDto([0]));
+
+        response.StatusCode.Should().Be(HttpStatusCode.NoContent);
+        using var assertContext = Factory.CreateContext<GamesDbContext>();
+        var answer = assertContext.Duels.Include(duel => duel.Rounds).Single(duel => duel.Id == duelId)
+            .Rounds[0].AnswerOf(DuelSeed.RunningDuelCreatorId);
+        answer!.Selected.Should().Equal(0);
+        answer.IsCorrect.Should().BeTrue();
+    }
+
+    [Fact]
+    public async Task Explorer_who_is_not_a_participant_cannot_answer_and_nothing_is_stored()
+    {
+        var outsiderId = Guid.NewGuid();
+        using var arrangeContext = Factory.CreateContext<GamesDbContext>();
+        var duel = arrangeContext.Duels.Include(item => item.Rounds)
+            .Single(item => item.CreatorId == DuelSeed.RunningDuelCreatorId);
+        var answerCountBefore = duel.Rounds.Sum(round => round.Answers.Count);
+        using var client = Factory.CreateClientFor(outsiderId, "explorer");
+
+        using var response = await client.PostAsJsonAsync($"/api/games/duels/{duel.Id}/answer",
+            new AnswerDuelDto([0]));
+
+        response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        using var assertContext = Factory.CreateContext<GamesDbContext>();
+        var rounds = assertContext.Duels.Include(item => item.Rounds).Single(item => item.Id == duel.Id).Rounds;
+        rounds.Sum(round => round.Answers.Count).Should().Be(answerCountBefore);
+        rounds.Should().NotContain(round => round.AnswerOf(outsiderId) != null);
+    }
+
+    [Fact]
+    public async Task Answer_to_a_duel_that_does_not_exist_is_not_found()
+    {
+        using var client = Factory.CreateClientFor(WellKnownUsers.Explorer, "explorer");
+
+        using var response = await client.PostAsJsonAsync($"/api/games/duels/{Guid.NewGuid()}/answer",
+            new AnswerDuelDto([0]));
+
+        response.StatusCode.Should().Be(HttpStatusCode.NotFound);
+    }
+
+    [Fact]
+    public async Task Anonymous_user_cannot_answer_in_a_duel()
+    {
+        using var client = Factory.CreateClient();
+
+        using var response = await client.PostAsJsonAsync(
+            $"/api/games/duels/{DuelSeed.ExplorerWonMonasteriesDuel.Id}/answer", new AnswerDuelDto([0]));
+
+        response.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
+    }
+
+    [Fact]
+    public async Task Administrator_cannot_answer_in_a_duel()
+    {
+        using var client = Factory.CreateClientFor(WellKnownUsers.Administrator, "administrator");
+
+        using var response = await client.PostAsJsonAsync(
+            $"/api/games/duels/{DuelSeed.ExplorerWonMonasteriesDuel.Id}/answer", new AnswerDuelDto([0]));
+
+        response.StatusCode.Should().Be(HttpStatusCode.Forbidden);
+    }
+
+    [Fact]
+    public async Task Player_surrenders_and_the_duel_is_stored_with_the_surrender()
+    {
+        using var arrangeContext = Factory.CreateContext<GamesDbContext>();
+        var duelId = arrangeContext.Duels.Single(duel => duel.CreatorId == DuelSeed.RunningDuelCreatorId).Id;
+        using var client = Factory.CreateClientFor(DuelSeed.RunningDuelCreatorId, "explorer");
+
+        using var response = await client.PostAsync($"/api/games/duels/{duelId}/surrender", null);
+
+        response.StatusCode.Should().Be(HttpStatusCode.NoContent);
+        using var assertContext = Factory.CreateContext<GamesDbContext>();
+        var duel = assertContext.Duels.Single(item => item.Id == duelId);
+        duel.SurrenderedBy.Should().Be(DuelSeed.RunningDuelCreatorId);
+        duel.SurrenderedAt.Should().NotBeNull();
+    }
+
+    [Fact]
+    public async Task Player_cannot_surrender_a_duel_whose_last_round_has_ended()
+    {
+        var seeded = DuelSeed.ExplorerWonMonasteriesDuel;
+        using var client = Factory.CreateClientFor(seeded.OpponentId!.Value, "explorer");
+
+        using var response = await client.PostAsync($"/api/games/duels/{seeded.Id}/surrender", null);
+
+        response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        using var assertContext = Factory.CreateContext<GamesDbContext>();
+        assertContext.Duels.Single(duel => duel.Id == seeded.Id).SurrenderedBy.Should().BeNull();
+    }
+
+    [Fact]
+    public async Task Duel_that_does_not_exist_cannot_be_surrendered()
+    {
+        using var client = Factory.CreateClientFor(WellKnownUsers.Explorer, "explorer");
+
+        using var response = await client.PostAsync($"/api/games/duels/{Guid.NewGuid()}/surrender", null);
+
+        response.StatusCode.Should().Be(HttpStatusCode.NotFound);
+    }
+
+    [Fact]
+    public async Task Anonymous_user_cannot_surrender_a_duel()
+    {
+        using var client = Factory.CreateClient();
+
+        using var response = await client.PostAsync(
+            $"/api/games/duels/{DuelSeed.ExplorerWonMonasteriesDuel.Id}/surrender", null);
+
+        response.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
+    }
+
+    [Fact]
+    public async Task Administrator_cannot_surrender_a_duel()
+    {
+        using var client = Factory.CreateClientFor(WellKnownUsers.Administrator, "administrator");
+
+        using var response = await client.PostAsync(
+            $"/api/games/duels/{DuelSeed.ExplorerWonMonasteriesDuel.Id}/surrender", null);
 
         response.StatusCode.Should().Be(HttpStatusCode.Forbidden);
     }

@@ -54,14 +54,26 @@ public sealed class DuelOpeningTests
         var quiz = CreatePublishedQuiz();
         var playerId = Guid.NewGuid();
         var duelInProgress = new DuelOpening().Open(quiz, Guid.NewGuid(), AtQuiz, [], [], OpenedAt);
+        var otherDuel = new DuelOpening().Open(quiz, Guid.NewGuid(), AtQuiz, [], [duelInProgress.Code], OpenedAt);
         new DuelOpening().JoinByCode(duelInProgress, quiz, playerId, AtQuiz, [], OpenedAt.AddMinutes(1));
-        var otherDuel = new DuelOpening().Open(quiz, Guid.NewGuid(), AtQuiz, [], [duelInProgress.Code],
-            OpenedAt.AddMinutes(2));
 
         var joining = () => new DuelOpening().JoinByCode(otherDuel, quiz, playerId, AtQuiz, [duelInProgress],
-            OpenedAt.AddMinutes(3));
+            OpenedAt.AddMinutes(1).AddSeconds(5));
 
         joining.Should().Throw<DomainException>();
+    }
+
+    [Fact]
+    public void Explorer_whose_duel_has_finished_can_open_a_new_one()
+    {
+        var quiz = CreatePublishedQuiz();
+        var creatorId = Guid.NewGuid();
+        var finishedDuel = new DuelOpening().Open(quiz, creatorId, AtQuiz, [], [], OpenedAt);
+        new DuelOpening().JoinByCode(finishedDuel, quiz, Guid.NewGuid(), AtQuiz, [], OpenedAt.AddMinutes(1));
+
+        var duel = new DuelOpening().Open(quiz, creatorId, AtQuiz, [finishedDuel], [], OpenedAt.AddMinutes(2));
+
+        duel.Status.Should().Be(DuelStatus.Open);
     }
 
     [Fact]

@@ -63,6 +63,44 @@ p {
   width: 100%;
 }
 
+.lobby .button,
 .state .button {
   text-decoration: none;
+}
+
+// ---- The round ----
+
+.round-result {
+  font-weight: 600;
+  text-align: center;
+}
+
+.answer-status {
+  align-items: center;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.received {
+  color: var(--color-success-text);
+  font-weight: 600;
+}
+
+.answer {
+  align-items: center;
+  margin: 0;
+}
+
+// Surrender sits at the bottom, apart from the answer.
+.surrender {
+  border-top: 1px solid var(--color-border);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding-top: var(--space-4);
+}
+
+.surrender .form-actions {
+  margin: 0;
 }

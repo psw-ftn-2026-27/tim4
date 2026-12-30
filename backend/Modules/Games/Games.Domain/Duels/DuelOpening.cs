@@ -30,13 +30,14 @@ public sealed class DuelOpening
 
         quiz.EnsureCanStart(position);
         EnsureHasNoUnfinishedDuel(playerDuels.Where(item => item.Id != duel.Id), now);
-        duel.Join(playerId, now);
+        duel.Join(playerId, quiz.Questions, now);
     }
 
-    // An expired open duel is not unfinished: nobody can join it any more (P5, P6).
+    // An expired open duel is not unfinished: nobody can join it any more (P5, P6). Neither is a duel whose
+    // last round has ended or in which a player surrendered (see Duel.IsFinished).
     private static void EnsureHasNoUnfinishedDuel(IEnumerable<Duel> playerDuels, DateTime now)
     {
-        if (playerDuels.Any(duel => duel.Status == DuelStatus.InProgress
+        if (playerDuels.Any(duel => (duel.Status == DuelStatus.InProgress && !duel.IsFinished(now))
                 || (duel.Status == DuelStatus.Open && !duel.IsExpired(now))))
         {
             throw new DomainException("Već imate duel koji nije završen.");

@@ -44,4 +44,18 @@ public sealed class DuelPlayingController : ControllerBase
         await _service.CancelAsync(id, User.GetUserId());
         return NoContent();
     }
+
+    [HttpPost("{id:guid}/answer")]
+    public async Task<ActionResult> Answer(Guid id, AnswerDuelDto dto)
+    {
+        await _service.AnswerAsync(id, User.GetUserId(), dto);
+        return NoContent();
+    }
+
+    [HttpPost("{id:guid}/surrender")]
+    public async Task<ActionResult> Surrender(Guid id)
+    {
+        await _service.SurrenderAsync(id, User.GetUserId());
+        return NoContent();
+    }
 }

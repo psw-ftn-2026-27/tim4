@@ -127,7 +127,6 @@ public static class GamesModuleExtensions
         services.AddScoped<IBadgeReadRepository, BadgeReadRepository>();
 
         services.AddScoped<IDuelRepository, DuelRepository>();
-        services.AddScoped<IDuelReadRepository, DuelReadRepository>();
         services.AddScoped<DuelOpening>();
         services.AddScoped<DuelPlayingService>();
         services.AddScoped<DuelPlayingQueries>();

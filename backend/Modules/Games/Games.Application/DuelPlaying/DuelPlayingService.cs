@@ -52,11 +52,32 @@ public sealed class DuelPlayingService
 
     public async Task CancelAsync(Guid duelId, Guid playerId)
     {
-        var duel = await _duels.GetByIdAsync(duelId)
-            ?? throw new NotFoundException("Duel ne postoji.");
+        var duel = await GetDuelAsync(duelId);
 
         duel.Cancel(playerId);
         await _unitOfWork.SaveChangesAsync();
+    }
+
+    public async Task AnswerAsync(Guid duelId, Guid playerId, AnswerDuelDto dto)
+    {
+        var duel = await GetDuelAsync(duelId);
+
+        duel.Answer(playerId, dto.SelectedOptions, DateTime.UtcNow);
+        await _unitOfWork.SaveChangesAsync();
+    }
+
+    public async Task SurrenderAsync(Guid duelId, Guid playerId)
+    {
+        var duel = await GetDuelAsync(duelId);
+
+        duel.Surrender(playerId, DateTime.UtcNow);
+        await _unitOfWork.SaveChangesAsync();
+    }
+
+    private async Task<Duel> GetDuelAsync(Guid duelId)
+    {
+        return await _duels.GetByIdAsync(duelId)
+            ?? throw new NotFoundException("Duel ne postoji.");
     }
 
     private async Task<Quiz> GetQuizAsync(Guid quizId)
