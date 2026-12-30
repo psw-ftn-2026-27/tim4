@@ -9,13 +9,6 @@ public sealed class Tour : AggregateRoot
     private const int MinimumDescriptionLengthForPublishing = 100;
     private const int MinimumKeyPointsForPublishing = 2;
 
-    // How long every place in a plan must stay open after the tourist arrives.
-    private static readonly TimeSpan PlannedStay = TimeSpan.FromMinutes(45);
-
-    // An author can enter any duration, so the way between two places is limited to a year; otherwise
-    // the arrival could pass the last date a DateTime can hold.
-    private const double MaximumMinutesOnTheWay = 365 * 24 * 60;
-
     private readonly List<TransportTime> _transportTimes = [];
     private readonly List<KeyPoint> _keyPoints = [];
 
@@ -194,6 +187,22 @@ public sealed class Tour : AggregateRoot
         GetKeyPoint(keyPointId).GetAlternative(alternativeId).ChangeAvailability(availability);
     }
 
+    // The place is a key point or an alternative. Its season and opening hours stay, so the author opens it
+    // again without entering them.
+    public void CloseTemporarily(Guid placeId)
+    {
+        var closed = AvailabilityOf(placeId).CloseTemporarily();
+        var alternative = FindAlternative(placeId);
+        if (alternative is null)
+        {
+            GetKeyPoint(placeId).ChangeAvailability(closed);
+        }
+        else
+        {
+            alternative.ChangeAvailability(closed);
+        }
+    }
+
     public void MarkAsSecondary(Guid keyPointId)
     {
         EnsureMarksCanChange();
@@ -298,62 +307,6 @@ public sealed class Tour : AggregateRoot
         ArchivedAt = null;
     }
 
-    // The tour adjusted to a departure: an available key point is kept, an unavailable one is replaced by
-    // its first available alternative or dropped.
-    public TourPlan PlanFor(Departure departure)
-    {
-        var transportTime = _transportTimes.SingleOrDefault(time => time.Transport == departure.Transport)
-            ?? throw new DomainException("Izaberite način kretanja za koji tura ima uneto trajanje.");
-
-        var minutesPerKm = MinutesPerKm(transportTime);
-        var stops = new List<PlannedStop>();
-        foreach (var keyPoint in _keyPoints)
-        {
-            var lastVisited = stops.LastOrDefault(stop => stop.IsVisited);
-            stops.Add(PlanStop(keyPoint, lastVisited, departure.Moment, minutesPerKm));
-        }
-
-        return new TourPlan(departure.Moment, departure.Transport, stops);
-    }
-
-    // The pace of the whole tour, over the straight lines between its key points.
-    private double MinutesPerKm(TransportTime transportTime)
-    {
-        var distanceInKm = _keyPoints
-            .Zip(_keyPoints.Skip(1), (from, to) => from.Location.DistanceInKm(to.Location))
-            .Sum();
-        return distanceInKm == 0 ? 0 : transportTime.Minutes / distanceInKm;
-    }
-
-    private static PlannedStop PlanStop(KeyPoint keyPoint, PlannedStop? lastVisited, DateTime departure, double minutesPerKm)
-    {
-        var arrival = ArrivalAt(keyPoint.Location, lastVisited, departure, minutesPerKm);
-        var reason = keyPoint.Availability.ReasonUnavailableFor(arrival, PlannedStay);
-        if (reason is null)
-        {
-            return new PlannedStop(keyPoint, arrival, arrival, PlannedStopOutcome.Kept, null, null);
-        }
-
-        foreach (var alternative in keyPoint.Alternatives)
-        {
-            // The way to the alternative takes its own time, so it is checked at its own arrival.
-            var alternativeArrival = ArrivalAt(alternative.Location, lastVisited, departure, minutesPerKm);
-            if (alternative.Availability.IsOpenFor(alternativeArrival, PlannedStay))
-            {
-                return new PlannedStop(keyPoint, alternativeArrival, arrival, PlannedStopOutcome.Replaced, alternative, reason);
-            }
-        }
-
-        return new PlannedStop(keyPoint, arrival, arrival, PlannedStopOutcome.Dropped, null, reason);
-    }
-
-    // The first visited place is reached at departure.
-    private static DateTime ArrivalAt(Location place, PlannedStop? lastVisited, DateTime departure, double minutesPerKm) =>
-        lastVisited is null
-            ? departure
-            : lastVisited.Arrival.AddMinutes(
-                Math.Min(lastVisited.VisitedLocation!.DistanceInKm(place) * minutesPerKm, MaximumMinutesOnTheWay));
-
     private void EnsureKeyPointsCanChange(double lengthInKm)
     {
         if (Status != TourStatus.Draft)
@@ -399,6 +352,24 @@ public sealed class Tour : AggregateRoot
             throw new DomainException("Postojeće alternative mogu se menjati samo dok je tura u pripremi.");
         }
     }
+
+    // A place is a key point or an alternative.
+    public bool HasPlace(Guid placeId) =>
+        _keyPoints.Any(keyPoint => keyPoint.Id == placeId) || FindAlternative(placeId) is not null;
+
+    public string NameOf(Guid placeId) =>
+        FindAlternative(placeId)?.Name ?? GetKeyPoint(placeId).Name;
+
+    public Location LocationOf(Guid placeId) =>
+        FindAlternative(placeId)?.Location ?? GetKeyPoint(placeId).Location;
+
+    public Availability AvailabilityOf(Guid placeId) =>
+        FindAlternative(placeId)?.Availability ?? GetKeyPoint(placeId).Availability;
+
+    private AlternativeKeyPoint? FindAlternative(Guid alternativeId) =>
+        _keyPoints
+            .SelectMany(keyPoint => keyPoint.Alternatives)
+            .SingleOrDefault(alternative => alternative.Id == alternativeId);
 
     public KeyPoint GetKeyPoint(Guid keyPointId) =>
         _keyPoints.SingleOrDefault(keyPoint => keyPoint.Id == keyPointId)

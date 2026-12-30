@@ -1,4 +1,9 @@
-<a class="back-link" [routerLink]="['/exploration/tours', id()]" [queryParams]="chosen()">← Tura</a>
+<a
+  class="back-link"
+  [routerLink]="['/exploration/tours', id()]"
+  [queryParams]="isLeavingNow() ? null : chosen()"
+  >← Tura</a
+>
 
 @if (tour.error()) {
   <div class="state state--error" role="alert">
@@ -16,7 +21,8 @@
     class="card"
     [transportTimes]="tour.value().transportTimes"
     [initial]="searched()"
-    [pending]="plan.isLoading()"
+    [leavingNow]="isLeavingNow()"
+    [pending]="plan.isLoading() || pending()"
     (planRequested)="showPlan($event)"
   />
 
@@ -30,7 +36,7 @@
     } @else {
       <div class="state state--error" role="alert">
         <strong>Plan nije učitan.</strong>
-        <button class="button" type="button" (click)="plan.reload()">Pokušaj ponovo</button>
+        <button class="button" type="button" (click)="requestAgain()">Pokušaj ponovo</button>
       </div>
     }
   } @else if (plan.hasValue()) {
@@ -43,6 +49,33 @@
           }
         </p>
       </header>
+    }
+
+    @if (reports().length > 0) {
+      <div class="card warning" role="alert">
+        <h3>⚠ Neka mesta iz plana su možda zatvorena</h3>
+        <ul class="reports">
+          @for (report of reports(); track report.placeId) {
+            <li>
+              <strong>{{ report.placeName }}</strong
+              >: drugi turista je prijavio da je zatvoreno, {{ formatDateTime(report.reportedAt) }}.
+            </li>
+          }
+        </ul>
+        <div class="form-actions">
+          <button
+            class="button"
+            type="button"
+            [disabled]="pending()"
+            (click)="acceptReports(reports())"
+          >
+            Prihvati izmenu plana
+          </button>
+          <button class="button" type="button" [disabled]="pending()" (click)="keepPlan()">
+            Nastavi po starom
+          </button>
+        </div>
+      </div>
     }
 
     @if (plan.value().details; as details) {
@@ -103,9 +136,50 @@
             </ul>
           }
           <p class="meta">
-            {{ hasPath() ? 'Turu i dalje možete da pokrenete.' : 'Izaberite drugi termin.' }}
+            @if (hasPath()) {
+              Turu i dalje možete da pokrenete.
+            } @else if (isLeavingNow()) {
+              Turu možete da pokrenete kada su dostupne bar dve tačke.
+            } @else {
+              Izaberite drugi termin.
+            }
           </p>
         </div>
+      }
+
+      @if (isLeavingNow() && hasPath()) {
+        @if (tour.value().isInProgress) {
+          <p class="notice notice--muted">
+            Ova tura vam je već u toku. <a routerLink="/exploration/active">Nastavite obilazak</a>.
+          </p>
+        } @else if (position.error()) {
+          <div class="state state--error" role="alert">
+            <strong>Pozicija nije učitana.</strong>
+            <button class="button" type="button" (click)="position.reload()">Pokušaj ponovo</button>
+          </div>
+        } @else if (position.hasValue()) {
+          @if (position.value(); as saved) {
+            <div class="start">
+              <button
+                class="button button--primary"
+                type="button"
+                [disabled]="pending()"
+                (click)="startTour(saved)"
+              >
+                Kreni po ovom planu
+              </button>
+              @if (startError(); as message) {
+                <p class="error" role="alert">⚠ {{ message }}</p>
+              }
+            </div>
+          } @else {
+            <p class="notice notice--muted">
+              📍 Pozicija nije postavljena.
+              <a [routerLink]="['/exploration/tours', id()]">Postavite je na stranici ture</a>, pa
+              pokrenite turu.
+            </p>
+          }
+        }
       }
 
       <section aria-labelledby="stops-title">

@@ -175,6 +175,23 @@ public class NarrationListeningTests
     }
 
     [Fact]
+    public void Key_point_the_plan_replaces_has_no_story_to_hear_at_its_alternative()
+    {
+        var now = new DateTimeOffset(2026, 7, 4, 10, 0, 0, TimeSpan.Zero);
+        var plan = new ExecutionPlan(TransportMode.Walking, now.DateTime,
+        [
+            new ExecutionStop(_firstKeyPointId, Guid.NewGuid(), PlannedStopOutcome.Replaced, UnavailabilityReason.OutOfSeason, now.DateTime),
+            new ExecutionStop(_lastKeyPointId, null, PlannedStopOutcome.Kept, null, now.DateTime.AddHours(1))
+        ]);
+        var execution = new TourExecution(_tour.Id, Guid.NewGuid(), new Location(45.25, 19.85), plan, [], now);
+        execution.ReachKeyPoint(_firstKeyPointId, null, false, now.UtcDateTime);
+
+        var status = _listening.StatusOf(execution, StoryWithActiveTake(_firstKeyPointId), _firstKeyPointId);
+
+        status.Should().Be(NarrationStatus.NoStory);
+    }
+
+    [Fact]
     public void Story_of_a_key_point_that_is_not_reached_is_unreached()
     {
         var execution = SessionWithFirstKeyPointReached();

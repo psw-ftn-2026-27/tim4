@@ -23,6 +23,10 @@ public sealed class TourExecution : AggregateRoot
     // Sessions stored before an abandoned session could be resumed have no pauses in their row, and
     // loading such a session leaves this field null. Every member below treats null as an empty list.
     private List<TourPause>? _pauses = [];
+    // Sessions stored before plans existed have no closed places and no declined changes in their row, and
+    // loading such a session leaves these fields null. Every member below treats null as an empty list.
+    private List<ClosedPlace>? _closedPlaces = [];
+    private List<DeclinedChange>? _declinedChanges = [];
 
     public Guid TourId { get; private set; }
     public Guid TouristId { get; private set; }
@@ -45,6 +49,11 @@ public sealed class TourExecution : AggregateRoot
     public IReadOnlyList<WalkedPosition> WalkedPositions => _walkedPositions ?? [];
     // One per resumption, in the order they happened.
     public IReadOnlyList<TourPause> Pauses => _pauses ?? [];
+    // Null for a session started before plans existed; such a session walks in tour order.
+    public ExecutionPlan? Plan { get; private set; }
+    // The places that never return to the plan of this session, in the order they were recorded.
+    public IReadOnlyList<ClosedPlace> ClosedPlaces => _closedPlaces ?? [];
+    public IReadOnlyList<DeclinedChange> DeclinedChanges => _declinedChanges ?? [];
     // Changes with every change of the session, so that of two requests that loaded the same session,
     // the second save fails instead of overwriting the first one's change.
     public Guid Version { get; private set; }
@@ -71,6 +80,16 @@ public sealed class TourExecution : AggregateRoot
         Version = Guid.NewGuid();
     }
 
+    // closedPlaceIds are the places reported by other tourists that this one left out of the plan. now has the
+    // tourist's offset.
+    public TourExecution(Guid tourId, Guid touristId, Location startLocation, ExecutionPlan plan,
+        IReadOnlyCollection<Guid> closedPlaceIds, DateTimeOffset now)
+        : this(tourId, touristId, startLocation, now.UtcDateTime)
+    {
+        Plan = plan;
+        AddClosedPlaces(closedPlaceIds, false, now);
+    }
+
     public void Continue(DateTime now)
     {
         if (Status != TourExecutionStatus.InProgress)
@@ -93,8 +112,9 @@ public sealed class TourExecution : AggregateRoot
         Version = Guid.NewGuid();
     }
 
-    // Reaching the last key point of the tour completes the session. wasChallengeSolvedWhenReached is
-    // null for a key point without a challenge.
+    // Reaching the last stop of the plan completes the session. isLast tells the same for a session without a
+    // plan, which does not know the tour. wasChallengeSolvedWhenReached is null for a key point without a
+    // challenge. A replaced key point is reached at its alternative.
     public void ReachKeyPoint(Guid keyPointId, bool? wasChallengeSolvedWhenReached, bool isLast, DateTime now)
     {
         EnsureInProgress();
@@ -102,15 +122,102 @@ public sealed class TourExecution : AggregateRoot
         {
             throw new DomainException("Ova ključna tačka je već dostignuta.");
         }
+        if (Plan is not null && RemainingStops().FirstOrDefault()?.KeyPointId != keyPointId)
+        {
+            throw new DomainException("Ova ključna tačka nije sledeća u planu.");
+        }
 
         _reachedKeyPoints.Add(new ReachedKeyPoint(keyPointId, now, wasChallengeSolvedWhenReached));
-        if (isLast)
+        if (Plan is null ? isLast : RemainingStops().Count == 0)
         {
             Status = TourExecutionStatus.Completed;
             CompletedAt = now;
         }
         Version = Guid.NewGuid();
     }
+
+    // The tourist found the next place of the plan closed, so the rest of the plan changes at once. now has
+    // the tourist's offset.
+    public void ReportClosed(Guid placeId, ExecutionPlan newPlan, DateTimeOffset now)
+    {
+        EnsurePlanCanChange();
+        if (RemainingStops().FirstOrDefault()?.PlaceId != placeId)
+        {
+            throw new DomainException("Kao zatvoreno možete da prijavite samo sledeće mesto u planu.");
+        }
+
+        AddClosedPlaces([placeId], true, now);
+        ChangePlan(newPlan, now);
+    }
+
+    // The tourist agreed to change the rest of the plan. reportedPlaceIds are the places accepted from other
+    // tourists' reports; a change by the author closes no place, because the new plan already follows it.
+    public void AcceptPlanChange(IReadOnlyCollection<Guid> reportedPlaceIds, ExecutionPlan newPlan, DateTimeOffset now)
+    {
+        EnsurePlanCanChange();
+
+        AddClosedPlaces(reportedPlaceIds, false, now);
+        ChangePlan(newPlan, now);
+    }
+
+    // The tourist goes on by the same plan and is not warned about the same changes again.
+    public void KeepPlan(IReadOnlyCollection<PlanWarning> declined, DateTimeOffset now)
+    {
+        EnsurePlanCanChange();
+
+        _declinedChanges ??= [];
+        _declinedChanges.AddRange(declined.Select(warning => new DeclinedChange(warning.PlaceId, warning.Cause, now)));
+        LastActivityAt = now.UtcDateTime;
+        Version = Guid.NewGuid();
+    }
+
+    public ExecutionPlan GetPlan() =>
+        Plan ?? throw new DomainException("Ovu turu ste pokrenuli bez plana obilaska, pa plan ne može da se menja.");
+
+    // The unreached places of the plan, in order; empty for a session without a plan.
+    public IReadOnlyList<ExecutionStop> RemainingStops() =>
+        Plan is null ? [] : Plan.Stops.Where(stop => stop.IsVisited && !HasReached(stop.KeyPointId)).ToList();
+
+    // How long the rest of the path takes by the plan, from the last reached stop or from the moment the
+    // plan was made.
+    public TimeSpan RemainingDuration()
+    {
+        var plan = GetPlan();
+        var remaining = RemainingStops();
+        if (remaining.Count == 0)
+        {
+            return TimeSpan.Zero;
+        }
+
+        var passedUntil = plan.Stops
+            .Where(stop => HasReached(stop.KeyPointId))
+            .Select(stop => stop.Arrival)
+            .Append(plan.PlannedAt)
+            .Max();
+        return remaining[^1].Arrival - passedUntil;
+    }
+
+    // The place the tourist visits for a key point: its alternative when the plan replaces it.
+    public Guid PlaceIdOf(Guid keyPointId) =>
+        Plan?.Stops.SingleOrDefault(stop => stop.KeyPointId == keyPointId)?.PlaceId ?? keyPointId;
+
+    // False for a key point the plan dropped or replaced by an alternative.
+    public bool Visits(Guid keyPointId) =>
+        Plan is null || Plan.Stops.Any(stop => stop.KeyPointId == keyPointId && stop.Outcome == PlannedStopOutcome.Kept);
+
+    // The last stop of a plan ends the tour, so its story needs no solved challenge. The challenge belongs to
+    // the key point itself, so it does not lock the story of the alternative that replaces it.
+    public bool AsksForChallengeAt(Guid keyPointId) =>
+        Visits(keyPointId) && !IsLastInPlan(keyPointId);
+
+    private bool IsLastInPlan(Guid keyPointId) =>
+        Plan?.Stops.LastOrDefault(stop => stop.IsVisited)?.KeyPointId == keyPointId;
+
+    // A report is valid for one day, so declining it is too: a report made on a later day is a new one. A
+    // declined change by the author stays declined for the whole session, also when the plan changes.
+    public bool HasDeclined(Guid placeId, PlanChangeCause cause, DateTimeOffset now) =>
+        DeclinedChanges.Any(declined => declined.PlaceId == placeId && declined.Cause == cause
+            && (cause == PlanChangeCause.AuthorChange || declined.DeclinedAt.ToOffset(now.Offset).Date == now.Date));
 
     // The key points reached so far stay recorded in the abandoned session.
     public void Abandon(DateTime now)
@@ -232,9 +339,15 @@ public sealed class TourExecution : AggregateRoot
     public bool HasUnlocked(Guid keyPointId) =>
         UnlockedKeyPoints.Any(unlocked => unlocked.KeyPointId == keyPointId);
 
-    // The first key point of the tour, in tour order, that this session has not reached yet.
+    // The first unreached key point of the plan. Without a plan it is the first unreached one of the given
+    // key points of the tour, which are in tour order.
     public Guid NextKeyPointId(IReadOnlyList<Guid> keyPointIds)
     {
+        if (Plan is not null)
+        {
+            return RemainingStops().FirstOrDefault()?.KeyPointId
+                ?? throw new DomainException("Dostigli ste sve tačke iz plana.");
+        }
         if (keyPointIds.Count == 0)
         {
             throw new DomainException("Tura nema ključnih tačaka.");
@@ -290,6 +403,45 @@ public sealed class TourExecution : AggregateRoot
         {
             parts.Add(part);
         }
+    }
+
+    private void AddClosedPlaces(IReadOnlyCollection<Guid> placeIds, bool isReportedByTourist, DateTimeOffset now)
+    {
+        _closedPlaces ??= [];
+        _closedPlaces.AddRange(placeIds.Select(placeId => new ClosedPlace(placeId, now, isReportedByTourist)));
+    }
+
+    // Without remaining places the session ends: completed when at least one was reached, otherwise abandoned.
+    private void ChangePlan(ExecutionPlan newPlan, DateTimeOffset now)
+    {
+        Plan = newPlan;
+        if (RemainingStops().Count == 0)
+        {
+            Finish(now.UtcDateTime);
+        }
+        LastActivityAt = now.UtcDateTime;
+        Version = Guid.NewGuid();
+    }
+
+    private void Finish(DateTime now)
+    {
+        if (ReachedKeyPointCount > 0)
+        {
+            Status = TourExecutionStatus.Completed;
+            CompletedAt = now;
+        }
+        else
+        {
+            Status = TourExecutionStatus.Abandoned;
+            AbandonedAt = now;
+        }
+    }
+
+    private void EnsurePlanCanChange()
+    {
+        EnsureInProgress();
+        // Throws for a session without a plan.
+        GetPlan();
     }
 
     private void EnsureInProgress()

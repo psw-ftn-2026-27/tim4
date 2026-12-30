@@ -3,7 +3,7 @@ import { Component, computed, inject, input, signal } from '@angular/core';
 import { FormField, form, required, validate } from '@angular/forms/signals';
 import { RouterLink } from '@angular/router';
 import { serverMessage } from '../../../../shared/util/server-message';
-import { KeyPointDto, TourDto, TourPricingType } from '../../api/exploration-api-types';
+import { AuthoredTourDto, KeyPointDto, TourPricingType } from '../../api/exploration-api-types';
 import { EditorSteps, readiness } from '../editor-steps/editor-steps';
 import { TourAuthoring } from '../tour-authoring';
 
@@ -21,12 +21,12 @@ export class TourPublish {
   // The tour ID from the route mine/:id/publish.
   readonly id = input.required<string>();
 
-  protected readonly tours = httpResource<TourDto[]>(() => '/api/exploration/tours/mine');
+  protected readonly tours = httpResource<AuthoredTourDto[]>(() => '/api/exploration/tours/mine');
   protected readonly keyPoints = httpResource<KeyPointDto[]>(
     () => `/api/exploration/tours/mine/${this.id()}/key-points`,
   );
   protected readonly tour = computed(
-    () => (this.tours.value() ?? []).find((tour) => tour.id === this.id()) ?? null,
+    () => (this.tours.value() ?? []).find((item) => item.tour.id === this.id())?.tour ?? null,
   );
   protected readonly keyPointCount = computed(() =>
     this.keyPoints.hasValue() ? this.keyPoints.value().length : null,

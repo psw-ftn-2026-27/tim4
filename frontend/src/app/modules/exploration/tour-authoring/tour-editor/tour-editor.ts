@@ -2,7 +2,7 @@ import { httpResource } from '@angular/common/http';
 import { Component, computed, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { formatKm, formatMinutes } from '../../../../shared/util/format';
-import { TourDto } from '../../api/exploration-api-types';
+import { AuthoredTourDto } from '../../api/exploration-api-types';
 import {
   difficultyBadges,
   difficultyLabels,
@@ -23,9 +23,9 @@ export class TourEditor {
   // The tour ID from the route mine/:id.
   readonly id = input.required<string>();
 
-  protected readonly tours = httpResource<TourDto[]>(() => '/api/exploration/tours/mine');
+  protected readonly tours = httpResource<AuthoredTourDto[]>(() => '/api/exploration/tours/mine');
   protected readonly tour = computed(
-    () => (this.tours.value() ?? []).find((tour) => tour.id === this.id()) ?? null,
+    () => (this.tours.value() ?? []).find((item) => item.tour.id === this.id())?.tour ?? null,
   );
 
   protected readonly difficultyLabels = difficultyLabels;

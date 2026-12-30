@@ -1,7 +1,6 @@
 using System.Net;
 using System.Net.Http.Json;
 using Exploration.Application.TourAuthoring;
-using Exploration.Application.Tours;
 using Exploration.Domain.TourExecutions;
 using Exploration.Tests.Integration.Seeds;
 using FluentAssertions;
@@ -19,11 +18,22 @@ public class TourAuthoringQueryTests : BaseIntegrationTest
     {
         var client = Factory.CreateClientFor(WellKnownUsers.Explorer, "explorer");
 
-        var tours = await client.GetFromJsonAsync<List<TourDto>>("/api/exploration/tours/mine", JsonOptions);
+        var tours = await client.GetFromJsonAsync<List<AuthoredTourDto>>("/api/exploration/tours/mine", JsonOptions);
 
         tours.Should().HaveCount(TourSeed.All.Count(tour => tour.AuthorId == WellKnownUsers.Explorer));
-        tours.Should().OnlyContain(tour => tour.AuthorId == WellKnownUsers.Explorer);
-        tours.Should().NotContain(tour => tour.Id == TourSeed.SecondExplorersTrail.Id);
+        tours.Should().OnlyContain(tour => tour.Tour.AuthorId == WellKnownUsers.Explorer);
+        tours.Should().NotContain(tour => tour.Tour.Id == TourSeed.SecondExplorersTrail.Id);
+    }
+
+    [Fact]
+    public async Task Author_sees_which_of_their_tours_have_a_place_reported_as_closed()
+    {
+        var client = Factory.CreateClientFor(WellKnownUsers.SecondExplorer, "explorer");
+
+        var tours = await client.GetFromJsonAsync<List<AuthoredTourDto>>("/api/exploration/tours/mine", JsonOptions);
+
+        tours!.Where(tour => tour.HasReportedPlaces).Should().ContainSingle()
+            .Which.Tour.Id.Should().Be(TourSeed.PublishedKarlovciWithAlternative.Id);
     }
 
     [Fact]

@@ -1,0 +1,20 @@
+<h2>✓ Plan je izmenjen</h2>
+@if (changes().length > 0) {
+  <ul>
+    @for (change of changes(); track $index) {
+      <li>{{ change }}</li>
+    }
+  </ul>
+} @else {
+  <p>Mesta u planu su ostala ista, a dolasci su procenjeni ponovo.</p>
+}
+<p>
+  Preostalo: <strong>{{ formatKm(remainingKm()) }}</strong> vazdušnom linijom, oko
+  <strong>{{ formatMinutes(plan().remainingMinutes) }}</strong>
+</p>
+<p>
+  <span [class]="ratingBadges[plan().rating]">{{ ratingLabels[plan().rating] }}</span>
+</p>
+<div class="form-actions">
+  <button class="button" type="button" (click)="dismissed.emit()">Zatvori</button>
+</div>

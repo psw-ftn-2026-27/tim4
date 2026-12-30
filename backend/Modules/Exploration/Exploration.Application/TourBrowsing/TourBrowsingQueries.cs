@@ -1,5 +1,6 @@
 using Exploration.Application.TourExecutions;
 using Exploration.Application.Tours;
+using Exploration.Domain.TourExecutions;
 using Exploration.Domain.Tours;
 using Payment.Contracts;
 using Shared.Domain;
@@ -12,14 +13,16 @@ public sealed class TourBrowsingQueries
     private readonly ITourReadRepository _tourReadRepository;
     private readonly ITourRepository _tourRepository;
     private readonly ITourExecutionReadRepository _executionReadRepository;
+    private readonly PathPlanning _pathPlanning;
     private readonly IPaymentApi _paymentApi;
 
     public TourBrowsingQueries(ITourReadRepository tourReadRepository, ITourRepository tourRepository,
-        ITourExecutionReadRepository executionReadRepository, IPaymentApi paymentApi)
+        ITourExecutionReadRepository executionReadRepository, PathPlanning pathPlanning, IPaymentApi paymentApi)
     {
         _tourReadRepository = tourReadRepository;
         _tourRepository = tourRepository;
         _executionReadRepository = executionReadRepository;
+        _pathPlanning = pathPlanning;
         _paymentApi = paymentApi;
     }
 
@@ -92,13 +95,13 @@ public sealed class TourBrowsingQueries
         return SortByPriceDiscountOrRating(matching, search.Sort);
     }
 
-    // The tour rates its story exactly as in its plan, so the aggregates are loaded; nothing is saved.
+    // The story is rated exactly as in the plan of the tour, so the aggregates are loaded; nothing is saved.
     // Tours that cannot be toured at that departure are left out.
     private async Task<List<PublishedTourDto>> WithStoryRatingsAsync(List<PublishedTourDto> tours,
         Departure departure, Guid viewerId)
     {
         var aggregates = await _tourRepository.GetByIdsAsync(tours.Select(tour => tour.Tour.Id).ToList());
-        var plans = aggregates.ToDictionary(tour => tour.Id, tour => tour.PlanFor(departure));
+        var plans = aggregates.ToDictionary(tour => tour.Id, tour => _pathPlanning.PlanFor(tour, departure, []));
         return tours
             .Where(tour => plans[tour.Tour.Id].CanBeToured)
             .Select(tour => tour with

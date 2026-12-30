@@ -41,6 +41,13 @@ public sealed class AvailabilityAuthoringController : ControllerBase
         return NoContent();
     }
 
+    [HttpPost("{tourId:guid}/places/{placeId:guid}/close-temporarily")]
+    public async Task<ActionResult> CloseTemporarily(Guid tourId, Guid placeId)
+    {
+        await _availabilityService.CloseTemporarilyAsync(tourId, placeId, User.GetUserId());
+        return NoContent();
+    }
+
     [HttpPost("{tourId:guid}/key-points/{keyPointId:guid}/mark-as-secondary")]
     public async Task<ActionResult> MarkAsSecondary(Guid tourId, Guid keyPointId)
     {

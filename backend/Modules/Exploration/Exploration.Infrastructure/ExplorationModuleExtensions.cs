@@ -15,6 +15,7 @@ using Exploration.Application.TourBrowsing;
 using Exploration.Application.TourExecutions;
 using Exploration.Application.TourPlanning;
 using Exploration.Application.TourPreferences;
+using Exploration.Application.TourReplanning;
 using Exploration.Application.Tours;
 using Exploration.Contracts;
 using Exploration.Domain.KeyPointNarrations;
@@ -50,6 +51,7 @@ public static class ExplorationModuleExtensions
         services.AddScoped<ILocationSearchRecordRepository, LocationSearchRecordRepository>();
         services.AddScoped<ITourExecutionRepository, TourExecutionRepository>();
         services.AddScoped<ITourExecutionReadRepository, TourExecutionReadRepository>();
+        services.AddScoped<PathPlanning>();
         services.AddScoped<TourStarting>();
         services.AddScoped<TourResuming>();
         services.AddScoped<TourWalking>();
@@ -85,6 +87,7 @@ public static class ExplorationModuleExtensions
         services.AddScoped<LocationSearchesService>();
         services.AddScoped<TourExecutionsService>();
         services.AddScoped<TourExecutionsQueries>();
+        services.AddScoped<TourReplanningService>();
         services.AddScoped<NarrationAuthoringService>();
         services.AddScoped<NarrationAuthoringQueries>();
         services.AddScoped<NarrationAudioQueries>();

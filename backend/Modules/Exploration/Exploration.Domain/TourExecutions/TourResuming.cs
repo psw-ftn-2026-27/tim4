@@ -47,6 +47,11 @@ public sealed class TourResuming
         {
             return "Možete da nastavite samo poslednju izvedbu ove ture.";
         }
+        // Such a session was abandoned because every place left in its plan was closed.
+        if (execution.Plan is not null && execution.RemainingStops().Count == 0)
+        {
+            return "Ova tura nema više mesta koja možete da obiđete, pa ne može da se nastavi.";
+        }
         if (now - execution.LastActivityAt > ResumableFor)
         {
             return "Turu možete da nastavite najviše 7 dana od poslednje aktivnosti.";

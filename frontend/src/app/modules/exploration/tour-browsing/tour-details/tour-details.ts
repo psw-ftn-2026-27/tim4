@@ -1,6 +1,6 @@
 import { httpResource } from '@angular/common/http';
 import { Component, computed, inject, input, signal } from '@angular/core';
-import { Router, RouterLink } from '@angular/router';
+import { RouterLink } from '@angular/router';
 import { Auth } from '../../../../core/auth/auth';
 import { CoordinatesDto } from '../../../../shared/api/coordinates-dto';
 import { LocationMap, MapCoordinates, MapLocation } from '../../../../shared/map/location-map';
@@ -32,7 +32,6 @@ import {
 })
 export class TourDetails {
   private readonly auth = inject(Auth);
-  private readonly router = inject(Router);
   private readonly positionSimulation = inject(PositionSimulation);
   private readonly tourBrowsing = inject(TourBrowsing);
 
@@ -96,7 +95,6 @@ export class TourDetails {
   protected readonly added = signal(false);
   protected readonly error = signal<string | null>(null);
   protected readonly positionError = signal<string | null>(null);
-  protected readonly startError = signal<string | null>(null);
 
   // Only a signed-in explorer who is not the author and has not bought the tour may add it.
   protected readonly canAddToCart = computed(() => {
@@ -192,28 +190,6 @@ export class TourDetails {
       this.position.reload();
     } catch (failure) {
       this.positionError.set(serverMessage(failure, 'Poziciju nije moguće sačuvati.'));
-    } finally {
-      this.pending.set(false);
-    }
-  }
-
-  // Sends the last saved position with the command; without one the button is disabled.
-  protected async startTour(tourId: string): Promise<void> {
-    const position = this.savedPosition();
-    if (position === null || this.pending()) {
-      return;
-    }
-    this.pending.set(true);
-    this.startError.set(null);
-    try {
-      await this.tourBrowsing.startTour({
-        tourId,
-        latitude: position.latitude,
-        longitude: position.longitude,
-      });
-      await this.router.navigate(['/exploration/active']);
-    } catch (failure) {
-      this.startError.set(serverMessage(failure, 'Turu nije moguće pokrenuti.'));
     } finally {
       this.pending.set(false);
     }

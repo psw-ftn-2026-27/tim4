@@ -60,6 +60,9 @@
           </h2>
           <p class="row__facts">
             <span [class]="status[tour.status].badge">{{ status[tour.status].label }}</span>
+            @if (reportedTourIds().has(tour.id)) {
+              <span class="badge badge--failed">⚠ Prijavljeno zatvoreno</span>
+            }
             <span [class]="difficultyBadges[tour.difficulty]">{{
               difficultyLabels[tour.difficulty]
             }}</span>

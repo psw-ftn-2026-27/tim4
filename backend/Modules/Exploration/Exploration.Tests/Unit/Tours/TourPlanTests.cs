@@ -1,4 +1,5 @@
 using System.Globalization;
+using Exploration.Domain.TourExecutions;
 using Exploration.Domain.Tours;
 using FluentAssertions;
 using Shared.Domain.Exceptions;
@@ -33,7 +34,7 @@ public class TourPlanTests
             ],
             false));
 
-        var plan = tour.PlanFor(On(arrival, TransportMode.Walking));
+        var plan = new PathPlanning().PlanFor(tour, On(arrival, TransportMode.Walking), []);
 
         plan.Stops[0].Reason.Should().Be(expected);
         plan.Stops[0].IsVisited.Should().Be(expected is null);
@@ -49,7 +50,7 @@ public class TourPlanTests
         tour.ChangeAvailability(tour.KeyPoints[index].Id, new Availability(
             [], [new OpeningHours(DayOfWeek.Saturday, TimeOnly.Parse(opening, CultureInfo.InvariantCulture), new TimeOnly(17, 0))], false));
 
-        var plan = tour.PlanFor(SaturdayAtTen);
+        var plan = new PathPlanning().PlanFor(tour, SaturdayAtTen, []);
 
         plan.Stops[index].Outcome.Should().Be(PlannedStopOutcome.Kept, "arrival {0:O}", plan.Stops[index].Arrival);
     }
@@ -67,7 +68,7 @@ public class TourPlanTests
         tour.ChangeAlternativeAvailability(closed.Id, closed.Alternatives[0].Id,
             new Availability([], [new OpeningHours(DayOfWeek.Saturday, new TimeOnly(9, 0), new TimeOnly(12, 15))], false));
 
-        var plan = tour.PlanFor(SaturdayAtTen);
+        var plan = new PathPlanning().PlanFor(tour, SaturdayAtTen, []);
 
         plan.Stops.Select(stop => stop.Outcome).Should().Equal(PlannedStopOutcome.Kept, PlannedStopOutcome.Replaced, PlannedStopOutcome.Kept);
         plan.Stops[1].Alternative!.Name.Should().Be("Park");
@@ -86,7 +87,7 @@ public class TourPlanTests
     {
         var tour = CreateTour(closed, hasAlternative);
 
-        var plan = tour.PlanFor(SaturdayAtTen);
+        var plan = new PathPlanning().PlanFor(tour, SaturdayAtTen, []);
 
         plan.Stops.Select(stop => stop.Arrival.AddSeconds(30).ToString("HH:mm", CultureInfo.InvariantCulture)).Should().Equal(arrivals);
         plan.Duration.Should().BeCloseTo(TimeSpan.FromMinutes(minutes), TimeSpan.FromSeconds(1));
@@ -103,7 +104,7 @@ public class TourPlanTests
     {
         var tour = CreateTour(closed, hasAlternative);
 
-        var plan = tour.PlanFor(SaturdayAtTen);
+        var plan = new PathPlanning().PlanFor(tour, SaturdayAtTen, []);
 
         plan.Rating.Should().Be(rating);
         plan.MissingEssentialKeyPoints.Select(keyPoint => keyPoint.Name).Should().Equal(missing);
@@ -116,7 +117,7 @@ public class TourPlanTests
     {
         var tour = CreateTour(closed, false);
 
-        var plan = tour.PlanFor(SaturdayAtTen);
+        var plan = new PathPlanning().PlanFor(tour, SaturdayAtTen, []);
 
         plan.CanBeToured.Should().Be(expected);
     }
@@ -126,7 +127,7 @@ public class TourPlanTests
     {
         var tour = CreateTour([], false);
 
-        var planning = () => tour.PlanFor(On("2026-07-04T10:00", TransportMode.Car));
+        var planning = () => new PathPlanning().PlanFor(tour, On("2026-07-04T10:00", TransportMode.Car), []);
 
         planning.Should().Throw<DomainException>();
     }
@@ -143,7 +144,7 @@ public class TourPlanTests
         tour.ChangeAvailability(tour.KeyPoints[1].Id, Closed);
         tour.AddAlternative(tour.KeyPoints[1].Id, "Daleko", new Location(-45, -160), "Priča.");
 
-        var plan = tour.PlanFor(On("2026-07-04T10:00", TransportMode.Car));
+        var plan = new PathPlanning().PlanFor(tour, On("2026-07-04T10:00", TransportMode.Car), []);
 
         plan.Stops[1].Outcome.Should().Be(PlannedStopOutcome.Replaced);
     }

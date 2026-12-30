@@ -21,16 +21,18 @@ public sealed record TourPlan(
     // With fewer places there is no path between them, so there is nothing to tour.
     public bool CanBeToured => Stops.Count(stop => stop.IsVisited) >= MinimumVisitedStops;
 
-    public StoryRating Rating
-    {
-        get
-        {
-            if (MissingEssentialKeyPoints.Count > 0 || !CanBeToured)
-            {
-                return StoryRating.Incomplete;
-            }
+    public StoryRating Rating => Rate(
+        Stops.Count(stop => stop.IsVisited),
+        Stops.Where(stop => !stop.IsVisited).Select(stop => stop.KeyPoint).ToList());
 
-            return Stops.All(stop => stop.IsVisited) ? StoryRating.Complete : StoryRating.Shortened;
+    // The plan of a session in progress is rated by the same rule.
+    public static StoryRating Rate(int visitedCount, IReadOnlyCollection<KeyPoint> dropped)
+    {
+        if (visitedCount < MinimumVisitedStops || dropped.Any(keyPoint => !keyPoint.IsSecondary))
+        {
+            return StoryRating.Incomplete;
         }
+
+        return dropped.Count == 0 ? StoryRating.Complete : StoryRating.Shortened;
     }
 }

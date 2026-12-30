@@ -44,7 +44,20 @@ public class AvailabilityAuthoringQueryTests : BaseIntegrationTest
         response.StatusCode.Should().Be(HttpStatusCode.OK);
         var shown = (await response.Content.ReadFromJsonAsync<List<KeyPointAvailabilityDto>>(JsonOptions))!;
         shown.Should().BeEquivalentTo(tour.KeyPoints.Select(point =>
-            new KeyPointAvailabilityDto(point.Id, point.Name, false, new AvailabilityDto([], [], false), [])));
+            new KeyPointAvailabilityDto(point.Id, point.Name, false, new AvailabilityDto([], [], false), [], 0, null)));
+    }
+
+    [Fact]
+    public async Task Author_sees_how_many_times_a_place_was_reported_as_closed_and_when_it_was_last()
+    {
+        var client = Factory.CreateClientFor(WellKnownUsers.SecondExplorer, "explorer");
+        var tour = TourSeed.PublishedKarlovciWithAlternative;
+        var report = TourExecutionSeed.KarlovciWithSecondKeyPointReported.ClosedPlaces[0];
+
+        var shown = await client.GetFromJsonAsync<List<KeyPointAvailabilityDto>>($"/api/exploration/tours/mine/{tour.Id}/availability", JsonOptions);
+
+        shown!.Select(point => point.ReportCount).Should().Equal(0, 1, 0);
+        shown![1].LastReportedAt.Should().BeCloseTo(report.RecordedAt, TimeSpan.FromMilliseconds(1));
     }
 
     [Fact]

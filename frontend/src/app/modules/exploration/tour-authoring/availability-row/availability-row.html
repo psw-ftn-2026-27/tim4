@@ -33,6 +33,22 @@
       >
     }
   </p>
+  @if (reportsText(); as text) {
+    <p class="reports">⚠ {{ text }}</p>
+    <p class="actions">
+      <button
+        class="button"
+        type="button"
+        [disabled]="disabled()"
+        (click)="closeTemporarily.emit()"
+      >
+        Zatvori do daljnjeg
+      </button>
+    </p>
+  }
+  @if (closeError(); as message) {
+    <p class="error" role="alert">⚠ {{ message }}</p>
+  }
 </div>
 
 <!-- The headings and the hours beside the bars say the same in words, so a screen reader skips the

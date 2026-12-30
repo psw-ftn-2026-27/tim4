@@ -17,7 +17,7 @@ import {
   ChallengeKind,
   ChallengeSuggestionDto,
   KeyPointDto,
-  TourDto,
+  AuthoredTourDto,
 } from '../../api/exploration-api-types';
 import { TourAuthoring } from '../tour-authoring';
 
@@ -63,13 +63,13 @@ export class TourKeyPoints {
       : null;
   });
 
-  protected readonly tours = httpResource<TourDto[]>(() => '/api/exploration/tours/mine');
+  protected readonly tours = httpResource<AuthoredTourDto[]>(() => '/api/exploration/tours/mine');
   protected readonly keyPoints = httpResource<KeyPointDto[]>(
     () => `/api/exploration/tours/mine/${this.id()}/key-points`,
   );
 
   protected readonly tour = computed(
-    () => (this.tours.value() ?? []).find((tour) => tour.id === this.id()) ?? null,
+    () => (this.tours.value() ?? []).find((item) => item.tour.id === this.id())?.tour ?? null,
   );
   protected readonly keyPointCount = computed(() =>
     this.keyPoints.hasValue() ? this.keyPoints.value().length : null,

@@ -4,7 +4,7 @@ import { form, required } from '@angular/forms/signals';
 import { RouterLink } from '@angular/router';
 import { LocationMap, MapLocation } from '../../../../shared/map/location-map';
 import { serverMessage } from '../../../../shared/util/server-message';
-import { AlternativeDto, KeyPointDto, TourDto } from '../../api/exploration-api-types';
+import { AlternativeDto, AuthoredTourDto, KeyPointDto } from '../../api/exploration-api-types';
 import { AlternativeForm, AlternativeFormValue } from '../alternative-form/alternative-form';
 import { TourAuthoring } from '../tour-authoring';
 
@@ -27,7 +27,7 @@ export class KeyPointAlternatives {
 
   // The alternatives carry neither the tour's state nor the key point's name and place, so those
   // come from the same two queries the other editor pages read.
-  protected readonly tours = httpResource<TourDto[]>(() => '/api/exploration/tours/mine');
+  protected readonly tours = httpResource<AuthoredTourDto[]>(() => '/api/exploration/tours/mine');
   protected readonly keyPoints = httpResource<KeyPointDto[]>(
     () => `/api/exploration/tours/mine/${this.id()}/key-points`,
   );
@@ -36,7 +36,9 @@ export class KeyPointAlternatives {
   );
 
   protected readonly isDraft = computed(
-    () => (this.tours.value() ?? []).find((tour) => tour.id === this.id())?.status === 'Draft',
+    () =>
+      (this.tours.value() ?? []).find((item) => item.tour.id === this.id())?.tour.status ===
+      'Draft',
   );
   protected readonly keyPoint = computed(
     () => (this.keyPoints.value() ?? []).find((point) => point.id === this.keyPointId()) ?? null,

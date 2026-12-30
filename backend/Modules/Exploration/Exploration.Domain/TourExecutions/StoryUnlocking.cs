@@ -14,7 +14,7 @@ public sealed class StoryUnlocking
         {
             throw new DomainException("Ova izvedba ne pripada toj turi.");
         }
-        if (tour.GetKeyPoint(keyPointId).Challenge is null)
+        if (!NeedsUnlocking(execution, keyPointId, tour.GetKeyPoint(keyPointId).Challenge is not null))
         {
             throw new DomainException("Priča ove tačke nije zaključana izazovom.");
         }
@@ -31,4 +31,7 @@ public sealed class StoryUnlocking
 
         execution.UnlockStory(keyPointId, StoryUnlockMethod.Solving, now);
     }
+
+    public bool NeedsUnlocking(TourExecution execution, Guid keyPointId, bool hasChallenge) =>
+        hasChallenge && execution.AsksForChallengeAt(keyPointId);
 }

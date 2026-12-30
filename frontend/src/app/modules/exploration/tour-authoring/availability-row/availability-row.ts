@@ -1,5 +1,6 @@
 import { Component, computed, input, output } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { formatDateTime } from '../../../../shared/util/format';
 import {
   AvailabilityDto,
   DayOfWeek,
@@ -23,6 +24,9 @@ export interface TimelineRow {
   title: string;
   isSecondary: boolean;
   availability: AvailabilityDto;
+  // How many times tourists recently reported the place as closed, and when they last did.
+  reportCount: number;
+  lastReportedAt: string | null;
 }
 
 // Days in a row in the same season, or all out of season (then season is null), drawn as one part
@@ -72,8 +76,25 @@ export class AvailabilityRow {
   // Only a key point of a draft has a mark that can change; an alternative has no mark.
   readonly canChangeMark = input(false);
 
+  // Why the place could not be closed, shown under its button.
+  readonly closeError = input<string | null>(null);
+
   readonly edit = output<void>();
   readonly changeMark = output<void>();
+  readonly closeTemporarily = output<void>();
+
+  // "2 prijave da je zatvoreno, poslednja 30.12.2026. 14:05"; null without reports.
+  protected readonly reportsText = computed(() => {
+    const { reportCount, lastReportedAt } = this.row();
+    if (reportCount === 0 || lastReportedAt === null) {
+      return null;
+    }
+    const last = reportCount % 10;
+    const lastTwo = reportCount % 100;
+    const reports =
+      last >= 2 && last <= 4 && (lastTwo < 12 || lastTwo > 14) ? 'prijave' : 'prijava';
+    return `${reportCount} ${reports} da je zatvoreno, poslednja ${formatDateTime(lastReportedAt)}`;
+  });
 
   protected readonly markLabel = markLabel;
   protected readonly monthNames = MONTH_NAMES;

@@ -37,6 +37,7 @@ internal static class TourSeed
     public static readonly Tour PublishedZrenjaninWithClosedSecondaryKeyPoint;
     public static readonly Tour PublishedZrenjaninWithClosedEssentialKeyPoint;
     public static readonly Tour PublishedZrenjaninWithOneOpenKeyPoint;
+    public static readonly Tour PublishedKarlovciWithAlternative;
 
     static TourSeed()
     {
@@ -212,7 +213,17 @@ internal static class TourSeed
         PublishedZrenjaninWithOneOpenKeyPoint.ChangeAvailability(PublishedZrenjaninWithOneOpenKeyPoint.KeyPoints[1].Id, new Availability([], [], true));
         PublishedZrenjaninWithOneOpenKeyPoint.ChangeAvailability(PublishedZrenjaninWithOneOpenKeyPoint.KeyPoints[2].Id, new Availability([], [], true));
         PublishedZrenjaninWithOneOpenKeyPoint.Publish(new TourPricing(TourPricingType.Free, null), []);
+
+        // Every place is open all year; the second key point has a season over the whole year, so closing it can keep one, and an alternative.
+        PublishedKarlovciWithAlternative = new(WellKnownUsers.SecondExplorer, "Karlovačke česme", "Šetnja povezuje česmu Četiri lava, Karlovačku gimnaziju i Kapelu mira, uz priču o pregovorima, školi i ljudima koji su gradili barokne Sremske Karlovce.", TourDifficulty.Easy, ["istorija"], new RecommendedGroupSize(1, 10));
+        PublishedKarlovciWithAlternative.AddTransportTime(TransportMode.Walking, 60);
+        PublishedKarlovciWithAlternative.AddKeyPoint(new KeyPoint("Četiri lava", "Početak šetnje kod česme.", "/images/seed-karlovci-1.jpg", "Ko popije vodu, vraća se.", new Location(45.2025, 19.9335), true), 0);
+        PublishedKarlovciWithAlternative.AddKeyPoint(new KeyPoint("Karlovačka gimnazija", "Najstarija gimnazija.", "/images/seed-karlovci-2.jpg", "Knjige su stizale Dunavom.", new Location(45.2032, 19.9348), true), 0.2);
+        PublishedKarlovciWithAlternative.AddKeyPoint(new KeyPoint("Kapela mira", "Kraj šetnje kod kapele.", "/images/seed-karlovci-3.jpg", "Četvora vrata su za četiri strane.", new Location(45.206, 19.94), true), 0.7);
+        PublishedKarlovciWithAlternative.ChangeAvailability(PublishedKarlovciWithAlternative.KeyPoints[1].Id, new Availability([new Season(1, 1, 12, 31)], [], false));
+        PublishedKarlovciWithAlternative.AddAlternative(PublishedKarlovciWithAlternative.KeyPoints[1].Id, "Patrijaršijski dvor", new Location(45.2028, 19.9328), "Dvor je podignut za manje od tri godine.");
+        PublishedKarlovciWithAlternative.Publish(new TourPricing(TourPricingType.Free, null), []);
     }
 
-    public static Tour[] All => [FortressWalk, CityStroll, SecondExplorersTrail, PublishableRiverside, PublishableQuayWithExistingProduct, PublishedVineyards, PublishedMonasteries, PublishedVineyardsByBicycleEasy, PublishedWineAndHeritageWalk, PublishedFortressWithHiddenFirstKeyPoint, PublishedLakes, ArchivedOldTownWalk, DraftWithKeyPoints, DraftWithFullyDetailedKeyPoint, DraftWithAlternatives, DraftNearLocationChallenge, DraftWithBoundLocationChallenge, PublishableWithRetiredQuiz, PublishedSuboticaWithDetails, PublishedOldTownWithFirstKeyPointBoundToRetiredQuiz, PublishedFutoskiParkWithFirstKeyPointBoundToActiveLocationChallenge, PublishedCityChallengesWithTwoBoundKeyPoints, PublishableLimanWithUnchosenStory, PublishedZrenjaninWithClosedSecondaryKeyPoint, PublishedZrenjaninWithClosedEssentialKeyPoint, PublishedZrenjaninWithOneOpenKeyPoint];
+    public static Tour[] All => [FortressWalk, CityStroll, SecondExplorersTrail, PublishableRiverside, PublishableQuayWithExistingProduct, PublishedVineyards, PublishedMonasteries, PublishedVineyardsByBicycleEasy, PublishedWineAndHeritageWalk, PublishedFortressWithHiddenFirstKeyPoint, PublishedLakes, ArchivedOldTownWalk, DraftWithKeyPoints, DraftWithFullyDetailedKeyPoint, DraftWithAlternatives, DraftNearLocationChallenge, DraftWithBoundLocationChallenge, PublishableWithRetiredQuiz, PublishedSuboticaWithDetails, PublishedOldTownWithFirstKeyPointBoundToRetiredQuiz, PublishedFutoskiParkWithFirstKeyPointBoundToActiveLocationChallenge, PublishedCityChallengesWithTwoBoundKeyPoints, PublishableLimanWithUnchosenStory, PublishedZrenjaninWithClosedSecondaryKeyPoint, PublishedZrenjaninWithClosedEssentialKeyPoint, PublishedZrenjaninWithOneOpenKeyPoint, PublishedKarlovciWithAlternative];
 }

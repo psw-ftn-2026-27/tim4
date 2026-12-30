@@ -40,7 +40,7 @@ public sealed class NarrationPlaybackQueries
                 var narration = narrations.SingleOrDefault(story => story.KeyPointId == keyPoint.Id);
                 var status = _narrationListening.StatusOf(execution, narration, keyPoint.Id);
                 var take = narration?.ActiveTake;
-                var story = take is not null && execution.CanListenTo(keyPoint.Id)
+                var story = take is not null && status != NarrationStatus.NoStory && execution.CanListenTo(keyPoint.Id)
                     ? new PlayableNarrationDto(take.Audio.Address, take.PlayedDurationInSeconds,
                         take.Trim?.StartInSeconds, take.Trim?.EndInSeconds, take.Transcript.Text)
                     : null;

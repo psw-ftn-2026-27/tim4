@@ -15,6 +15,15 @@ internal static class TourExecutionSeed
     public static readonly Guid TouristApproachingUnsolvedLocationChallenge = Guid.Parse("20000000-0000-0000-0000-000000000023");
     public static readonly Guid TouristWhoSolvedLocationChallengeBeforeTour = Guid.Parse("20000000-0000-0000-0000-000000000024");
 
+    // Tourists with a plan for the tour through Karlovci, and one whose session reported a monastery today.
+    public static readonly Guid TouristAtFirstKeyPointOfPlan = Guid.Parse("20000000-0000-0000-0000-000000000031");
+    public static readonly Guid TouristPlanningKarlovci = Guid.Parse("20000000-0000-0000-0000-000000000032");
+    public static readonly Guid TouristWhoReportedSecondKeyPoint = Guid.Parse("20000000-0000-0000-0000-000000000033");
+    public static readonly Guid TouristBeforeReportedKeyPoint = Guid.Parse("20000000-0000-0000-0000-000000000034");
+    public static readonly Guid TouristWhoReachedAlternative = Guid.Parse("20000000-0000-0000-0000-000000000035");
+    public static readonly Guid TouristWithoutLastKeyPoint = Guid.Parse("20000000-0000-0000-0000-000000000036");
+    public static readonly Guid TouristWhoReportedMonastery = Guid.Parse("20000000-0000-0000-0000-000000000037");
+
     public static readonly TourExecution ExplorersVineyardsByBicycleWithFirstKeyPointReached;
     public static readonly TourExecution SecondExplorersMonasteriesCompleted;
     public static readonly TourExecution ExplorersEarlierVineyardsByBicycleAbandonedAfterListening;
@@ -26,6 +35,13 @@ internal static class TourExecutionSeed
     public static readonly TourExecution ExplorersCityChallengesAbandonedWithFirstStoryUnlockedAndSecondLocked;
     public static readonly TourExecution FutoskiParkInProgressWithChallengeSolvedBeforeTourKeyPointReached;
     public static readonly TourExecution SecondExplorersOldTownWalkAbandonedAfterFirstKeyPoint;
+    public static readonly TourExecution KarlovciPlannedWithNothingReached;
+    public static readonly TourExecution KarlovciOfAnotherTouristWithNothingReached;
+    public static readonly TourExecution KarlovciWithSecondKeyPointReported;
+    public static readonly TourExecution KarlovciWithFirstKeyPointReached;
+    public static readonly TourExecution KarlovciWithAlternativeReached;
+    public static readonly TourExecution KarlovciCompletedWithoutLastKeyPoint;
+    public static readonly TourExecution MonasteriesWithFirstKeyPointReported;
 
     static TourExecutionSeed()
     {
@@ -80,7 +96,38 @@ internal static class TourExecutionSeed
         SecondExplorersOldTownWalkAbandonedAfterFirstKeyPoint.RecordPosition(new Location(45.265, 19.845), DateTime.UtcNow.AddDays(-1).AddMinutes(10));
         SecondExplorersOldTownWalkAbandonedAfterFirstKeyPoint.ReachKeyPoint(TourSeed.ArchivedOldTownWalk.KeyPoints[0].Id, null, false, DateTime.UtcNow.AddDays(-1).AddMinutes(10));
         SecondExplorersOldTownWalkAbandonedAfterFirstKeyPoint.Abandon(DateTime.UtcNow.AddDays(-1).AddMinutes(20));
+
+        // The second key point is reported once today, by the tourist who then goes to its alternative.
+        var planning = new PathPlanning();
+        var now = DateTimeOffset.UtcNow;
+        var karlovci = TourSeed.PublishedKarlovciWithAlternative;
+        var wholePlan = planning.PlanFor(karlovci, new Departure(now.DateTime, TransportMode.Walking, now.DateTime), []);
+        KarlovciPlannedWithNothingReached = new(karlovci.Id, TouristAtFirstKeyPointOfPlan, new Location(45.2025, 19.9335), ExecutionPlan.Of(wholePlan), [], now);
+        KarlovciOfAnotherTouristWithNothingReached = new(karlovci.Id, TouristPlanningKarlovci, new Location(45.2025, 19.9335), ExecutionPlan.Of(wholePlan), [], now);
+
+        KarlovciWithSecondKeyPointReported = new(karlovci.Id, TouristWhoReportedSecondKeyPoint, new Location(45.2025, 19.9335), ExecutionPlan.Of(wholePlan), [], now);
+        KarlovciWithSecondKeyPointReported.ReachKeyPoint(karlovci.KeyPoints[0].Id, null, false, now.UtcDateTime);
+        KarlovciWithSecondKeyPointReported.ReportClosed(karlovci.KeyPoints[1].Id, planning.PlanRest(karlovci, KarlovciWithSecondKeyPointReported, [karlovci.KeyPoints[1].Id], now), now);
+
+        KarlovciWithFirstKeyPointReached = new(karlovci.Id, TouristBeforeReportedKeyPoint, new Location(45.2025, 19.9335), ExecutionPlan.Of(wholePlan), [], now);
+        KarlovciWithFirstKeyPointReached.ReachKeyPoint(karlovci.KeyPoints[0].Id, null, false, now.UtcDateTime);
+
+        var planWithAlternative = planning.PlanFor(karlovci, new Departure(now.DateTime, TransportMode.Walking, now.DateTime), [karlovci.KeyPoints[1].Id]);
+        KarlovciWithAlternativeReached = new(karlovci.Id, TouristWhoReachedAlternative, new Location(45.2025, 19.9335), ExecutionPlan.Of(planWithAlternative), [karlovci.KeyPoints[1].Id], now);
+        KarlovciWithAlternativeReached.ReachKeyPoint(karlovci.KeyPoints[0].Id, null, false, now.UtcDateTime);
+        KarlovciWithAlternativeReached.ReachKeyPoint(karlovci.KeyPoints[1].Id, null, false, now.UtcDateTime);
+
+        // The last key point was closed by its author when the plan was made, and is open again.
+        KarlovciCompletedWithoutLastKeyPoint = new(karlovci.Id, TouristWithoutLastKeyPoint, new Location(45.2025, 19.9335), new ExecutionPlan(TransportMode.Walking, now.DateTime,
+            [new(karlovci.KeyPoints[0].Id, null, PlannedStopOutcome.Kept, null, now.DateTime), new(karlovci.KeyPoints[1].Id, null, PlannedStopOutcome.Kept, null, now.DateTime), new(karlovci.KeyPoints[2].Id, null, PlannedStopOutcome.Dropped, UnavailabilityReason.TemporarilyClosed, now.DateTime)]), [], now);
+        KarlovciCompletedWithoutLastKeyPoint.ReachKeyPoint(karlovci.KeyPoints[0].Id, null, false, now.UtcDateTime);
+        KarlovciCompletedWithoutLastKeyPoint.ReachKeyPoint(karlovci.KeyPoints[1].Id, null, false, now.UtcDateTime);
+
+        var monasteries = TourSeed.PublishedMonasteries;
+        MonasteriesWithFirstKeyPointReported = new(monasteries.Id, TouristWhoReportedMonastery, new Location(45.12, 19.94),
+            ExecutionPlan.Of(planning.PlanFor(monasteries, new Departure(now.DateTime, TransportMode.Car, now.DateTime), [])), [], now);
+        MonasteriesWithFirstKeyPointReported.ReportClosed(monasteries.KeyPoints[0].Id, planning.PlanRest(monasteries, MonasteriesWithFirstKeyPointReported, [monasteries.KeyPoints[0].Id], now), now);
     }
 
-    public static TourExecution[] All => [ExplorersVineyardsByBicycleWithFirstKeyPointReached, SecondExplorersMonasteriesCompleted, ExplorersSuboticaCompletedWithFirstDetailFound, ExplorersSuboticaAbandonedAfterFirstKeyPoint, OldTownInProgressWithRetiredQuizKeyPointReached, FutoskiParkInProgressWithUnsolvedChallengeKeyPointReached, FutoskiParkInProgressWithNothingReached, ExplorersCityChallengesAbandonedWithFirstStoryUnlockedAndSecondLocked, FutoskiParkInProgressWithChallengeSolvedBeforeTourKeyPointReached, ExplorersEarlierVineyardsByBicycleAbandonedAfterListening, SecondExplorersOldTownWalkAbandonedAfterFirstKeyPoint];
+    public static TourExecution[] All => [ExplorersVineyardsByBicycleWithFirstKeyPointReached, SecondExplorersMonasteriesCompleted, ExplorersSuboticaCompletedWithFirstDetailFound, ExplorersSuboticaAbandonedAfterFirstKeyPoint, OldTownInProgressWithRetiredQuizKeyPointReached, FutoskiParkInProgressWithUnsolvedChallengeKeyPointReached, FutoskiParkInProgressWithNothingReached, ExplorersCityChallengesAbandonedWithFirstStoryUnlockedAndSecondLocked, FutoskiParkInProgressWithChallengeSolvedBeforeTourKeyPointReached, ExplorersEarlierVineyardsByBicycleAbandonedAfterListening, SecondExplorersOldTownWalkAbandonedAfterFirstKeyPoint, KarlovciPlannedWithNothingReached, KarlovciOfAnotherTouristWithNothingReached, KarlovciWithSecondKeyPointReported, KarlovciWithFirstKeyPointReached, KarlovciWithAlternativeReached, KarlovciCompletedWithoutLastKeyPoint, MonasteriesWithFirstKeyPointReported];
 }

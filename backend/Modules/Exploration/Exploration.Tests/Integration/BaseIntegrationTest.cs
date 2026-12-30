@@ -83,6 +83,17 @@ public abstract class BaseIntegrationTest
             WHERE ""Id"" = {executionId}");
     }
 
+    // Sessions stored before plans existed have no value in the columns of the plan and its changes. The
+    // domain always writes the lists, so such a session can only be made by changing the stored row.
+    protected void RemoveStoredPlanOfExecution(Guid executionId)
+    {
+        using var context = Factory.CreateContext<ExplorationDbContext>();
+        context.Database.ExecuteSql($@"
+            UPDATE exploration.""TourExecutions""
+            SET ""Plan"" = NULL, ""ClosedPlaces"" = NULL, ""DeclinedChanges"" = NULL
+            WHERE ""Id"" = {executionId}");
+    }
+
     // Sessions stored before stories could be heard have no ListenedNarrations column value. The
     // domain always writes the list, so such a session can only be made by changing the stored row.
     protected void RemoveStoredListenedNarrationsOfExecution(Guid executionId)

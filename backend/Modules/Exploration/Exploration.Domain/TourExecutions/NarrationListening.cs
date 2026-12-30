@@ -35,7 +35,8 @@ public sealed class NarrationListening
 
     private static NarrationTake? ActiveTakeOf(TourExecution execution, KeyPointNarration? narration, Guid keyPointId)
     {
-        if (narration is null)
+        // The story tells about the key point itself, so a tourist who does not visit it has none to hear.
+        if (narration is null || !execution.Visits(keyPointId))
         {
             return null;
         }

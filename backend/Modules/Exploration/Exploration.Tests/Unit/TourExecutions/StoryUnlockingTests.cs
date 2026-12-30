@@ -50,6 +50,23 @@ public class StoryUnlockingTests
         execution.HasUnlocked(tour.KeyPoints[0].Id).Should().BeFalse();
     }
 
+    [Fact]
+    public void Story_of_the_last_stop_of_the_plan_needs_no_solved_challenge()
+    {
+        var tour = CreateTourWithChallenge();
+        var now = DateTimeOffset.UtcNow;
+        var plan = new PathPlanning().PlanFor(tour, new Departure(now.DateTime, TransportMode.Walking, now.DateTime), []);
+        var execution = new TourExecution(tour.Id, Guid.NewGuid(), new Location(45.24, 19.84), ExecutionPlan.Of(plan), [], now);
+        execution.ReachKeyPoint(tour.KeyPoints[0].Id, false, false, now.UtcDateTime);
+        var neededBefore = new StoryUnlocking().NeedsUnlocking(execution, tour.KeyPoints[0].Id, true);
+        execution.ReportClosed(tour.KeyPoints[1].Id, new PathPlanning().PlanRest(tour, execution, [tour.KeyPoints[1].Id], now), now);
+
+        var needed = new StoryUnlocking().NeedsUnlocking(execution, tour.KeyPoints[0].Id, true);
+
+        neededBefore.Should().BeTrue();
+        needed.Should().BeFalse();
+    }
+
     private static TourExecution StartExecutionWithFirstKeyPointReached(Tour tour)
     {
         var execution = new TourExecution(tour.Id, Guid.NewGuid(), new Location(45.24, 19.84), DateTime.UtcNow.AddHours(-1));

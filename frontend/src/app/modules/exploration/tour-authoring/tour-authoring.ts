@@ -142,6 +142,13 @@ export class TourAuthoring {
     );
   }
 
+  // The place is a key point or an alternative. Its season and opening hours stay as they are.
+  async closeTemporarily(tourId: string, placeId: string): Promise<void> {
+    await firstValueFrom(
+      this.http.post<void>(`${BASE_URL}/${tourId}/places/${placeId}/close-temporarily`, {}),
+    );
+  }
+
   async markAsSecondary(tourId: string, keyPointId: string): Promise<void> {
     await firstValueFrom(
       this.http.post<void>(`${BASE_URL}/${tourId}/key-points/${keyPointId}/mark-as-secondary`, {}),

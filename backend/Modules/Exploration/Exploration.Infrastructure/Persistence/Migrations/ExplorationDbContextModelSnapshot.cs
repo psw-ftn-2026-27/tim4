@@ -358,6 +358,108 @@ namespace Exploration.Infrastructure.Persistence.Migrations
 
             modelBuilder.Entity("Exploration.Domain.TourExecutions.TourExecution", b =>
                 {
+                    b.OwnsMany("Exploration.Domain.TourExecutions.ClosedPlace", "ClosedPlaces", b1 =>
+                        {
+                            b1.Property<Guid>("TourExecutionId");
+
+                            b1.Property<int>("__synthesizedOrdinal")
+                                .ValueGeneratedOnAdd();
+
+                            b1.Property<bool>("IsReportedByTourist");
+
+                            b1.Property<Guid>("PlaceId");
+
+                            b1.Property<DateTimeOffset>("RecordedAt");
+
+                            b1.HasKey("TourExecutionId", "__synthesizedOrdinal");
+
+                            b1.ToTable("TourExecutions", "exploration");
+
+                            b1
+                                .ToJson("ClosedPlaces")
+                                .HasColumnType("jsonb");
+
+                            b1.WithOwner()
+                                .HasForeignKey("TourExecutionId");
+                        });
+
+                    b.OwnsMany("Exploration.Domain.TourExecutions.DeclinedChange", "DeclinedChanges", b1 =>
+                        {
+                            b1.Property<Guid>("TourExecutionId");
+
+                            b1.Property<int>("__synthesizedOrdinal")
+                                .ValueGeneratedOnAdd();
+
+                            b1.Property<string>("Cause")
+                                .IsRequired();
+
+                            b1.Property<DateTimeOffset>("DeclinedAt");
+
+                            b1.Property<Guid>("PlaceId");
+
+                            b1.HasKey("TourExecutionId", "__synthesizedOrdinal");
+
+                            b1.ToTable("TourExecutions", "exploration");
+
+                            b1
+                                .ToJson("DeclinedChanges")
+                                .HasColumnType("jsonb");
+
+                            b1.WithOwner()
+                                .HasForeignKey("TourExecutionId");
+                        });
+
+                    b.OwnsOne("Exploration.Domain.TourExecutions.ExecutionPlan", "Plan", b1 =>
+                        {
+                            b1.Property<Guid>("TourExecutionId");
+
+                            b1.Property<DateTime>("PlannedAt")
+                                .HasColumnType("timestamp without time zone");
+
+                            b1.Property<string>("Transport")
+                                .IsRequired();
+
+                            b1.HasKey("TourExecutionId");
+
+                            b1.ToTable("TourExecutions", "exploration");
+
+                            b1
+                                .ToJson("Plan")
+                                .HasColumnType("jsonb");
+
+                            b1.WithOwner()
+                                .HasForeignKey("TourExecutionId");
+
+                            b1.OwnsMany("Exploration.Domain.TourExecutions.ExecutionStop", "Stops", b2 =>
+                                {
+                                    b2.Property<Guid>("ExecutionPlanTourExecutionId");
+
+                                    b2.Property<int>("__synthesizedOrdinal")
+                                        .ValueGeneratedOnAdd();
+
+                                    b2.Property<Guid?>("AlternativeId");
+
+                                    b2.Property<DateTime>("Arrival")
+                                        .HasColumnType("timestamp without time zone");
+
+                                    b2.Property<Guid>("KeyPointId");
+
+                                    b2.Property<string>("Outcome")
+                                        .IsRequired();
+
+                                    b2.Property<string>("Reason");
+
+                                    b2.HasKey("ExecutionPlanTourExecutionId", "__synthesizedOrdinal");
+
+                                    b2.ToTable("TourExecutions", "exploration");
+
+                                    b2.WithOwner()
+                                        .HasForeignKey("ExecutionPlanTourExecutionId");
+                                });
+
+                            b1.Navigation("Stops");
+                        });
+
                     b.OwnsMany("Exploration.Domain.TourExecutions.FoundDetail", "FoundDetails", b1 =>
                         {
                             b1.Property<Guid>("TourExecutionId");
@@ -549,11 +651,17 @@ namespace Exploration.Infrastructure.Persistence.Migrations
                                 .IsRequired();
                         });
 
+                    b.Navigation("ClosedPlaces");
+
+                    b.Navigation("DeclinedChanges");
+
                     b.Navigation("FoundDetails");
 
                     b.Navigation("ListenedNarrations");
 
                     b.Navigation("Pauses");
+
+                    b.Navigation("Plan");
 
                     b.Navigation("ReachedKeyPoints");
 

@@ -33,6 +33,30 @@ public class TourPlanningQueryTests : BaseIntegrationTest
     }
 
     [Fact]
+    public async Task Buyer_sees_which_places_of_the_plan_were_reported_as_closed_on_the_day_of_the_departure()
+    {
+        var client = Factory.CreateClientFor(WellKnownUsers.SecondExplorer, "explorer");
+        var tour = TourSeed.PublishedMonasteries;
+        var departure = Uri.EscapeDataString(DateTimeOffset.UtcNow.AddMinutes(1).ToString("O"));
+
+        var plan = await client.GetFromJsonAsync<TourPlanDto>($"/api/exploration/tours/{tour.Id}/plan?departure={departure}&transport=Car", JsonOptions);
+
+        plan!.Details!.Reports.Should().ContainSingle().Which.PlaceId.Should().Be(tour.KeyPoints[0].Id);
+    }
+
+    [Fact]
+    public async Task Place_the_tourist_omits_is_left_out_of_the_plan_as_reported()
+    {
+        var client = Factory.CreateClientFor(WellKnownUsers.SecondExplorer, "explorer");
+        var tour = TourSeed.PublishedMonasteries;
+
+        var plan = await client.GetFromJsonAsync<TourPlanDto>($"{PlanUrl(tour)}&omittedPlaceIds={tour.KeyPoints[0].Id}", JsonOptions);
+
+        plan!.Details!.Stops[0].Outcome.Should().Be(PlannedStopOutcome.Dropped);
+        plan.Details.Stops[0].Reason.Should().Be(UnavailabilityReason.ReportedClosed);
+    }
+
+    [Fact]
     public async Task Tourist_who_did_not_buy_the_tour_sees_only_the_rating_and_the_missing_essential_key_points()
     {
         var client = Factory.CreateClientFor(Guid.NewGuid(), "explorer");

@@ -61,5 +61,31 @@ internal static class TourExecutionConfiguration
         {
             pauses.ToJson();
         });
+
+        // Sessions stored before plans existed have no value in these three columns; see TourExecution.
+        builder.OwnsOne(execution => execution.Plan, plan =>
+        {
+            plan.ToJson();
+            plan.Property(executionPlan => executionPlan.Transport).HasConversion<string>();
+            // The moments of a plan are the tourist's local time, so they carry no time zone.
+            plan.Property(executionPlan => executionPlan.PlannedAt).HasColumnType("timestamp without time zone");
+            plan.OwnsMany(executionPlan => executionPlan.Stops, stops =>
+            {
+                stops.Property(stop => stop.Outcome).HasConversion<string>();
+                stops.Property(stop => stop.Reason).HasConversion<string>();
+                stops.Property(stop => stop.Arrival).HasColumnType("timestamp without time zone");
+            });
+        });
+
+        builder.OwnsMany(execution => execution.ClosedPlaces, closedPlaces =>
+        {
+            closedPlaces.ToJson();
+        });
+
+        builder.OwnsMany(execution => execution.DeclinedChanges, declinedChanges =>
+        {
+            declinedChanges.ToJson();
+            declinedChanges.Property(declined => declined.Cause).HasConversion<string>();
+        });
     }
 }
