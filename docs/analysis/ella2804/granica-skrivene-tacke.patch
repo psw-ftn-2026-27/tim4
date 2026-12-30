@@ -1,0 +1,116 @@
+diff --git a/backend/Modules/Games/Games.Domain/TreasureHuntAttempts/TreasureHuntAttempt.cs b/backend/Modules/Games/Games.Domain/TreasureHuntAttempts/TreasureHuntAttempt.cs
+index 7b0915d..47d72b4 100644
+--- a/backend/Modules/Games/Games.Domain/TreasureHuntAttempts/TreasureHuntAttempt.cs
++++ b/backend/Modules/Games/Games.Domain/TreasureHuntAttempts/TreasureHuntAttempt.cs
+@@ -8,7 +8,7 @@ namespace Games.Domain.TreasureHuntAttempts;
+ 
+ public sealed class TreasureHuntAttempt : AggregateRoot
+ {
+-    private const double DiscoveryDistanceInMeters = 20;
++    private const double DefaultDiscoveryDistanceInMeters = 20;
+     private static readonly TimeSpan TimeForNextChallenge = TimeSpan.FromHours(24);
+ 
+     private readonly List<HuntAnswer> _quizAnswers = [];
+@@ -87,8 +87,14 @@ public sealed class TreasureHuntAttempt : AggregateRoot
+     }
+ 
+     // The hunt's state is not checked, so an attempt started before the hunt was retired can be completed.
+-    public EarnedXp? CheckLocation(TreasureHunt hunt, Guid pointId, ChallengeLocation position, DateTime now)
++    public EarnedXp? CheckLocation(TreasureHunt hunt, Guid pointId, ChallengeLocation position, DateTime now,
++        double discoveryDistanceInMeters = DefaultDiscoveryDistanceInMeters)
+     {
++        if (!double.IsFinite(discoveryDistanceInMeters) || discoveryDistanceInMeters < 0)
++        {
++            throw new ArgumentOutOfRangeException(nameof(discoveryDistanceInMeters));
++        }
++
+         EnsureCanPlay(hunt, now);
+         var challenge = hunt.LocationChallenges
+             .SingleOrDefault(item => item.HiddenLocations.Any(point => point.PointId == pointId))
+@@ -103,7 +109,7 @@ public sealed class TreasureHuntAttempt : AggregateRoot
+         }
+ 
+         var point = challenge.HiddenLocations.Single(item => item.PointId == pointId);
+-        if (point.Location().DistanceTo(position) > DiscoveryDistanceInMeters)
++        if (point.Location().DistanceTo(position) > discoveryDistanceInMeters)
+         {
+             throw new DomainException("Niste dovoljno blizu skrivene tačke.");
+         }
+diff --git a/backend/Modules/Games/Games.Tests/Integration/TreasureHuntPlaying/TreasureHuntPlayingCommandTests.cs b/backend/Modules/Games/Games.Tests/Integration/TreasureHuntPlaying/TreasureHuntPlayingCommandTests.cs
+index bd59dad..7ca7e29 100644
+--- a/backend/Modules/Games/Games.Tests/Integration/TreasureHuntPlaying/TreasureHuntPlayingCommandTests.cs
++++ b/backend/Modules/Games/Games.Tests/Integration/TreasureHuntPlaying/TreasureHuntPlayingCommandTests.cs
+@@ -183,7 +183,7 @@ public sealed class TreasureHuntPlayingCommandTests : BaseIntegrationTest
+         var awardCountBefore = arrangeContext.XpAwards.Count();
+ 
+         using var response = await client.PostAsJsonAsync($"{Address}/{hunt.Id}/attempt/points/{lastPoint.PointId}/check",
+-            new HuntPositionDto(lastPoint.Latitude + 0.01, lastPoint.Longitude), JsonOptions);
++            new HuntPositionDto(lastPoint.Latitude + 0.000189, lastPoint.Longitude), JsonOptions);
+ 
+         response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+         using var context = Factory.CreateContext<GamesDbContext>();
+diff --git a/backend/Modules/Games/Games.Tests/Unit/TreasureHuntAttempts/TreasureHuntAttemptTests.cs b/backend/Modules/Games/Games.Tests/Unit/TreasureHuntAttempts/TreasureHuntAttemptTests.cs
+index 23840bd..87320f5 100644
+--- a/backend/Modules/Games/Games.Tests/Unit/TreasureHuntAttempts/TreasureHuntAttemptTests.cs
++++ b/backend/Modules/Games/Games.Tests/Unit/TreasureHuntAttempts/TreasureHuntAttemptTests.cs
+@@ -89,6 +89,42 @@ public sealed class TreasureHuntAttemptTests
+         award.Xp.Should().Be(hunt.XpReward);
+     }
+ 
++    [Theory]
++    [InlineData(20, 19, TreasureHuntAttemptStatus.Completed)]
++    [InlineData(20, 20, TreasureHuntAttemptStatus.Completed)]
++    [InlineData(20, 21, TreasureHuntAttemptStatus.InProgress)]
++    [InlineData(30, 29, TreasureHuntAttemptStatus.Completed)]
++    [InlineData(30, 30, TreasureHuntAttemptStatus.Completed)]
++    [InlineData(30, 31, TreasureHuntAttemptStatus.InProgress)]
++    public void Hidden_point_is_found_only_within_the_discovery_distance(
++        double thresholdInMeters, double distanceInMeters, TreasureHuntAttemptStatus expectedStatus)
++    {
++        var hunt = CreatePublishedHunt(new ChallengeLocation(0, 0));
++        var attempt = StartAtLastChallenge(hunt);
++        var lastPoint = hunt.LocationChallenges[^1].HiddenLocations[0];
++        const double earthRadiusInMeters = 6_371_000;
++        const double radiansPerDegree = Math.PI / 180;
++        var playerLatitude = (distanceInMeters / earthRadiusInMeters) / radiansPerDegree;
++        var playerPosition = new ChallengeLocation(playerLatitude, lastPoint.Longitude);
++        if (distanceInMeters == thresholdInMeters)
++        {
++            lastPoint.Location().DistanceTo(playerPosition).Should().Be(thresholdInMeters);
++        }
++
++        var checking = FluentActions.Invoking(() =>
++            attempt.CheckLocation(hunt, lastPoint.PointId, playerPosition, FinishedAt, thresholdInMeters));
++
++        if (expectedStatus == TreasureHuntAttemptStatus.Completed)
++        {
++            checking.Should().NotThrow();
++        }
++        else
++        {
++            checking.Should().Throw<DomainException>();
++        }
++        attempt.Status.Should().Be(expectedStatus);
++    }
++
+     [Fact]
+     public void Completed_hunt_does_not_award_its_xp_again()
+     {
+@@ -221,7 +257,7 @@ public sealed class TreasureHuntAttemptTests
+         return attempt;
+     }
+ 
+-    private static TreasureHunt CreatePublishedHunt()
++    private static TreasureHunt CreatePublishedHunt(ChallengeLocation? lastPoint = null)
+     {
+         var hunt = new TreasureHunt("Blago Petrovaradina", "Prati tragove do blaga.", 300,
+             new HuntQuiz(
+@@ -234,7 +270,7 @@ public sealed class TreasureHuntAttemptTests
+                 new HuntLocationChallenge(new ChallengeLocation(45.2530, 19.8610),
+                     [new HiddenLocation(new ChallengeLocation(45.2535, 19.8615), "/images/trag-kapija.png")]),
+                 new HuntLocationChallenge(new ChallengeLocation(45.2560, 19.8580),
+-                    [new HiddenLocation(new ChallengeLocation(45.2565, 19.8585), "/images/trag-most.png")])
++                    [new HiddenLocation(lastPoint ?? new ChallengeLocation(45.2565, 19.8585), "/images/trag-most.png")])
+             ]);
+         hunt.Publish(new HuntPricing(HuntPricingType.Free, null));
+         return hunt;
