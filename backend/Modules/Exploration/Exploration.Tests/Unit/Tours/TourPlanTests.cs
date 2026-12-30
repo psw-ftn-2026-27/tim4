@@ -9,8 +9,7 @@ namespace Exploration.Tests.Unit.Tours;
 public class TourPlanTests
 {
     // July 4, 2026 is a Saturday.
-    private static readonly DateTime Departure = At("2026-07-04T10:00");
-    private static readonly DateTime Now = At("2026-07-04T10:00:30");
+    private static readonly Departure SaturdayAtTen = On("2026-07-04T10:00", TransportMode.Walking);
     private static readonly Availability Closed = new([], [], true);
 
     [Theory]
@@ -34,7 +33,7 @@ public class TourPlanTests
             ],
             false));
 
-        var plan = tour.PlanFor(At(arrival), TransportMode.Walking, At(arrival));
+        var plan = tour.PlanFor(On(arrival, TransportMode.Walking));
 
         plan.Stops[0].Reason.Should().Be(expected);
         plan.Stops[0].IsVisited.Should().Be(expected is null);
@@ -50,7 +49,7 @@ public class TourPlanTests
         tour.ChangeAvailability(tour.KeyPoints[index].Id, new Availability(
             [], [new OpeningHours(DayOfWeek.Saturday, TimeOnly.Parse(opening, CultureInfo.InvariantCulture), new TimeOnly(17, 0))], false));
 
-        var plan = tour.PlanFor(Departure, TransportMode.Walking, Now);
+        var plan = tour.PlanFor(SaturdayAtTen);
 
         plan.Stops[index].Outcome.Should().Be(PlannedStopOutcome.Kept, "arrival {0:O}", plan.Stops[index].Arrival);
     }
@@ -68,7 +67,7 @@ public class TourPlanTests
         tour.ChangeAlternativeAvailability(closed.Id, closed.Alternatives[0].Id,
             new Availability([], [new OpeningHours(DayOfWeek.Saturday, new TimeOnly(9, 0), new TimeOnly(12, 15))], false));
 
-        var plan = tour.PlanFor(Departure, TransportMode.Walking, Now);
+        var plan = tour.PlanFor(SaturdayAtTen);
 
         plan.Stops.Select(stop => stop.Outcome).Should().Equal(PlannedStopOutcome.Kept, PlannedStopOutcome.Replaced, PlannedStopOutcome.Kept);
         plan.Stops[1].Alternative!.Name.Should().Be("Park");
@@ -87,7 +86,7 @@ public class TourPlanTests
     {
         var tour = CreateTour(closed, hasAlternative);
 
-        var plan = tour.PlanFor(Departure, TransportMode.Walking, Now);
+        var plan = tour.PlanFor(SaturdayAtTen);
 
         plan.Stops.Select(stop => stop.Arrival.AddSeconds(30).ToString("HH:mm", CultureInfo.InvariantCulture)).Should().Equal(arrivals);
         plan.Duration.Should().BeCloseTo(TimeSpan.FromMinutes(minutes), TimeSpan.FromSeconds(1));
@@ -104,22 +103,30 @@ public class TourPlanTests
     {
         var tour = CreateTour(closed, hasAlternative);
 
-        var plan = tour.PlanFor(Departure, TransportMode.Walking, Now);
+        var plan = tour.PlanFor(SaturdayAtTen);
 
         plan.Rating.Should().Be(rating);
         plan.MissingEssentialKeyPoints.Select(keyPoint => keyPoint.Name).Should().Equal(missing);
     }
 
     [Theory]
-    [InlineData("2026-07-04T09:59", TransportMode.Walking)]
-    [InlineData("2031-07-04T10:01", TransportMode.Walking)]
-    [InlineData("9999-12-31T23:30", TransportMode.Walking)]
-    [InlineData("2026-07-04T10:00", TransportMode.Car)]
-    public void Plan_cannot_be_made_for_a_past_or_too_distant_departure_or_a_transport_without_a_time(string departure, TransportMode transport)
+    [InlineData(new[] { 0 }, true)]
+    [InlineData(new[] { 1, 2 }, false)]
+    public void Tour_can_be_toured_while_at_least_two_places_are_left(int[] closed, bool expected)
+    {
+        var tour = CreateTour(closed, false);
+
+        var plan = tour.PlanFor(SaturdayAtTen);
+
+        plan.CanBeToured.Should().Be(expected);
+    }
+
+    [Fact]
+    public void Plan_cannot_be_made_for_a_transport_without_a_time()
     {
         var tour = CreateTour([], false);
 
-        var planning = () => tour.PlanFor(At(departure), transport, Now);
+        var planning = () => tour.PlanFor(On("2026-07-04T10:00", TransportMode.Car));
 
         planning.Should().Throw<DomainException>();
     }
@@ -127,6 +134,20 @@ public class TourPlanTests
     // The key points lie on one meridian, where 0.01 degrees take 30 minutes on foot: the second is 60
     // minutes from the first, and the third is on the way back, 30 minutes from both. Only the first is
     // essential. The alternative of the second is 90 minutes from the first and 60 from the third.
+    // One such tour must not stop a search that rates every tour.
+    [Fact]
+    public void Tour_with_an_extreme_duration_and_a_distant_alternative_can_still_be_planned()
+    {
+        var tour = CreateTour([], false);
+        tour.AddTransportTime(TransportMode.Car, int.MaxValue);
+        tour.ChangeAvailability(tour.KeyPoints[1].Id, Closed);
+        tour.AddAlternative(tour.KeyPoints[1].Id, "Daleko", new Location(-45, -160), "Priča.");
+
+        var plan = tour.PlanFor(On("2026-07-04T10:00", TransportMode.Car));
+
+        plan.Stops[1].Outcome.Should().Be(PlannedStopOutcome.Replaced);
+    }
+
     private static Tour CreateTour(int[] closed, bool hasAlternative)
     {
         var tour = new Tour(Guid.NewGuid(), "Šetnja gradom", "Opis ture.", TourDifficulty.Easy, ["grad"], new RecommendedGroupSize(1, 10));
@@ -146,6 +167,9 @@ public class TourPlanTests
         }
         return tour;
     }
+
+    private static Departure On(string moment, TransportMode transport) =>
+        new(At(moment), transport, At(moment));
 
     private static DateTime At(string moment) =>
         DateTime.Parse(moment, CultureInfo.InvariantCulture);

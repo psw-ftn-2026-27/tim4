@@ -54,6 +54,64 @@ namespace Games.Infrastructure.Persistence.Migrations
                     b.ToTable("Badges", "games");
                 });
 
+            modelBuilder.Entity("Games.Domain.DistrictParticipants.DistrictParticipant", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Nickname")
+                        .IsRequired()
+                        .HasMaxLength(24)
+                        .HasColumnType("character varying(24)");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UserId")
+                        .IsUnique();
+
+                    b.ToTable("DistrictParticipants", "games");
+                });
+
+            modelBuilder.Entity("Games.Domain.Districts.District", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime?>("DefenseDueAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Description")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<DateTime?>("LastForfeitedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("LastForfeitedOwnerId")
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("MinimumClaimScore")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<Guid?>("OwnerId")
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("Version")
+                        .IsConcurrencyToken()
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("Districts", "games");
+                });
+
             modelBuilder.Entity("Games.Domain.Experience.EarnedXp", b =>
                 {
                     b.Property<Guid>("Id")
@@ -374,6 +432,101 @@ namespace Games.Infrastructure.Persistence.Migrations
                     b.HasKey("Id");
 
                     b.ToTable("TreasureHunts", "games");
+                });
+
+            modelBuilder.Entity("Games.Domain.Districts.District", b =>
+                {
+                    b.OwnsMany("Games.Domain.Districts.DistrictBoundaryPoint", "Boundary", b1 =>
+                        {
+                            b1.Property<Guid>("DistrictId")
+                                .HasColumnType("uuid");
+
+                            b1.Property<int>("Order")
+                                .HasColumnType("integer");
+
+                            b1.Property<double>("Latitude")
+                                .HasColumnType("double precision");
+
+                            b1.Property<double>("Longitude")
+                                .HasColumnType("double precision");
+
+                            b1.HasKey("DistrictId", "Order");
+
+                            b1.ToTable("DistrictBoundaryPoints", "games");
+
+                            b1.WithOwner()
+                                .HasForeignKey("DistrictId");
+                        });
+
+                    b.OwnsMany("Games.Domain.Districts.DistrictChallenge", "Challenges", b1 =>
+                        {
+                            b1.Property<Guid>("ChallengeId")
+                                .HasColumnType("uuid");
+
+                            b1.Property<Guid>("DistrictId")
+                                .HasColumnType("uuid");
+
+                            b1.HasKey("ChallengeId");
+
+                            b1.HasIndex("DistrictId");
+
+                            b1.ToTable("DistrictChallenges", "games");
+
+                            b1.WithOwner()
+                                .HasForeignKey("DistrictId");
+                        });
+
+                    b.OwnsMany("Games.Domain.Districts.DistrictCompletion", "Completions", b1 =>
+                        {
+                            b1.Property<Guid>("DistrictId")
+                                .HasColumnType("uuid");
+
+                            b1.Property<Guid>("PlayerId")
+                                .HasColumnType("uuid");
+
+                            b1.Property<Guid>("ChallengeId")
+                                .HasColumnType("uuid");
+
+                            b1.Property<DateTime>("CompletedAtUtc")
+                                .HasColumnType("timestamp with time zone");
+
+                            b1.HasKey("DistrictId", "PlayerId", "ChallengeId");
+
+                            b1.ToTable("DistrictCompletions", "games");
+
+                            b1.WithOwner()
+                                .HasForeignKey("DistrictId");
+                        });
+
+                    b.OwnsMany("Games.Domain.Districts.DistrictOwnershipChange", "OwnershipChanges", b1 =>
+                        {
+                            b1.Property<Guid>("DistrictId")
+                                .HasColumnType("uuid");
+
+                            b1.Property<int>("Order")
+                                .HasColumnType("integer");
+
+                            b1.Property<DateTime>("ChangedAtUtc")
+                                .HasColumnType("timestamp with time zone");
+
+                            b1.Property<Guid?>("OwnerId")
+                                .HasColumnType("uuid");
+
+                            b1.HasKey("DistrictId", "Order");
+
+                            b1.ToTable("DistrictOwnershipChanges", "games");
+
+                            b1.WithOwner()
+                                .HasForeignKey("DistrictId");
+                        });
+
+                    b.Navigation("Boundary");
+
+                    b.Navigation("Challenges");
+
+                    b.Navigation("Completions");
+
+                    b.Navigation("OwnershipChanges");
                 });
 
             modelBuilder.Entity("Games.Domain.LocationChallenges.LocationChallenge", b =>

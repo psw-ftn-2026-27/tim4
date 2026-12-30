@@ -80,6 +80,9 @@ public sealed class LocationChallengePlayingCommandTests : BaseIntegrationTest
             && award.Source == XpSource.Location && award.SourceId == Challenge.Id);
         award.Xp.Should().Be(attempt.AwardedXp);
         award.EarnedAt.Should().Be(attempt.CompletedAt!.Value);
+        var district = context.Districts.Single(item => item.Id == DistrictSeed.Riverside.Id);
+        district.Completions.Should().ContainSingle(completion => completion.PlayerId == WellKnownUsers.Explorer
+            && completion.ChallengeId == Challenge.Id && completion.CompletedAtUtc == attempt.CompletedAt);
     }
 
     [Fact]

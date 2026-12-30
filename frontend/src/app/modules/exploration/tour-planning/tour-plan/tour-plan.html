@@ -1,4 +1,4 @@
-<a class="back-link" [routerLink]="['/exploration/tours', id()]">← Tura</a>
+<a class="back-link" [routerLink]="['/exploration/tours', id()]" [queryParams]="chosen()">← Tura</a>
 
 @if (tour.error()) {
   <div class="state state--error" role="alert">
@@ -13,7 +13,9 @@
   </div>
 
   <app-plan-form
+    class="card"
     [transportTimes]="tour.value().transportTimes"
+    [initial]="searched()"
     [pending]="plan.isLoading()"
     (planRequested)="showPlan($event)"
   />
@@ -92,10 +94,10 @@
               }}
             </p>
           }
-          @if (details.missingKeyPointNames.length > 0) {
+          @if (missing().length > 0) {
             <p>Nedostaju tačke koje su ključne za priču:</p>
             <ul class="warning__names">
-              @for (name of details.missingKeyPointNames; track $index) {
+              @for (name of missing(); track $index) {
                 <li class="tag">{{ name }}</li>
               }
             </ul>
@@ -140,9 +142,19 @@
           }}</span>
         </p>
         <p>{{ ratingMeanings[plan.value().rating] }}</p>
+        @if (missing().length > 0) {
+          <p>Nedostaju tačke koje su ključne za priču:</p>
+          <ul class="warning__names">
+            @for (name of missing(); track $index) {
+              <li class="tag">{{ name }}</li>
+            }
+          </ul>
+        }
         <p class="notice notice--muted">
           🔒 Ceo plan, sa spiskom tačaka i mapama, vidi se posle kupovine ture.
-          <a [routerLink]="['/exploration/tours', id()]">Otvori stranicu ture</a>
+          <a [routerLink]="['/exploration/tours', id()]" [queryParams]="chosen()"
+            >Otvori stranicu ture</a
+          >
         </p>
       </section>
     }

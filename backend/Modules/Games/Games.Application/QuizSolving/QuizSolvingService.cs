@@ -1,3 +1,4 @@
+using Games.Application.Districts;
 using Games.Application.Experience;
 using Games.Application.QuizAttempts;
 using Games.Application.Quizzes;
@@ -14,15 +15,20 @@ public sealed class QuizSolvingService
     private readonly XpRecordingService _xpRecording;
     private readonly QuizAnswering _quizAnswering;
     private readonly IUnitOfWork _unitOfWork;
+    private readonly DistrictDefenseService _districtDefense;
+    private readonly DistrictScoringService _districtScoring;
 
     public QuizSolvingService(IQuizRepository quizRepository, IQuizAttemptRepository attemptRepository,
-        XpRecordingService xpRecording, QuizAnswering quizAnswering, IUnitOfWork unitOfWork)
+        XpRecordingService xpRecording, QuizAnswering quizAnswering, IUnitOfWork unitOfWork,
+        DistrictScoringService districtScoring, DistrictDefenseService districtDefense)
     {
         _quizRepository = quizRepository;
         _attemptRepository = attemptRepository;
         _xpRecording = xpRecording;
         _quizAnswering = quizAnswering;
         _unitOfWork = unitOfWork;
+        _districtDefense = districtDefense;
+        _districtScoring = districtScoring;
     }
 
     public async Task StartAsync(Guid quizId, Guid playerId, QuizPositionDto position)
@@ -34,6 +40,7 @@ public sealed class QuizSolvingService
         if (attempt is null)
         {
             _attemptRepository.Add(new QuizAttempt(quizId, playerId));
+            await _districtDefense.RecordActivationAsync(playerId, DateTime.UtcNow);
         }
         else
         {
@@ -52,6 +59,10 @@ public sealed class QuizSolvingService
         }
 
         var award = _quizAnswering.Answer(quiz, attempt, questionId, dto.SelectedOptions ?? [], DateTime.UtcNow);
+        if (award is not null)
+        {
+            await _districtScoring.RecordAsync(attempt);
+        }
         var fulfilledGoals = await _xpRecording.RecordAsync(award is null ? [] : [award]);
         await _unitOfWork.SaveChangesAsync();
         await _xpRecording.CancelExpirationsAsync(fulfilledGoals);

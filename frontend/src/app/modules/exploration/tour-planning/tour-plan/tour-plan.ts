@@ -5,21 +5,20 @@ import { LocationMap, MapLocation } from '../../../../shared/map/location-map';
 import { formatDateTime, formatKm, formatMinutes } from '../../../../shared/util/format';
 import { serverMessage } from '../../../../shared/util/server-message';
 import { StoryRating, TourDetailsDto, TourPlanDto } from '../../api/exploration-api-types';
-import { transportLabels } from '../../tour-browsing/tour-card/tour-card';
-import { ChosenDeparture, PlanForm, WEEKDAY_NAMES } from '../plan-form/plan-form';
+import {
+  missingLabels,
+  ratingBadges,
+  ratingLabels,
+  transportLabels,
+} from '../../tour-browsing/tour-card/tour-card';
+import {
+  ChosenDeparture,
+  PlanForm,
+  WEEKDAY_NAMES,
+  departureFromAddress,
+  withOffset,
+} from '../plan-form/plan-form';
 import { StopList } from '../stop-list/stop-list';
-
-export const ratingBadges: Record<StoryRating, string> = {
-  Complete: 'badge badge--success',
-  Shortened: 'badge badge--draft',
-  Incomplete: 'badge badge--failed',
-};
-
-export const ratingLabels: Record<StoryRating, string> = {
-  Complete: '✓ Celovita priča',
-  Shortened: '◐ Skraćena priča',
-  Incomplete: '⚠ Necelovita priča',
-};
 
 export const ratingMeanings: Record<StoryRating, string> = {
   Complete: 'U ovom terminu ne izostaje nijedna tačka ture.',
@@ -39,14 +38,22 @@ export const ratingMeanings: Record<StoryRating, string> = {
 export class TourPlan {
   // The tour ID from the route tours/:id/plan.
   readonly id = input.required<string>();
+  // The departure from the search, in the address: ?departure=2027-01-02T17:00&transport=Walking.
+  readonly departure = input<string>();
+  readonly transport = input<string>();
 
   protected readonly tour = httpResource<TourDetailsDto>(
     () => `/api/exploration/tours/${this.id()}`,
   );
 
+  protected readonly searched = computed(() =>
+    departureFromAddress(this.departure(), this.transport()),
+  );
+
   // What the last submitted form asked for. Every submit sets a new object, so the plan is asked
   // for again even when the values are the same.
-  protected readonly chosen = signal<ChosenDeparture | null>(null);
+  private readonly submitted = signal<ChosenDeparture | null>(null);
+  protected readonly chosen = computed(() => this.submitted() ?? this.searched());
 
   protected readonly plan = httpResource<TourPlanDto>(() => {
     const chosen = this.chosen();
@@ -62,6 +69,10 @@ export class TourPlan {
 
   private readonly details = computed(() =>
     this.plan.hasValue() ? this.plan.value().details : null,
+  );
+
+  protected readonly missing = computed(() =>
+    this.plan.hasValue() ? missingLabels(this.plan.value().missingKeyPoints) : [],
   );
 
   // "Plan za 02.01.2027. 17:00", and under it "subota · peške"
@@ -139,17 +150,6 @@ export class TourPlan {
 
   protected showPlan(chosen: ChosenDeparture): void {
     this.newLength.set(null);
-    this.chosen.set(chosen);
+    this.submitted.set(chosen);
   }
-}
-
-// "2027-01-02T17:00" becomes "2027-01-02T17:00:00+01:00", with the browser's offset on that date,
-// which differs between summer and winter.
-function withOffset(departure: string): string {
-  // getTimezoneOffset counts minutes from local time to UTC, so east of Greenwich is negative.
-  const offset = -new Date(departure).getTimezoneOffset();
-  const pad = (value: number) => String(value).padStart(2, '0');
-  const hours = pad(Math.floor(Math.abs(offset) / 60));
-  const minutes = pad(Math.abs(offset) % 60);
-  return `${departure}:00${offset < 0 ? '-' : '+'}${hours}:${minutes}`;
 }

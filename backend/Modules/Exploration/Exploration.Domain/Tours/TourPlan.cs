@@ -18,11 +18,14 @@ public sealed record TourPlan(
         .Select(stop => stop.KeyPoint)
         .ToList();
 
+    // With fewer places there is no path between them, so there is nothing to tour.
+    public bool CanBeToured => Stops.Count(stop => stop.IsVisited) >= MinimumVisitedStops;
+
     public StoryRating Rating
     {
         get
         {
-            if (MissingEssentialKeyPoints.Count > 0 || Stops.Count(stop => stop.IsVisited) < MinimumVisitedStops)
+            if (MissingEssentialKeyPoints.Count > 0 || !CanBeToured)
             {
                 return StoryRating.Incomplete;
             }
