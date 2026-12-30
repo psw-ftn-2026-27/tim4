@@ -1,3 +1,4 @@
+using Games.Application.ChallengeAvailability;
 using Games.Application.SocialChallengePlaying;
 using Games.Application.SocialChallengePreparation;
 using Games.Application.SocialChallenges;
@@ -33,6 +34,11 @@ internal sealed class SocialChallengeReadRepository : ISocialChallengeReadReposi
         var challenges = _context.SocialChallenges.AsNoTracking().Where(challenge => challenge.Id == id);
         return ProjectChallenges(challenges).SingleOrDefaultAsync();
     }
+
+    public Task<List<ChallengeLocationDto>> GetPublishedLocationsAsync() =>
+        _context.SocialChallenges.Where(item => item.Status == SocialChallengeStatus.Published)
+            .Select(item => new ChallengeLocationDto(item.Id, item.Name, item.Latitude!.Value, item.Longitude!.Value))
+            .ToListAsync();
 
     public async Task<List<SocialChallengeMapItemDto>> GetMapAsync(Guid userId)
     {

@@ -1,4 +1,6 @@
 import { Routes } from '@angular/router';
+import { CreateDistrict } from './district-authoring/create-district/create-district';
+import { DistrictMap } from './district-browsing/district-map/district-map';
 import { MyProgress } from './goals/my-progress/my-progress';
 import { LocationChallengeCreate } from './location-challenges/location-challenge-create/location-challenge-create';
 import { LocationChallengeDetails } from './location-challenges/location-challenge-details/location-challenge-details';
@@ -19,6 +21,8 @@ import { TreasureHuntPlay } from './treasure-hunt-playing/treasure-hunt-play/tre
 import { requireRole } from '../../core/auth/require-role';
 
 export const gamesRoutes: Routes = [
+  { path: 'districts', component: DistrictMap, canActivate: [requireRole('explorer')] },
+  { path: 'admin/districts', component: CreateDistrict, canActivate: [requireRole('administrator')] },
   { path: 'progress', component: MyProgress, canActivate: [requireRole('explorer')] },
   { path: '', component: QuizMap, canActivate: [requireRole('explorer')] },
   { path: 'admin', component: ChallengeList, canActivate: [requireRole('administrator')] },

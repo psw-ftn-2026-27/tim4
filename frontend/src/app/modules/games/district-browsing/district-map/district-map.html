@@ -1,0 +1,229 @@
+<div class="page-header">
+  <h1>Borba za kvartove</h1>
+</div>
+
+@if (live.hasValue()) {
+  <section class="district-profile" aria-label="Vaš nadimak za Borbu za kvartove">
+    <div class="district-profile__row">
+      <p>Korisnik: <strong>{{ myNickname() ?? 'Bez nadimka' }}</strong></p>
+      @if (!editingNickname()) {
+        <button class="button district-profile__edit" type="button" (click)="editNickname()">
+          {{ myNickname() ? 'Promeni nadimak' : 'Unesi nadimak' }}
+        </button>
+      }
+    </div>
+    @if (nicknameNotice(); as message) {
+      <p class="notice notice--success" role="status">{{ message }}</p>
+    }
+    @if (editingNickname()) {
+      <form class="stack" (submit)="saveNickname($event)">
+        <label class="field">
+          <span>Nadimak za Borbu za kvartove</span>
+          <input [formField]="nicknameForm.nickname" autocomplete="nickname"
+            [attr.aria-invalid]="nicknameForm.nickname().touched() && nicknameForm.nickname().invalid()" />
+          @if (nicknameForm.nickname().touched()) {
+            @for (error of nicknameForm.nickname().errors(); track $index) {
+              <span class="error">{{ error.message }}</span>
+            }
+          }
+        </label>
+        <div class="form-actions">
+          <button class="button button--primary" type="submit" [disabled]="savingNickname()">Sačuvaj nadimak</button>
+          <button class="button" type="button" [disabled]="savingNickname()" (click)="editingNickname.set(false)">Otkaži</button>
+        </div>
+        @if (nicknameError(); as message) {
+          <p class="error" role="alert">{{ message }}</p>
+        }
+      </form>
+    }
+  </section>
+}
+
+@if (live.error()) {
+  <div class="state state--error" role="alert">
+    <strong>Kvartovi nisu učitani.</strong>
+    <button class="button" type="button" (click)="live.reload()">Pokušaj ponovo</button>
+  </div>
+} @else if (!live.hasValue()) {
+  <p class="state" role="status">Učitavanje kvartova…</p>
+} @else {
+  <div class="split district-layout">
+    <section class="split__side" aria-label="Kvartovi i plasman">
+      <div class="split__list district-panel stack">
+        <section class="stack" aria-label="Istorija vlasništva">
+          <h2>Istorija vlasništva</h2>
+          @if (historyDays() > 0) {
+            <p id="district-timeline-help">Pomerite klizač ulevo da vidite ko je držao kvartove na kraju izabranog dana.</p>
+            <label class="timeline">
+              <span>Datum na mapi · <strong>{{ timelineLabel() }}</strong></span>
+              <input type="range" step="1" dir="rtl" [formField]="timeline.daysAgo"
+                [style.--timeline-fill]="timelineFill() + '%'" [attr.aria-valuetext]="timelineLabel()"
+                aria-describedby="district-timeline-help" />
+            </label>
+            <div class="timeline-ends">
+              @if (earliestDay(); as day) { <span>{{ date(day + 'T12:00:00') }}</span> }
+              <span>Danas</span>
+            </div>
+            @if (historicalView()) {
+              <button class="button" type="button" (click)="timeline.daysAgo().value.set(0)">Prikaži danas</button>
+            }
+          } @else {
+            <p>Istorija će biti dostupna posle prvog osvajanja kvarta.</p>
+          }
+          @if (historical.error()) {
+            <div class="state state--error" role="alert">
+              Istorija nije učitana.
+              <button class="button" type="button" (click)="historical.reload()">Pokušaj ponovo</button>
+            </div>
+          } @else if (historical.isLoading()) {
+            <p class="state" role="status">Učitavanje istorije…</p>
+          }
+          @if (!live.value().districts.length) {
+            <p class="state">Još nema kvartova za osvajanje.</p>
+          }
+          @for (district of districts(); track district.id) {
+            <button class="button district-choice" type="button" [attr.aria-pressed]="selected() === district.id"
+              (click)="select(district.id)">
+              <span class="district-choice__name">
+                <strong>{{ district.name }}</strong>
+                @if (district.ownerName; as owner) {
+                  @let own = district.status === 'owned' || district.status === 'atRisk';
+                  <small>Vlasnik: {{ own ? (myNickname() ? myNickname() + ' (vi)' : 'Vi') : owner }}</small>
+                }
+              </span>
+              <span [class]="labels[district.status].badge">{{ labels[district.status].label }}</span>
+            </button>
+          }
+        </section>
+
+        @if (selectedArea(); as area) {
+          <section class="stack" aria-label="Izabrana oblast">
+            <h2>{{ area.name }}</h2>
+            @if (area.id.startsWith('opstina-')) {
+              <p>Granica opštine ili grada.</p>
+            } @else {
+              <p>U ovoj oblasti još nema aktivnog takmičenja za kvart.</p>
+            }
+          </section>
+        } @else if (details.error()) {
+          <div class="state state--error" role="alert">
+            Detalji kvarta nisu učitani.
+            <button class="button" type="button" (click)="details.reload()">Pokušaj ponovo</button>
+          </div>
+        } @else if (details.hasValue()) {
+          @let district = details.value();
+          <section class="stack" aria-label="Trenutno stanje kvarta">
+            <h2>{{ district.name }}</h2>
+            <p><strong>Opis kvarta</strong> · {{ district.description }}</p>
+            @if (!historicalView() && selectedStatus() === 'atRisk') {
+              <p class="notice">Aktivirajte izazov do ponoći da zadržite kvart.</p>
+            }
+
+            <h3>Izazovi</h3>
+            <ul class="district-list">
+              @for (challenge of district.challenges; track challenge.id) {
+                <li>
+                  @if (challenge.kind; as kind) {
+                    <a [routerLink]="challengeLink(challenge.id, kind)">{{ challenge.name }}</a>
+                  } @else {
+                    <span>{{ challenge.name }}</span>
+                  }
+                  <span [class]="challenge.solved ? 'badge badge--success' : 'badge badge--muted'">
+                    {{ challenge.solved ? 'Rešen' : 'Preostao' }}
+                  </span>
+                </li>
+              }
+            </ul>
+
+            <h3>Napredak u kvartu</h3>
+            <dl class="district-stats">
+              <dt>Istraživači koji su rešili bar jedan izazov</dt><dd>{{ number(district.statistics.participants) }}</dd>
+              <dt>Najviše rešenih izazova</dt><dd>{{ number(district.statistics.leadingScore) }} od {{ number(district.challenges.length) }}</dd>
+              <dt>Istraživači sa tim rezultatom</dt><dd>{{ number(district.statistics.tiedAtTop) }}</dd>
+              <dt>Koliko vam izazova nedostaje do vodećeg rezultata</dt>
+              <dd>{{ number(district.statistics.behindLeader) }}</dd>
+              <dt>Vaš plasman u odnosu na kraj jučerašnjeg dana</dt>
+              <dd>
+                @let change = district.statistics.rankChange;
+                @if (change === null) { Nema poređenja }
+                @else if (change === 0) { Isto mesto }
+                @else if (change > 0) { Napredak za {{ number(change) }} }
+                @else { Pad za {{ number(-change) }} }
+              </dd>
+              <dt>Promene vlasnika u poslednjih 7 dana</dt><dd>{{ number(district.statistics.ownershipChanges) }}</dd>
+            </dl>
+
+            <h3>Rang-lista</h3>
+            <p>Prvo se gleda broj rešenih izazova. Ako je broj isti, prednost ima onaj ko je ranije dostigao taj rezultat.</p>
+            <div class="tabs" role="group" aria-label="Period rang-liste">
+              <button class="tabs__tab" type="button" [class.tabs__tab--on]="!weekly()"
+                [attr.aria-pressed]="!weekly()" (click)="setRanking(false)">Ukupna</button>
+              <button class="tabs__tab" type="button" [class.tabs__tab--on]="weekly()"
+                [attr.aria-pressed]="weekly()" (click)="setRanking(true)">Nedeljna</button>
+            </div>
+            @let myRank = weekly() ? district.weeklyRank : district.overallRank;
+            <p class="notice">Vaš plasman: {{ myRank === null ? '—' : number(myRank) }}</p>
+            @if (district.ranking.items.length === 0) {
+              <p class="state">U ovom periodu još nema rešenih izazova.</p>
+            } @else {
+              <div class="table-wrap">
+                <table class="table">
+                  <thead>
+                    <tr>
+                      <th class="col-fit" scope="col">Mesto</th>
+                      <th scope="col">Istraživač</th>
+                      <th class="col-fit" scope="col">Izazovi</th>
+                      <th class="col-fit" scope="col">Rezultat dostignut</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    @for (entry of district.ranking.items; track entry.rank) {
+                      <tr [class.my-rank]="entry.isCurrentPlayer">
+                        <td class="col-fit">{{ number(entry.rank) }}</td>
+                        <td>
+                          @if (entry.isCurrentPlayer) {
+                            {{ entry.name ? entry.name + ' (vi)' : 'Vi' }}
+                          } @else {
+                            {{ entry.name ?? 'Istraživač' }}
+                          }
+                        </td>
+                        <td class="col-fit">{{ number(entry.score) }}</td>
+                        <td class="col-fit">{{ time(entry.reachedAtUtc) }}</td>
+                      </tr>
+                    }
+                  </tbody>
+                </table>
+              </div>
+              @if (totalPages(district.ranking.totalCount) > 1) {
+                <div class="pagination">
+                  <button class="button" type="button" [disabled]="page() === 1"
+                    (click)="movePage(-1)">Prethodna</button>
+                  <span>Strana {{ number(page()) }} od {{ number(totalPages(district.ranking.totalCount)) }}</span>
+                  <button class="button" type="button" [disabled]="page() >= totalPages(district.ranking.totalCount)"
+                    (click)="movePage(1)">Sledeća</button>
+                </div>
+              }
+            }
+          </section>
+        } @else if (details.isLoading()) {
+          <p class="state" role="status">Učitavanje detalja…</p>
+        }
+      </div>
+    </section>
+    <div class="split__map district-map">
+      @if (showNeighbourhoods()) {
+        <ul class="map-legend" aria-label="Legenda boja na mapi">
+          <li><span class="map-legend__swatch map-legend__swatch--owned"></span> Osvojen</li>
+          <li><span class="map-legend__swatch map-legend__swatch--other"></span> Tuđi kvart</li>
+          <li><span class="map-legend__swatch map-legend__swatch--unowned"></span> Neosvojen</li>
+          <li><span class="map-legend__swatch map-legend__swatch--risk"></span> Ugrožen</li>
+        </ul>
+      } @else {
+        <p class="map-source">Uvećajte grad da vidite dostupne granice kvartova.</p>
+      }
+      <app-location-map [fill]="true" [locations]="[]" [polygons]="polygons()" [fitKey]="mapFitKey()" [fitBounds]="mapBounds()"
+        [overlayAttribution]="showNeighbourhoods() ? null : municipalityAttribution"
+        [activePolygon]="selectedPolygon()" (polygonClick)="select($event)" (zoomChange)="mapZoom.set($event)" />
+    </div>
+  </div>
+}

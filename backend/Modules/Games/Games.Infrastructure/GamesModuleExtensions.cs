@@ -1,6 +1,11 @@
 using System.Globalization;
 using Games.Application;
 using Games.Application.Badges;
+using Games.Application.DistrictAuthoring;
+using Games.Application.DistrictBrowsing;
+using Games.Application.DistrictParticipants;
+using Games.Application.DistrictParticipation;
+using Games.Application.Districts;
 using Games.Application.Experience;
 using Games.Application.Goals;
 using Games.Application.LocationChallengeAuthoring;
@@ -29,6 +34,8 @@ using Games.Domain.TreasureHuntAttempts;
 using Games.Domain.TreasureHunts;
 using Games.Infrastructure.Persistence;
 using Games.Infrastructure.Persistence.Badges;
+using Games.Infrastructure.Persistence.Districts;
+using Games.Infrastructure.Persistence.DistrictParticipants;
 using Games.Infrastructure.Persistence.Experience;
 using Games.Infrastructure.Persistence.PersonalGoals;
 using Games.Infrastructure.Persistence.LocationChallenges;
@@ -121,6 +128,18 @@ public static class GamesModuleExtensions
 
         services.AddScoped<IBadgeRepository, BadgeRepository>();
         services.AddScoped<IBadgeReadRepository, BadgeReadRepository>();
+        services.AddScoped<IDistrictRepository, DistrictRepository>();
+        services.AddScoped<IDistrictReadRepository, DistrictReadRepository>();
+        services.AddScoped<DistrictAuthoringService>();
+        services.AddScoped<DistrictAuthoringQueries>();
+        services.AddScoped<DistrictBrowsingQueries>();
+        services.AddScoped<IDistrictParticipantRepository, DistrictParticipantRepository>();
+        services.AddScoped<IDistrictParticipantReadRepository, DistrictParticipantReadRepository>();
+        services.AddScoped<DistrictParticipationService>();
+        services.AddScoped<DistrictChallengeCatalog>();
+        services.AddScoped<DistrictScoringService>();
+        services.AddScoped<DistrictDefenseService>();
+        services.AddScoped<IJobHandler, DistrictDefenseHandler>();
 
         return services;
     }
