@@ -1,0 +1,24 @@
+<a class="back-link" routerLink="/games/rivals">← Moji rivali</a>
+
+<div class="page-header">
+  <h1>Međusobni skor</h1>
+</div>
+
+@if (notFound()) {
+  <p class="state">Sa ovim igračem još niste završili duel.</p>
+} @else if (rivalry.error()) {
+  <div class="state state--error" role="alert">
+    <strong>Skor nije učitan.</strong>
+    <button class="button" type="button" (click)="rivalry.reload()">Pokušaj ponovo</button>
+  </div>
+} @else if (!rivalry.hasValue()) {
+  <p class="state" role="status">Učitavanje skora…</p>
+} @else {
+  @let data = rivalry.value();
+  <div class="columns">
+    <app-score-column title="Ti" [score]="data.player" />
+    <app-score-column [title]="opponentName()" [score]="data.opponent" />
+  </div>
+
+  <app-recent-duels [duels]="data.recentDuels" [opponentName]="opponentName()" />
+}

@@ -1,0 +1,128 @@
+:host {
+  display: block;
+}
+
+.recent {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+h2 {
+  margin: 0;
+}
+
+.recent__head {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-5);
+  justify-content: space-between;
+}
+
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  font-size: var(--font-size-sm);
+  gap: var(--space-2) var(--space-4);
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.legend li {
+  align-items: center;
+  display: flex;
+  gap: var(--space-2);
+  overflow-wrap: anywhere;
+}
+
+// In the legend a cell is a small swatch with its symbol only.
+.legend .cell {
+  min-height: auto;
+  min-width: auto;
+  padding: 0 var(--space-2);
+}
+
+.duels {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.duel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.duel__facts {
+  align-items: baseline;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-3);
+}
+
+.duel__quiz {
+  overflow-wrap: anywhere;
+}
+
+p {
+  margin: 0;
+}
+
+// ---- The round strip: one cell per round, in order ----
+
+.strip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.cell {
+  align-items: center;
+  border: 1px solid transparent;
+  border-radius: var(--radius);
+  display: inline-flex;
+  flex-direction: column;
+  font-weight: 600;
+  justify-content: center;
+  line-height: 1.2;
+  min-height: calc(var(--space-6) * 1.5);
+  min-width: calc(var(--space-6) * 1.75);
+  padding: var(--space-1) var(--space-2);
+}
+
+.cell__symbol {
+  font-size: var(--font-size-md);
+}
+
+.cell__seconds {
+  font-size: var(--font-size-sm);
+  white-space: nowrap;
+}
+
+// The round the explorer won: the accent, the way through the application.
+.cell--player {
+  background: var(--color-accent);
+  color: var(--color-accent-text);
+}
+
+.cell--opponent {
+  background: var(--color-difficulty-hard-bg);
+  border-color: var(--color-difficulty-hard-text);
+  color: var(--color-difficulty-hard-text);
+}
+
+// Nobody won: muted and dashed, so it differs from the opponent's cell by more than its colour.
+.cell--nobody {
+  background: var(--color-muted-bg);
+  border: 1px dashed var(--color-muted-text);
+  color: var(--color-muted-text);
+}

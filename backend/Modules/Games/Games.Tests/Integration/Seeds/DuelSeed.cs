@@ -11,6 +11,14 @@ internal static class DuelSeed
     // correct answer and the second as the faster of two correct answers; nobody answered the last two, so the
     // explorer won 2 : 0 against the second explorer.
     public static readonly Duel ExplorerWonMonasteriesDuel;
+    // Opened by the second explorer and joined by the explorer, long before the test run. The second explorer won
+    // the first round as the faster of two correct answers and surrendered in the second, so the explorer won it
+    // with one played round.
+    public static readonly Duel SecondExplorerSurrenderedMonasteriesDuel;
+    // Played long before the test run between the second explorer and an outsider, who plays in no other seeded
+    // duel. The second explorer won the first round as the only one to answer; nobody answered the others.
+    public static readonly Duel SecondExplorerWonAgainstOutsiderDuel;
+    public static readonly Guid OutsiderId = Guid.Parse("40000000-0000-0000-0000-000000000003");
     // The two players of the duel whose first round is running; they play in no other seeded duel.
     public static readonly Guid RunningDuelCreatorId = Guid.Parse("40000000-0000-0000-0000-000000000001");
     public static readonly Guid RunningDuelOpponentId = Guid.Parse("40000000-0000-0000-0000-000000000002");
@@ -31,9 +39,33 @@ internal static class DuelSeed
         ExplorerWonMonasteriesDuel.Answer(WellKnownUsers.SecondExplorer, [1], wonDuelStartedAt.AddSeconds(2));
         ExplorerWonMonasteriesDuel.Answer(WellKnownUsers.Explorer, [0], wonDuelStartedAt.AddSeconds(6));
         ExplorerWonMonasteriesDuel.Answer(WellKnownUsers.SecondExplorer, [0], wonDuelStartedAt.AddSeconds(7));
+
+        var surrenderedDuelStartedAt = new DateTime(2026, 12, 2, 10, 1, 0, DateTimeKind.Utc);
+        SecondExplorerSurrenderedMonasteriesDuel = new DuelOpening().Open(quiz, WellKnownUsers.SecondExplorer,
+            quiz.Location, [], [], surrenderedDuelStartedAt.AddMinutes(-1));
+        new DuelOpening().JoinByCode(SecondExplorerSurrenderedMonasteriesDuel, quiz, WellKnownUsers.Explorer,
+            quiz.Location, [], surrenderedDuelStartedAt);
+        SecondExplorerSurrenderedMonasteriesDuel.Answer(WellKnownUsers.SecondExplorer, [0],
+            surrenderedDuelStartedAt.AddSeconds(1));
+        SecondExplorerSurrenderedMonasteriesDuel.Answer(WellKnownUsers.Explorer, [0],
+            surrenderedDuelStartedAt.AddSeconds(3));
+        SecondExplorerSurrenderedMonasteriesDuel.Surrender(WellKnownUsers.SecondExplorer,
+            surrenderedDuelStartedAt.AddSeconds(8));
+
+        var outsiderDuelStartedAt = new DateTime(2026, 12, 3, 10, 1, 0, DateTimeKind.Utc);
+        SecondExplorerWonAgainstOutsiderDuel = new DuelOpening().Open(quiz, WellKnownUsers.SecondExplorer,
+            quiz.Location, [], [], outsiderDuelStartedAt.AddMinutes(-1));
+        new DuelOpening().JoinByCode(SecondExplorerWonAgainstOutsiderDuel, quiz, OutsiderId, quiz.Location, [],
+            outsiderDuelStartedAt);
+        SecondExplorerWonAgainstOutsiderDuel.Answer(WellKnownUsers.SecondExplorer, [0],
+            outsiderDuelStartedAt.AddSeconds(1));
     }
 
-    public static Duel[] All => [ExplorerOpenMonasteriesDuel, ExplorerWonMonasteriesDuel, RunningMonasteriesDuel()];
+    public static Duel[] All =>
+    [
+        ExplorerOpenMonasteriesDuel, ExplorerWonMonasteriesDuel, SecondExplorerSurrenderedMonasteriesDuel,
+        SecondExplorerWonAgainstOutsiderDuel, RunningMonasteriesDuel()
+    ];
 
     // Built again every time All is read, so at each reseed: its first round then runs for
     // Duel.RoundLengthInSeconds, long enough for one request. A new instance gets a new ID, so tests find it

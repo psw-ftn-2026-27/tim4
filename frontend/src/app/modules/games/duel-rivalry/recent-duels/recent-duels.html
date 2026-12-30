@@ -1,0 +1,56 @@
+<section class="recent" aria-labelledby="recent-title">
+  <div class="recent__head">
+    <h2 id="recent-title">Poslednji dueli</h2>
+    <ul class="legend" aria-label="Ko je dobio rundu">
+      <li><span class="cell cell--player" aria-hidden="true">{{ symbols.Player }}</span> Ti</li>
+      <li>
+        <span class="cell cell--opponent" aria-hidden="true">{{ symbols.Opponent }}</span>
+        {{ opponentName() }}
+      </li>
+      <li><span class="cell cell--nobody" aria-hidden="true">{{ symbols.Nobody }}</span> Niko</li>
+    </ul>
+  </div>
+
+  <ol class="duels">
+    @for (duel of duels(); track duel.duelId) {
+      <li class="card duel">
+        <div class="duel__facts">
+          <span class="meta">{{ date(duel.playedAt) }}</span>
+          <strong class="duel__quiz">{{ duel.quizName ?? 'Obrisan kviz' }}</strong>
+          @switch (duel.result) {
+            @case ('Win') {
+              <span class="badge badge--success">✓ {{ resultLabels.Win }}</span>
+            }
+            @case ('Loss') {
+              <span class="badge badge--muted">✗ {{ resultLabels.Loss }}</span>
+            }
+            @case ('Draw') {
+              <span class="badge badge--muted">= {{ resultLabels.Draw }}</span>
+            }
+          }
+        </div>
+
+        @if (duel.rounds.length === 0) {
+          <p class="meta">Nijedna runda nije odigrana.</p>
+        } @else {
+          <ol class="strip" aria-label="Runde duela">
+            @for (round of duel.rounds; track $index) {
+              <li
+                class="cell"
+                role="img"
+                [class.cell--player]="round.wonBy === 'Player'"
+                [class.cell--opponent]="round.wonBy === 'Opponent'"
+                [class.cell--nobody]="round.wonBy === 'Nobody'"
+                [attr.aria-label]="roundLabel(round, $index)"
+                [attr.title]="roundLabel(round, $index)"
+              >
+                <span class="cell__symbol">{{ symbols[round.wonBy] }}</span>
+                <span class="cell__seconds">{{ seconds(round) }}</span>
+              </li>
+            }
+          </ol>
+        }
+      </li>
+    }
+  </ol>
+</section>

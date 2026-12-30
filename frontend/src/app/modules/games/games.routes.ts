@@ -1,5 +1,7 @@
 import { Routes } from '@angular/router';
 import { DuelPlay } from './duel-playing/duel-play/duel-play';
+import { RivalList } from './duel-rivalry/rival-list/rival-list';
+import { RivalryScore } from './duel-rivalry/rivalry-score/rivalry-score';
 import { MyProgress } from './goals/my-progress/my-progress';
 import { LocationChallengeCreate } from './location-challenges/location-challenge-create/location-challenge-create';
 import { LocationChallengeDetails } from './location-challenges/location-challenge-details/location-challenge-details';
@@ -95,4 +97,10 @@ export const gamesRoutes: Routes = [
     canActivate: [requireRole('explorer')],
   },
   { path: 'duels/:id', component: DuelPlay, canActivate: [requireRole('explorer')] },
+  { path: 'rivals', component: RivalList, canActivate: [requireRole('explorer')] },
+  {
+    path: 'rivals/:opponentId',
+    component: RivalryScore,
+    canActivate: [requireRole('explorer')],
+  },
 ];

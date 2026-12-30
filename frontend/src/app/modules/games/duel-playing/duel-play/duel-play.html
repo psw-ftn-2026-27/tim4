@@ -165,6 +165,9 @@
           }
           <div class="form-actions">
             <a class="button button--primary" routerLink="/games">Nazad na izazove</a>
+            @if (otherId(); as otherId) {
+              <a class="button" [routerLink]="['/games/rivals', otherId]">Skor sa protivnikom</a>
+            }
           </div>
         </section>
       }

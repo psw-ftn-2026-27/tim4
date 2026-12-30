@@ -118,14 +118,60 @@ public sealed class Duel : AggregateRoot
             return OutcomeByTime(now);
         }
 
-        var playedRounds = OutcomeByTime(surrenderedAt).RoundWinners;
-        return new DuelOutcome(playedRounds, null, null, true, SurrenderedBy == CreatorId ? OpponentId : CreatorId);
+        var played = OutcomeByTime(surrenderedAt);
+        return new DuelOutcome(played.RoundWinners, played.RoundStarts, null, null, true,
+            SurrenderedBy == CreatorId ? OpponentId : CreatorId);
+    }
+
+    // One player's performance in a finished duel. It is read from Outcome, so only the played rounds count
+    // (P2) and the winner of a round is decided in one place. An answer time runs from the start of its round,
+    // and only the rounds the player answered have one (P3). The streak counts won rounds in a row (P4).
+    public DuelPlayerSummary PlayerSummary(Guid playerId, DateTime now)
+    {
+        if (playerId != CreatorId && playerId != OpponentId)
+        {
+            throw new DomainException("Niste učesnik ovog duela.");
+        }
+        var outcome = Outcome(now);
+        if (!outcome.IsFinished)
+        {
+            throw new DomainException("Duel nije završen.");
+        }
+
+        var rounds = Rounds;
+        var answerTimes = new List<TimeSpan>();
+        var roundStrip = new List<DuelRoundResult>();
+        var correctAnswers = 0;
+        var streak = 0;
+        var longestStreak = 0;
+        for (var index = 0; index < outcome.RoundWinners.Count; index++)
+        {
+            var round = rounds[index];
+            var start = outcome.RoundStarts[index];
+            var winnerId = outcome.RoundWinners[index];
+            if (round.AnswerOf(playerId) is DuelAnswer answer)
+            {
+                answerTimes.Add(answer.AnsweredAt - start);
+                correctAnswers += answer.IsCorrect ? 1 : 0;
+            }
+
+            streak = winnerId == playerId ? streak + 1 : 0;
+            longestStreak = Math.Max(longestStreak, streak);
+            roundStrip.Add(winnerId is Guid roundWinnerId
+                ? new DuelRoundResult(roundWinnerId == playerId ? RoundWonBy.Player : RoundWonBy.Opponent,
+                    round.AnswerOf(roundWinnerId)!.AnsweredAt - start)
+                : new DuelRoundResult(RoundWonBy.Nobody, null));
+        }
+
+        return new DuelPlayerSummary(ResultOf(outcome.WinnerId, playerId), outcome.RoundWinners.Count,
+            correctAnswers, answerTimes, longestStreak, roundStrip);
     }
 
     // The first round starts when the duel starts, and every next one a pause after the previous one ended.
     private DuelOutcome OutcomeByTime(DateTime now)
     {
         var roundWinners = new List<Guid?>();
+        var roundStarts = new List<DateTime>();
         // A duel has rounds only once it has started, so StartedAt is set whenever the loop runs.
         var start = StartedAt.GetValueOrDefault();
         foreach (var round in Rounds)
@@ -133,19 +179,31 @@ public sealed class Duel : AggregateRoot
             if (round.HasEnded(start, now))
             {
                 roundWinners.Add(round.Winner());
+                roundStarts.Add(start);
                 start = round.EndedAt(start).AddSeconds(PauseBetweenRoundsInSeconds);
                 continue;
             }
             if (now < start)
             {
-                return new DuelOutcome(roundWinners, null, null, false, null);
+                return new DuelOutcome(roundWinners, roundStarts, null, null, false, null);
             }
 
-            return new DuelOutcome(roundWinners, round, round.Deadline(start), false, null);
+            return new DuelOutcome(roundWinners, roundStarts, round, round.Deadline(start), false, null);
         }
 
         var isFinished = Status == DuelStatus.InProgress;
-        return new DuelOutcome(roundWinners, null, null, isFinished, isFinished ? Winner(roundWinners) : null);
+        return new DuelOutcome(roundWinners, roundStarts, null, null, isFinished,
+            isFinished ? Winner(roundWinners) : null);
+    }
+
+    private static DuelResult ResultOf(Guid? winnerId, Guid playerId)
+    {
+        if (winnerId is null)
+        {
+            return DuelResult.Draw;
+        }
+
+        return winnerId == playerId ? DuelResult.Win : DuelResult.Loss;
     }
 
     // The player with more won rounds wins the duel; with as many won rounds it is a draw (P6).

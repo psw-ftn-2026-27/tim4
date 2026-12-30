@@ -59,6 +59,10 @@ export class DuelPlay {
     if (!data) return 0;
     return this.isCreator() ? data.opponentScore : data.creatorScore;
   });
+  protected readonly otherId = computed(() => {
+    const data = this.data();
+    return (this.isCreator() ? data?.opponentId : data?.creatorId) ?? null;
+  });
   protected readonly otherName = computed(() => {
     const data = this.data();
     const email = this.isCreator() ? data?.opponentEmail : data?.creatorEmail;

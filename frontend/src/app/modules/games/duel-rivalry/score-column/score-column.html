@@ -1,0 +1,36 @@
+@let data = score();
+<section class="card column">
+  <h2>{{ title() }}</h2>
+  <dl>
+    <div>
+      <dt>Pobede</dt>
+      <dd>{{ data.wins }}</dd>
+    </div>
+    <div>
+      <dt>Porazi</dt>
+      <dd>{{ data.losses }}</dd>
+    </div>
+    <div>
+      <dt>Nerešeno</dt>
+      <dd>{{ data.draws }}</dd>
+    </div>
+    <div>
+      <dt>Tačni odgovori</dt>
+      <dd>
+        {{
+          data.correctAnswerPercentage === null ? '—' : number(data.correctAnswerPercentage) + '%'
+        }}
+      </dd>
+    </div>
+    <div>
+      <dt>Prosečno vreme odgovora</dt>
+      <dd>
+        {{ data.averageAnswerSeconds === null ? '—' : number(data.averageAnswerSeconds) + ' s' }}
+      </dd>
+    </div>
+    <div>
+      <dt>Najduži niz dobijenih rundi</dt>
+      <dd>{{ data.longestStreak }}</dd>
+    </div>
+  </dl>
+</section>

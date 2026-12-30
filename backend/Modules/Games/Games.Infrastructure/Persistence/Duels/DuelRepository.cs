@@ -40,6 +40,21 @@ internal sealed class DuelRepository : IDuelRepository
             .ToListAsync();
     }
 
+    public Task<List<Duel>> GetByParticipantAsync(Guid playerId)
+    {
+        return DuelsWithRounds()
+            .Where(duel => duel.CreatorId == playerId || duel.OpponentId == playerId)
+            .ToListAsync();
+    }
+
+    public Task<List<Duel>> GetBetweenAsync(Guid playerId, Guid opponentId)
+    {
+        return DuelsWithRounds()
+            .Where(duel => (duel.CreatorId == playerId && duel.OpponentId == opponentId)
+                || (duel.CreatorId == opponentId && duel.OpponentId == playerId))
+            .ToListAsync();
+    }
+
     public Task<List<DuelCode>> GetCodesOfOpenDuelsAsync(DateTime now)
     {
         var openedAfter = now.AddMinutes(-Duel.JoinPeriodInMinutes);

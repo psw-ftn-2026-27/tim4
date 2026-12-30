@@ -16,6 +16,12 @@ public interface IDuelRepository
     // ones included, because Duel.IsExpired and Duel.IsFinished derive those from the time.
     Task<List<Duel>> GetOpenOrInProgressByPlayerAsync(Guid playerId);
 
+    // Every duel in which the player is the creator or the opponent, with its rounds, whatever its status.
+    Task<List<Duel>> GetByParticipantAsync(Guid playerId);
+
+    // Every duel the two players played against each other, with its rounds, whoever of them opened it.
+    Task<List<Duel>> GetBetweenAsync(Guid playerId, Guid opponentId);
+
     // The codes of the open duels that have not expired at now.
     Task<List<DuelCode>> GetCodesOfOpenDuelsAsync(DateTime now);
 

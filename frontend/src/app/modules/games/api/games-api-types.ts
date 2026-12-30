@@ -506,3 +506,46 @@ export interface JoinDuelDto {
   latitude: number;
   longitude: number;
 }
+
+// Result and WonBy are from the side of the signed-in explorer.
+export type DuelResult = 'Win' | 'Loss' | 'Draw';
+
+export type RoundWonBy = 'Player' | 'Opponent' | 'Nobody';
+
+export interface RivalDto {
+  opponentId: string;
+  opponentEmail: string | null;
+  wins: number;
+  losses: number;
+  draws: number;
+}
+
+export interface RivalryDto {
+  opponentId: string;
+  opponentEmail: string | null;
+  player: RivalryScoreDto;
+  opponent: RivalryScoreDto;
+  recentDuels: RivalryDuelDto[];
+}
+
+export interface RivalryScoreDto {
+  wins: number;
+  losses: number;
+  draws: number;
+  correctAnswerPercentage: number | null;
+  averageAnswerSeconds: number | null;
+  longestStreak: number;
+}
+
+export interface RivalryDuelDto {
+  duelId: string;
+  playedAt: string;
+  quizName: string | null;
+  result: DuelResult;
+  rounds: RivalryRoundDto[];
+}
+
+export interface RivalryRoundDto {
+  wonBy: RoundWonBy;
+  winnerAnswerSeconds: number | null;
+}

@@ -1,0 +1,44 @@
+:host {
+  display: block;
+}
+
+.column {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  height: 100%;
+}
+
+// A long email breaks instead of widening the column.
+h2 {
+  font-size: var(--font-size-lg);
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+dl {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+}
+
+dl div {
+  align-items: baseline;
+  border-top: 1px solid var(--color-border);
+  display: flex;
+  gap: var(--space-3);
+  justify-content: space-between;
+  padding-block: var(--space-2);
+}
+
+dt {
+  color: var(--color-text-muted);
+}
+
+dd {
+  font-family: var(--font-display);
+  font-size: var(--font-size-lg);
+  font-weight: 700;
+  margin: 0;
+  white-space: nowrap;
+}

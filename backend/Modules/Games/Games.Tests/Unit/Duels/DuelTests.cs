@@ -180,6 +180,39 @@ public sealed class DuelTests
         answering.Should().Throw<DomainException>();
     }
 
+    [Fact]
+    public void Surrendered_duel_is_a_loss_for_the_player_who_surrendered_and_the_rounds_after_it_are_not_played()
+    {
+        var duel = CreateStartedDuel();
+        duel.Answer(CreatorId, CorrectAnswer, StartedAt.AddSeconds(1));
+        duel.Answer(OpponentId, WrongAnswer, StartedAt.AddSeconds(2));
+        duel.Answer(OpponentId, CorrectAnswer, StartedAt.AddSeconds(6));
+        duel.Surrender(CreatorId, StartedAt.AddSeconds(7));
+
+        var summary = duel.PlayerSummary(CreatorId, StartedAt.AddMinutes(1));
+
+        summary.Result.Should().Be(DuelResult.Loss);
+        summary.PlayedRounds.Should().Be(1);
+    }
+
+    [Fact]
+    public void Round_strip_of_a_surrendered_duel_has_only_the_rounds_played_before_the_surrender_in_order()
+    {
+        var duel = CreateStartedDuel();
+        duel.Answer(CreatorId, CorrectAnswer, StartedAt.AddSeconds(1));
+        duel.Answer(OpponentId, WrongAnswer, StartedAt.AddSeconds(2));
+        duel.Answer(OpponentId, CorrectAnswer, StartedAt.AddSeconds(7));
+        duel.Answer(CreatorId, WrongAnswer, StartedAt.AddSeconds(8));
+        duel.Surrender(OpponentId, StartedAt.AddSeconds(25));
+
+        var summary = duel.PlayerSummary(CreatorId, StartedAt.AddMinutes(1));
+
+        summary.RoundStrip.Should().Equal(
+            new DuelRoundResult(RoundWonBy.Player, TimeSpan.FromSeconds(1)),
+            new DuelRoundResult(RoundWonBy.Opponent, TimeSpan.FromSeconds(2)),
+            new DuelRoundResult(RoundWonBy.Nobody, null));
+    }
+
     private static Duel CreateStartedDuel()
     {
         var quiz = CreatePublishedQuiz();

@@ -18,6 +18,11 @@ internal sealed class QuizRepository : IQuizRepository
         return _dbContext.Quizzes.FirstOrDefaultAsync(quiz => quiz.Id == id);
     }
 
+    public Task<List<Quiz>> GetByIdsAsync(IReadOnlyCollection<Guid> ids)
+    {
+        return _dbContext.Quizzes.Where(quiz => ids.Contains(quiz.Id)).ToListAsync();
+    }
+
     public void Add(Quiz quiz)
     {
         _dbContext.Quizzes.Add(quiz);

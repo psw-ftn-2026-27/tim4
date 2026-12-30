@@ -2,6 +2,7 @@ using System.Globalization;
 using Games.Application;
 using Games.Application.Badges;
 using Games.Application.DuelPlaying;
+using Games.Application.DuelRivalry;
 using Games.Application.Duels;
 using Games.Application.Experience;
 using Games.Application.Goals;
@@ -130,6 +131,8 @@ public static class GamesModuleExtensions
         services.AddScoped<DuelOpening>();
         services.AddScoped<DuelPlayingService>();
         services.AddScoped<DuelPlayingQueries>();
+        services.AddScoped<RivalryCalculator>();
+        services.AddScoped<DuelRivalryQueries>();
 
         return services;
     }
