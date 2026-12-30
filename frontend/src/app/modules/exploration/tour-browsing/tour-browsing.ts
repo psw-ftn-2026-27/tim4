@@ -39,7 +39,8 @@ export class TourBrowsing {
   private readonly barRefresh = inject(BarRefresh);
 
   // The search of the tour list. It lives here and not in the page, so the tourist who opens a
-  // tour and comes back finds the same search.
+  // tour and comes back finds the same search. It belongs to one user.
+  private searchUserId: string | null = null;
   readonly filters = signal({ ...EMPTY_FILTERS });
   // The text fields as of the last Enter, so typing does not reload the list on every key.
   readonly appliedText = signal({ name: '', tags: '' });
@@ -51,6 +52,21 @@ export class TourBrowsing {
   readonly area = signal<SearchArea | null>(null);
   // A page belongs to one set of criteria; new criteria start again at page 1.
   readonly pageState = signal({ key: '', page: 1 });
+
+  // Called when the tour list opens. The service outlives a sign-out, so another user in the same
+  // tab must not find the search of the previous one.
+  openSearchFor(userId: string | null): void {
+    if (userId === this.searchUserId) {
+      return;
+    }
+    this.searchUserId = userId;
+    this.filters.set({ ...EMPTY_FILTERS });
+    this.appliedText.set({ name: '', tags: '' });
+    this.departure.set(null);
+    this.preferenceMode.set('auto');
+    this.area.set(null);
+    this.pageState.set({ key: '', page: 1 });
+  }
 
   async recordLocationSearch(dto: RecordLocationSearchDto): Promise<void> {
     await firstValueFrom(this.http.post<void>(BASE_URL, dto));

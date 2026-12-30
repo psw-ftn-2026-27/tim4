@@ -307,6 +307,7 @@ export interface RecordLocationSearchDto {
   priceTo: number | null;
   lengthFrom: number | null;
   lengthTo: number | null;
+  departure: string | null;
 }
 
 export interface StartTourDto {

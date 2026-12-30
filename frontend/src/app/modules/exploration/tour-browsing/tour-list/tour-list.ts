@@ -249,6 +249,10 @@ export class TourList {
     );
   });
 
+  constructor() {
+    this.tourBrowsing.openSearchFor(this.auth.user()?.id ?? null);
+  }
+
   protected applyText(event: Event): void {
     event.preventDefault();
     this.appliedText.set({
@@ -365,6 +369,7 @@ export class TourList {
         priceTo: criteria.priceTo,
         lengthFrom: criteria.lengthFrom,
         lengthTo: criteria.lengthTo,
+        departure: criteria.departure,
       });
     } catch {
       // The tourist does not know that searches are recorded, so a failure shows nothing.

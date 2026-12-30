@@ -70,7 +70,7 @@ public sealed class TourBrowsingQueries
         || search.Sort is TourSort.PriceAscending or TourSort.PriceDescending or TourSort.HighestDiscount;
 
     // Loads every tour meeting the criteria the database knows, and applies here the circle, the
-    // departure, the discount filter, the price range, and the sort by price, discount, or rating.
+    // discount filter, the price range, the departure, and the sort by price, discount, or rating.
     private async Task<List<PublishedTourDto>> FindAllMatchingAsync(PublishedTourSearchDto search,
         Departure? departure, Guid viewerId)
     {
@@ -80,14 +80,16 @@ public sealed class TourBrowsingQueries
             ? WithinCircle(allTours, locations, new Location(search.Latitude!.Value, search.Longitude!.Value), search.RadiusInKm!.Value)
             : allTours;
         var tours = await WithPricesAndPinsAsync(toursInCircle, locations, viewerId);
-        if (departure is not null)
-        {
-            tours = await WithStoryRatingsAsync(tours, departure, viewerId);
-        }
         var offered = search.OnlyDiscounted
             ? tours.Where(tour => tour.DiscountPercent is not null).ToList()
             : tours;
-        return SortByPriceDiscountOrRating(WithinPriceRange(offered, search.PriceFrom, search.PriceTo), search.Sort);
+        var matching = WithinPriceRange(offered, search.PriceFrom, search.PriceTo);
+        // Last of the filters, because it plans every tour it gets.
+        if (departure is not null)
+        {
+            matching = await WithStoryRatingsAsync(matching, departure, viewerId);
+        }
+        return SortByPriceDiscountOrRating(matching, search.Sort);
     }
 
     // The tour rates its story exactly as in its plan, so the aggregates are loaded; nothing is saved.
