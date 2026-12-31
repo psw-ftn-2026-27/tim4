@@ -38,7 +38,8 @@ log to the student.
    `git switch -c <modul>/<kratak-opis> origin/development`, with the words of the spec's
    file name. If the branch exists, ask whether to continue on it.
 6. Tell the student in two or three sentences what will happen: two stages, two
-   predictions in each, then they try the feature and it is committed.
+   predictions in each, then they try the feature, you offer to check its screens, and it
+   is committed.
 
 ## 2. Stages
 
@@ -133,11 +134,28 @@ Only then reveal.
    start the two applications (`dotnet run --project Host.Api` from `backend/`,
    `npm start` from `frontend/`), and the role to sign in with. Wait for them to confirm
    that the flow works as they designed it. If it does not, fix it and ask again.
-3. Stage the feature's files by path and make one commit under the student's git
+3. **Pregled ekrana.** If the Klijent stage changed screens, ask one question in Serbian,
+   for example: "Da pre commit-a proverim ekrane? Otvoriću svaki izmenjeni ekran na
+   računaru i na telefonu, pritisnuti sve što može i javiti probleme u UI-ju sa slikama.
+   Traje oko deset minuta i treba Docker." The student decides; do not insist.
+   - **No:** go on to the commit.
+   - **Yes:** read `.claude/skills/psw-pregled-ekrana/SKILL.md` and follow it for the
+     current branch (no input). Its applications use their own ports and database, so the
+     student's stay as they are. Then list the findings in Serbian, one line each with its
+     level and owner, and ask which to fix; the default is every finding in this module.
+   - Fix the chosen ones with a background agent with the Klijent brief of section 2, plus
+     the prompts of those findings. A finding whose cause is outside the module (the
+     platform, another module) is not fixed here: it goes into the pull request
+     information as a request to that team
+     (`docs/protocols/zahtevi-platformskom-timu.md`).
+   - Then run the Klijent checks, review the changes as in section 4, append a `decision`
+     entry for each finding fixed, and ask the student to look at the fixed screens.
+     Review the screens again only if the student asks.
+4. Stage the feature's files by path and make one commit under the student's git
    identity. Match the subjects in `git log`: `feat: <one English sentence>`. End the
    message with one trailer block: the line `Spec: <spec file name without .md>`, then
    the attribution lines the session requires.
-4. Set `**Status:** Implementirano` in the spec and add the line `**Grana:** <branch>`
+5. Set `**Status:** Implementirano` in the spec and add the line `**Grana:** <branch>`
    under it.
 
 Invoking this skill authorises that one commit. It never authorises a push, a pull
@@ -170,11 +188,13 @@ Testiranje funkcionalnosti:
 
 Frontend izmene:
 - Izmenjene stranice i komponente: <nazivi | nema>
+- Pregled ekrana: <putanja izveštaja, broj ispravljenih nalaza | nije rađen>
+- Zahtevi drugim timovima: <nalazi van modula, jedan po redu | nema>
 ```
 
-Take every value from the spec and the commit; add no wording of your own. Close with
-one line saying that the student writes the description following the template, and
-that merging `development`, pushing and opening the pull request follow
+Take every value from the spec, the commit and the screen review; add no wording of
+your own. Close with one line saying that the student writes the description following
+the template, and that merging `development`, pushing and opening the pull request follow
 `docs/protocols/rad-sa-granama.md` and are the student's to do.
 
 If the student asks you to write or polish the pull request description, decline in one
